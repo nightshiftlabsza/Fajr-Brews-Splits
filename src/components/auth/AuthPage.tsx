@@ -68,10 +68,10 @@ export function AuthPage({
         const err = await signIn(email, password);
         if (err) setError(err);
       } else if (mode === 'signup') {
-        const err = await signUp(email, password, fullName, phone);
-        if (err) {
-          setError(err);
-        } else {
+        const result = await signUp(email, password, fullName, phone);
+        if (result.error) {
+          setError(result.error);
+        } else if (!result.signedIn) {
           setMode('success');
         }
       } else if (mode === 'forgot') {

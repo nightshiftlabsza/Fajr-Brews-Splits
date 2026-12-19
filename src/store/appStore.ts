@@ -196,7 +196,7 @@ interface AppStore {
   // ── Auth Actions ──────────────────────────────────────────
   initialize: (options?: { silent?: boolean }) => Promise<void>;
   signIn: (email: string, password: string) => Promise<string | null>;
-  signUp: (email: string, password: string, fullName: string, phone?: string) => Promise<string | null>;
+  signUp: (email: string, password: string, fullName: string, phone?: string) => Promise<{ error: string | null; signedIn: boolean }>;
   requestPasswordReset: (email: string) => Promise<string | null>;
   updatePassword: (password: string) => Promise<string | null>;
   signOut: () => Promise<void>;
@@ -928,7 +928,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
 
   signUp: async (email, password, fullName, phone) => {
     try {
-      const { error } = await supabase.auth.signUp({
+      const { data, error } = await supabase.auth.signUp({
         email: normalizeEmail(email),
         password,
         options: {
@@ -938,10 +938,10 @@ export const useAppStore = create<AppStore>((set, get) => ({
           },
         },
       });
-      if (error) return normalizeAuthError(error);
-      return null;
+      if (error) return { error: normalizeAuthError(error), signedIn: false };
+      return { error: null, signedIn: Boolean(data.session) };
     } catch (error) {
-      return normalizeAuthError(error);
+      return { error: normalizeAuthError(error), signedIn: false };
     }
   },
 

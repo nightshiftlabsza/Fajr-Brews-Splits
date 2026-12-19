@@ -165,6 +165,7 @@ function createSupabaseMock(config: StoreTestConfig) {
 
   return {
     auth: {
+      signUp: vi.fn(),
       getSession: config.getSession
         ? vi.fn().mockImplementation(config.getSession)
         : vi.fn().mockResolvedValue({ data: { session: config.session ?? null } }),
@@ -345,6 +346,22 @@ afterEach(() => {
   vi.resetModules();
   vi.clearAllMocks();
   vi.unstubAllGlobals();
+});
+
+describe('appStore.signUp', () => {
+  it.each([true, false])('reports whether signup issued a session (%s)', async (signedIn) => {
+    const { useAppStore, supabase } = await loadStore();
+    supabase.auth.signUp.mockResolvedValue({ data: { session: signedIn ? { user: { id: 'new' } } : null }, error: null });
+    const result = await useAppStore.getState().signUp('new@example.com', 'test-password', 'New');
+    expect(result).toEqual({ error: null, signedIn });
+  });
+
+  it('keeps signup failures distinct from confirmation requests', async () => {
+    const { useAppStore, supabase } = await loadStore();
+    supabase.auth.signUp.mockResolvedValue({ error: new Error('Already registered') });
+    expect(await useAppStore.getState().signUp('new@example.com', 'test-password', 'New'))
+      .toEqual({ error: 'Already registered', signedIn: false });
+  });
 });
 
 describe('appStore.initialize', () => {
