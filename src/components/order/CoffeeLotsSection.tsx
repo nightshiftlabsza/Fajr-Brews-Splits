@@ -15,17 +15,12 @@ import {
   addBagToBags,
   assignFullBag,
   createEmptyBags,
-  formatCompactAllocationSummary,
   getLotBuyers,
   removeBagFromBags,
-  splitBagEqually,
   syncLotWithSelectedBuyers,
 } from '../../lib/allocationInference';
-import {
-  countAssignedBags,
-  describeBag,
-  disambiguatePersonNames,
-} from '../../lib/bagAllocationEditor';
+import { bagProblem, coffeeSummary } from '../../lib/coffeeSummary';
+import { disambiguatePersonNames } from '../../lib/bagAllocationEditor';
 import { PersonEditor, type PersonFormValues } from '../people/PersonEditor';
 import { ConfirmModal } from '../ui/ConfirmModal';
 import { Sheet } from '../ui/Sheet';
@@ -101,10 +96,12 @@ export function CoffeeLotsSection({ order, onOrderChange, onContinue, registerCo
     nextBags: Bag[];
   } | null>(null);
 
-  const personNameMap = useMemo(
-    () => Object.fromEntries(people.map((p) => [p.id, p.name])),
-    [people]
-  );
+  const [expanded, setExpanded] = useState<string[]>([]);
+  function toggleLot(id: string) {
+    setExpanded(ids => ids.includes(id) ? ids.filter(item => item !== id) : [...ids, id]);
+    if (activeBagTarget?.lotId === id) setActiveBagTarget(null);
+  }
+
   const disambiguatedNames = useMemo(() => disambiguatePersonNames(people), [people]);
 
   const coffeeErrors = useMemo(() => validateCoffeeStep(order), [order]);
@@ -223,8 +220,13 @@ export function CoffeeLotsSection({ order, onOrderChange, onContinue, registerCo
       });
       setEditingLotId(null);
       setFormError('');
+      const first = finalBags.findIndex(bag => bagProblem(bag, gramsPerBag));
+      if (first >= 0 || openFirstBag) {
+        setExpanded(ids => [...ids, newLotId]);
+        window.requestAnimationFrame?.(() => document.getElementById(`coffee-${newLotId}`)?.scrollIntoView?.({ block: 'nearest', behavior: 'instant' }));
+      }
       if (openFirstBag) {
-        setActiveBagTarget({ lotId: newLotId, bagIndex: 0 });
+        setActiveBagTarget({ lotId: newLotId, bagIndex: Math.max(0, first) });
       }
       return;
     }
@@ -338,6 +340,9 @@ export function CoffeeLotsSection({ order, onOrderChange, onContinue, registerCo
     });
 
     updateLotBags(lotId, nextBags);
+    if (nextBags.every(bag => !bagProblem(bag, lot.gramsPerBag))) {
+      setExpanded(ids => ids.filter(id => id !== lotId));
+    }
     setActiveBagTarget(null);
   }
 
@@ -433,304 +438,256 @@ export function CoffeeLotsSection({ order, onOrderChange, onContinue, registerCo
     }
   }
 
+  useEffect(() => {
+    if (activeBagTarget && !isMobile) {
+      document.getElementById(`coffee-${activeBagTarget.lotId}`)
+        ?.querySelector('.fb-bag-assign-panel')?.scrollIntoView?.({ block: 'nearest', behavior: 'instant' });
+    }
+  }, [activeBagTarget, isMobile]);
+
   // Active bag target for mobile sheet
   const activeSheetLot = activeBagTarget ? order.lots.find((l) => l.id === activeBagTarget.lotId) : null;
   const activeSheetBags = activeSheetLot ? normalizeLotToBags(activeSheetLot) : [];
   const activeSheetBag = activeBagTarget && activeSheetBags[activeBagTarget.bagIndex] ? activeSheetBags[activeBagTarget.bagIndex] : null;
 
   return (
-    <div className="coffee-section-stack">
-      {/* Top Header Card */}
-      <section className="wizard-panel">
-        <div className="wizard-card-header">
-          <div>
-            <h2 className="wizard-card-title">Coffees</h2>
-            <p className="wizard-card-copy">
-              Enter each coffee, bag size, and count. Bags are assigned to people in whole grams.
-            </p>
-          </div>
-          {editingLotId !== 'new' && !isLocked && (
+    <>
+      <section className="wizard-panel coffee-basket">
+        <div className="coffee-heading">
+          <h2 className="wizard-card-title">Coffees{order.lots.length > 0 && ` (${order.lots.length})`}</h2>
+          {order.lots.length > 0 && !editingLotId && !isLocked && (
             <button className="btn btn-primary btn-sm" onClick={openNew}>
               <Icon name="plus" size={14} /> Add coffee
             </button>
           )}
         </div>
-      </section>
 
-      {/* Empty State */}
-      {order.lots.length === 0 && editingLotId !== 'new' && (
-        <section className="wizard-panel">
-          <div className="empty-state empty-state-padded">
-            <div className="empty-state-icon">
-              <Icon name="cup" size={32} />
+        {order.lots.length === 0 && !editingLotId && (
+            <div className="empty-state empty-state-padded">
+              <h3>No coffees added yet</h3>
+              <p>Add your first coffee to assign bags and calculate shares.</p>
+              {!isLocked && (
+                <button className="btn btn-primary" onClick={openNew}>
+                  <Icon name="plus" size={14} /> Add coffee
+                </button>
+              )}
             </div>
-            <h3>No coffees added yet</h3>
-            <p>Add your first coffee to assign bags and calculate shares.</p>
-            {!isLocked && (
-              <button className="btn btn-primary" onClick={openNew}>
-                <Icon name="plus" size={14} /> Add coffee
-              </button>
-            )}
-          </div>
-        </section>
-      )}
+        )}
 
-      {/* New Coffee Form */}
-      {editingLotId === 'new' && (
-        <section className="wizard-panel lot-form-panel">
-          <div className="section-label" style={{ marginBottom: 'var(--space-3)' }}>
-            New Coffee
-          </div>
-          <LotEditorForm
-            form={lotForm}
-            error={formError}
-            isNew={true}
-            currencyCode={order.listCurrency}
-            onChange={setLotForm}
-            onSaveAndAssign={() => void saveLot(true)}
-            onSaveLater={() => void saveLot(false)}
-            onCancel={() => setEditingLotId(null)}
-          />
-        </section>
-      )}
+        {/* New Coffee Form */}
+        {editingLotId === 'new' && (
+          <section className="lot-form-panel">
+            <div className="section-label" style={{ marginBottom: 'var(--space-3)' }}>
+              New Coffee
+            </div>
+            <LotEditorForm
+              form={lotForm}
+              error={formError}
+              isNew={true}
+              currencyCode={order.listCurrency}
+              onChange={setLotForm}
+              onSaveAndAssign={() => void saveLot(true)}
+              onSaveLater={() => void saveLot(false)}
+              onCancel={() => setEditingLotId(null)}
+            />
+          </section>
+        )}
 
-      {/* Coffee Lots Ruled Ledger */}
-      <div className="fb-coffee-list">
-        {order.lots.map((lot) => {
-          const isEditing = editingLotId === lot.id;
-          const bags = normalizeLotToBags(lot);
-          const assignedCount = countAssignedBags(lot);
-          const isComplete = assignedCount === bags.length && bags.length > 0;
-          const bag1HasBuyers = bags[0]?.buyers && bags[0].buyers.length > 0;
-          const compactSummary = formatCompactAllocationSummary(bags, lot.gramsPerBag, personNameMap);
+        {/* Coffee Lots Ruled Ledger */}
+        <div className="fb-coffee-list">
+          {order.lots.map((lot) => {
+            const isEditing = editingLotId === lot.id;
+            const { bags, problems, first, complete, label } = coffeeSummary(lot);
+            const open = expanded.includes(lot.id);
+            const multiple = bags.length > 1;
+            const names = getLotBuyers(bags).map(id => disambiguatedNames[id] || 'Unknown person');
 
-          if (isEditing) {
+            if (isEditing) {
+              return (
+                <section key={lot.id} className="lot-form-panel">
+                  <div className="section-label" style={{ marginBottom: 'var(--space-3)' }}>
+                    Edit Coffee
+                  </div>
+                  <LotEditorForm
+                    form={lotForm}
+                    error={formError}
+                    isNew={false}
+                    currencyCode={order.listCurrency}
+                    onChange={setLotForm}
+                    onSaveLater={() => void saveLot(false)}
+                    onCancel={() => setEditingLotId(null)}
+                  />
+                </section>
+              );
+            }
+
             return (
-              <section key={lot.id} className="wizard-panel lot-form-panel">
-                <div className="section-label" style={{ marginBottom: 'var(--space-3)' }}>
-                  Edit Coffee
-                </div>
-                <LotEditorForm
-                  form={lotForm}
-                  error={formError}
-                  isNew={false}
-                  currencyCode={order.listCurrency}
-                  onChange={setLotForm}
-                  onSaveLater={() => void saveLot(false)}
-                  onCancel={() => setEditingLotId(null)}
-                />
-              </section>
-            );
-          }
-
-          return (
-            <div key={lot.id} className="fb-coffee-group">
-              {/* Coffee Header */}
-              <div className="fb-coffee-group-header">
-                <div className="fb-coffee-header-info">
-                  <h3 className="fb-coffee-name">{lot.name}</h3>
-                  <div className="fb-coffee-meta">
-                    <span>
-                      {bags.length} × {formatGrams(lot.gramsPerBag)}
+              <div key={lot.id} className="fb-coffee-group" id={`coffee-${lot.id}`}>
+                <div className="coffee-line">
+                  <button type="button" className="coffee-toggle" aria-expanded={open}
+                    onClick={() => toggleLot(lot.id)}>
+                    <span className="coffee-info">
+                      <strong>{lot.name || 'Unnamed coffee'}</strong>
+                      <span className="coffee-meta">
+                        <span>{bags.length} × {lot.gramsPerBag % 1000 === 0 ? formatGrams(lot.gramsPerBag) : `${lot.gramsPerBag} g`} · {formatListPrice(lot.foreignPricePerBag, order.listCurrency)}{multiple && ' / bag'}</span>
+                        {!open && names.length > 0 && <span className="coffee-people">{names.join(', ')}</span>}
+                      </span>
                     </span>
-                    <span className="fb-coffee-meta-dot">·</span>
-                    <span>{formatListPrice(lot.foreignPricePerBag, order.listCurrency)} / bag</span>
-                  </div>
-                </div>
-
-                {!isLocked && (
-                  <div className="fb-coffee-header-actions">
-                    <button
-                      type="button"
-                      className="btn btn-ghost btn-xs"
-                      onClick={() => openEdit(lot)}
-                    >
-                      Edit
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-ghost btn-xs btn-danger-text"
-                      onClick={() => setDeleteLotTarget(lot)}
-                    >
-                      Delete
-                    </button>
-                  </div>
-                )}
-              </div>
-
-              {/* Status Bar */}
-              <div className="fb-coffee-status-bar">
-                <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
-                  {isComplete ? (
-                    <span className="fb-coffee-status-chip is-ready">
-                      <Icon name="check" size={12} /> Ready
-                    </span>
-                  ) : (
-                    <span className="fb-coffee-status-chip is-needed">
-                      <Icon name="warning" size={12} /> {assignedCount} of {bags.length} bags have someone
-                    </span>
-                  )}
-                  {compactSummary && (
-                    <span style={{ color: 'var(--color-text-secondary)', fontVariantNumeric: 'tabular-nums' }}>
-                      · {compactSummary}
-                    </span>
-                  )}
-                </div>
-
-                {!isLocked && (
-                  <button
-                    type="button"
-                    className="btn btn-ghost btn-xs"
-                    onClick={() => updateLotBags(lot.id, addBagToBags(bags))}
-                  >
-                    <Icon name="plus" size={12} /> Add bag
+                    {(complete || isLocked || (open && label !== 'Assign people')) && (
+                      <span className={complete ? 'coffee-status' : 'coffee-warning'}>
+                        {complete && <Icon name="check" size={16} />} {label}
+                      </span>
+                    )}
+                    <Icon name={open ? 'chevron-up' : 'chevron-down'} size={16} />
                   </button>
-                )}
-              </div>
+                  {!complete && !isLocked && !open && (
+                    <button type="button" className="coffee-fix" aria-label={`${label} — ${lot.name}`} onClick={() => {
+                      if (first < 0) return openEdit(lot);
+                      toggleLot(lot.id);
+                      setActiveBagTarget({ lotId: lot.id, bagIndex: first });
+                    }}>{label} <Icon name="arrow-right" size={15} /></button>
+                  )}
+                  {!isLocked && (
+                    <details className="coffee-options"
+                      onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) e.currentTarget.open = false; }}
+                      onKeyDown={e => {
+                        if (e.key === 'Escape') {
+                          e.currentTarget.open = false;
+                          e.currentTarget.querySelector('summary')?.focus();
+                        }
+                      }}>
+                      <summary aria-label={`Options for ${lot.name}`}>⋯</summary>
+                      <div onMouseDown={e => e.preventDefault()} onClick={e => { e.currentTarget.closest('details')?.removeAttribute('open'); }}>
+                        <button type="button" onClick={() => openEdit(lot)}>Edit coffee</button>
+                        <button type="button" className="btn-danger-text" onClick={() => setDeleteLotTarget(lot)}>Delete coffee</button>
+                      </div>
+                    </details>
+                  )}
+                </div>
 
-              {/* Ruled Bag Rows */}
-              <div className="fb-bag-rows-list">
-                {bags.map((bag, bagIdx) => {
-                  const isPanelActive =
-                    activeBagTarget?.lotId === lot.id && activeBagTarget?.bagIndex === bagIdx;
-                  const isAssigned = bag.splitMode !== 'unassigned' && bag.buyers.length > 0;
-                  const desc = describeBag(bag, lot.gramsPerBag, disambiguatedNames);
-
-                  return (
-                    <div key={bag.id} className="fb-bag-row-item">
-                      <div className={`fb-bag-row ${isPanelActive ? 'is-active-editing' : ''}`}>
-                        <div className="fb-bag-row-lead">
-                          <span className="fb-bag-number-badge">
-                            Bag {bagIdx + 1}, {formatGrams(lot.gramsPerBag)}
-                          </span>
-                          <span className={`fb-bag-desc ${!isAssigned ? 'is-unassigned' : ''}`}>
-                            {desc}
-                          </span>
-                        </div>
-
-                        {!isLocked && (
-                          <div className="fb-bag-row-actions">
-                            <button
-                              type="button"
-                              className="fb-bag-action-link"
-                              onClick={() => {
-                                if (isPanelActive) {
-                                  setActiveBagTarget(null);
-                                } else {
-                                  setActiveBagTarget({ lotId: lot.id, bagIndex: bagIdx });
-                                }
-                              }}
-                            >
-                              Change
-                            </button>
-
-                            {bagIdx > 0 && bag1HasBuyers && (
-                              <button
-                                type="button"
-                                className="fb-bag-copy-link"
-                                onClick={() => handleCopyBag1(lot, bagIdx)}
-                                title="Copy assignment from Bag 1"
-                              >
-                                Same as Bag 1
-                              </button>
+                {open && <div className="coffee-details">
+                  {bags.map((bag, bagIdx) => {
+                    const isPanelActive = activeBagTarget?.lotId === lot.id && activeBagTarget.bagIndex === bagIdx;
+                    return (
+                      <div key={bag.id} className="coffee-bag">
+                        {multiple && <strong>Bag {bagIdx + 1}</strong>}
+                        {!isPanelActive && (
+                          <>
+                            {bag.buyers.map(buyer => (
+                              <div className="coffee-share" key={buyer.id}>
+                                <span>{disambiguatedNames[buyer.personId] || 'Unknown person'}</span>
+                                <span>{buyer.grams} g</span>
+                              </div>
+                            ))}
+                            {!isLocked && activeBagTarget?.lotId !== lot.id && (
+                              <div className="coffee-tools">
+                                <button type="button" className="btn btn-secondary btn-sm"
+                                  onClick={() => setActiveBagTarget({ lotId: lot.id, bagIndex: bagIdx })}>
+                                  {multiple && problems[bagIdx] ? problems[bagIdx] : bag.buyers.length ? 'Edit split' : 'Assign people'}
+                                </button>
+                                {bagIdx > 0 && bags[0].buyers.length > 0 && (
+                                  <button type="button" className="btn btn-ghost btn-sm"
+                                    onClick={() => handleCopyBag1(lot, bagIdx)}>Same as Bag 1</button>
+                                )}
+                                {multiple && (
+                                  <button type="button" className="btn btn-ghost fb-bag-remove-btn"
+                                    onClick={() => handlePromptRemoveBag(lot, bag, bagIdx)}
+                                    aria-label={`Remove Bag ${bagIdx + 1}`}>
+                                    <Icon name="close" size={16} />
+                                  </button>
+                                )}
+                              </div>
                             )}
-
-                            {bags.length > 1 && (
-                              <button
-                                type="button"
-                                className="fb-bag-remove-btn"
-                                onClick={() => handlePromptRemoveBag(lot, bag, bagIdx)}
-                                aria-label={`Remove Bag ${bagIdx + 1}`}
-                                title="Remove bag"
-                              >
-                                <Icon name="close" size={12} />
-                              </button>
-                            )}
-                          </div>
+                          </>
+                        )}
+                        {/* Desktop Inline Assignment Panel */}
+                        {!isMobile && isPanelActive && !isLocked && (
+                          <BagAssignPanel
+                            bag={bag}
+                            bagIndex={bagIdx}
+                            bagSize={lot.gramsPerBag}
+                            people={people}
+                            onSave={(buyers, mode) =>
+                              handleSaveBagAssignment(lot.id, bagIdx, buyers, mode)
+                            }
+                            onCancel={() => setActiveBagTarget(null)}
+                            onAddNewPerson={() => {
+                              setPersonEditorError('');
+                              setPersonEditorTarget({ lotId: lot.id, bagId: bag.id });
+                            }}
+                          />
                         )}
                       </div>
-
-                      {/* Desktop Inline Assignment Panel */}
-                      {!isMobile && isPanelActive && !isLocked && (
-                        <BagAssignPanel
-                          bag={bag}
-                          bagIndex={bagIdx}
-                          bagSize={lot.gramsPerBag}
-                          people={people}
-                          onSave={(buyers, mode) =>
-                            handleSaveBagAssignment(lot.id, bagIdx, buyers, mode)
-                          }
-                          onCancel={() => setActiveBagTarget(null)}
-                          onAddNewPerson={() => {
-                            setPersonEditorError('');
-                            setPersonEditorTarget({ lotId: lot.id, bagId: bag.id });
-                          }}
-                        />
-                      )}
-                    </div>
-                  );
-                })}
+                    );
+                  })}
+                  {!isLocked && activeBagTarget?.lotId !== lot.id && (
+                    <button type="button" className="btn btn-ghost btn-sm coffee-add-bag"
+                      onClick={() => updateLotBags(lot.id, addBagToBags(bags))}>
+                      <Icon name="plus" size={14} /> Add bag
+                    </button>
+                  )}
+                </div>}
               </div>
-            </div>
-          );
-        })}
-      </div>
-
-      {/* Mobile Assignment Sheet */}
-      {isMobile && activeBagTarget && activeSheetLot && activeSheetBag && (
-        <Sheet
-          isOpen={true}
-          onClose={() => setActiveBagTarget(null)}
-          title={`Bag ${activeBagTarget.bagIndex + 1}, ${formatGrams(activeSheetLot.gramsPerBag)}`}
-          description={activeSheetLot.name}
-          fullHeight
-        >
-          <div className="fb-sheet-assign-wrap">
-            <BagAssignPanel
-              bag={activeSheetBag}
-              bagIndex={activeBagTarget.bagIndex}
-              bagSize={activeSheetLot.gramsPerBag}
-              people={people}
-              isSheet={true}
-              onSave={(buyers, mode) =>
-                handleSaveBagAssignment(activeBagTarget.lotId, activeBagTarget.bagIndex, buyers, mode)
-              }
-              onCancel={() => setActiveBagTarget(null)}
-              onAddNewPerson={() => {
-                setPersonEditorError('');
-                setPersonEditorTarget({ lotId: activeBagTarget.lotId, bagId: activeSheetBag.id });
-              }}
-            />
-          </div>
-        </Sheet>
-      )}
-
-      {/* Bottom Next-Step Action */}
-      {order.lots.length > 0 && onContinue && (
-        <div className="lot-section-footer">
-          <div className="lot-section-footer-summary">
-            <span className="lot-section-total-count" style={{ fontVariantNumeric: 'tabular-nums' }}>
-              {allocationStats.totalBags} {allocationStats.totalBags === 1 ? 'total bag' : 'total bags'}
-            </span>
-            {!isAllocationComplete && (
-              <span className="lot-section-footer-hint">
-                · {allocationStats.unassignedBags > 0
-                  ? `${allocationStats.unassignedBags} ${allocationStats.unassignedBags === 1 ? 'bag needs' : 'bags need'} a buyer`
-                  : 'Complete bag assignments to continue'}
-              </span>
-            )}
-          </div>
-          <button
-            type="button"
-            className="btn btn-primary lot-section-next-btn"
-            onClick={onContinue}
-            disabled={!isAllocationComplete}
-          >
-            <span>Next: Goods & fees</span>
-            <Icon name="arrow-right" size={14} />
-          </button>
+            );
+          })}
         </div>
-      )}
+
+        {/* Mobile Assignment Sheet */}
+        {isMobile && activeBagTarget && activeSheetLot && activeSheetBag && (
+          <Sheet
+            isOpen={true}
+            onClose={() => setActiveBagTarget(null)}
+            title={activeSheetBags.length === 1 ? 'Assign people' : `Bag ${activeBagTarget.bagIndex + 1}, ${formatGrams(activeSheetLot.gramsPerBag)}`}
+            description={activeSheetLot.name}
+            fullHeight
+          >
+            <div className="fb-sheet-assign-wrap">
+              <BagAssignPanel
+                bag={activeSheetBag}
+                bagIndex={activeBagTarget.bagIndex}
+                bagSize={activeSheetLot.gramsPerBag}
+                people={people}
+                isSheet={true}
+                onSave={(buyers, mode) =>
+                  handleSaveBagAssignment(activeBagTarget.lotId, activeBagTarget.bagIndex, buyers, mode)
+                }
+                onCancel={() => setActiveBagTarget(null)}
+                onAddNewPerson={() => {
+                  setPersonEditorError('');
+                  setPersonEditorTarget({ lotId: activeBagTarget.lotId, bagId: activeSheetBag.id });
+                }}
+              />
+            </div>
+          </Sheet>
+        )}
+
+        {/* Bottom Next-Step Action */}
+        {order.lots.length > 0 && onContinue && (
+          <div className="lot-section-footer">
+            <div className="lot-section-footer-summary">
+              <span className="lot-section-total-count" style={{ fontVariantNumeric: 'tabular-nums' }}>
+                {allocationStats.totalBags} {allocationStats.totalBags === 1 ? 'total bag' : 'total bags'}
+              </span>
+              {!isAllocationComplete && (
+                <span className="lot-section-footer-hint">
+                  {' · '}{allocationStats.unassignedBags > 0
+                    ? `${allocationStats.unassignedBags} ${allocationStats.unassignedBags === 1 ? 'bag needs' : 'bags need'} a buyer`
+                    : 'Complete bag assignments to continue'}
+                </span>
+              )}
+            </div>
+            <button
+              type="button"
+              className="btn btn-primary lot-section-next-btn"
+              onClick={onContinue}
+              disabled={!isAllocationComplete}
+            >
+              <span>Next: Goods & fees</span>
+              <Icon name="arrow-right" size={14} />
+            </button>
+          </div>
+        )}
+      </section>
 
       {/* Add Person Modal */}
       {personEditorTarget && (
@@ -796,6 +753,6 @@ export function CoffeeLotsSection({ order, onOrderChange, onContinue, registerCo
           />
         );
       })()}
-    </div>
+    </>
   );
 }

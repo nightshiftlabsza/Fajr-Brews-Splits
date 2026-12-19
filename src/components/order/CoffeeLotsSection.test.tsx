@@ -154,8 +154,28 @@ describe('CoffeeLotsSection', () => {
     });
 
     expect(container.textContent).toContain('Kenya AA');
-    expect(container.textContent).toContain('Alice (250g)');
-    expect(container.textContent).toContain('Ready');
+    expect(container.querySelector('.coffee-people')?.textContent).toBe('Alice');
+    expect(container.querySelector('.coffee-status')?.textContent).toContain('1 person');
+    expect(container.querySelector('.coffee-share')).toBeNull();
+    act(() => container.querySelector<HTMLButtonElement>('.coffee-toggle')?.click());
+    expect(container.querySelector('.coffee-share')?.textContent).toBe('Alice250 g');
+    expect(container.textContent).not.toContain('Bag 1');
+    expect(container.textContent).not.toContain('Ready');
+  });
+
+  it('shows all names before expansion and opens the invalid split directly', () => {
+    const lot = makeLot({ bags: [{
+      id: 'bag-1', splitMode: 'custom', buyers: [
+        { id: 'a', personId: 'person-1', grams: 125 },
+        { id: 'b', personId: 'person-2', grams: 100 },
+      ],
+    }] });
+    act(() => root.render(<CoffeeLotsHarness initialOrder={makeOrder([lot])} />));
+    expect(container.querySelector('.coffee-people')?.textContent).toBe('Alice, Bilal');
+    expect(container.querySelector('.coffee-status')).toBeNull();
+    clickButtonByText(container, '25 g remaining');
+    expect(container.querySelector('.fb-bag-assign-panel')).toBeTruthy();
+    expect(container.querySelector('.coffee-people')).toBeNull();
   });
 
   it('assigns unassigned coffee via bag assign panel', () => {
@@ -169,8 +189,8 @@ describe('CoffeeLotsSection', () => {
       ])} />);
     });
 
-    expect(container.textContent).toContain('Unassigned');
-    clickButtonByText(container, 'Change');
+    expect(container.textContent).toContain('Assign people');
+    clickButtonByText(container, 'Assign people');
 
     expect(container.textContent).toContain('Bilal');
     const bilalRow = Array.from(container.querySelectorAll('.fb-assign-person-row')).find((r) =>
@@ -309,7 +329,7 @@ describe('CoffeeLotsSection', () => {
       root.render(<CoffeeLotsSection order={testOrder} />);
     });
 
-    expect(container.textContent).toContain('£21.50 / bag');
+    expect(container.textContent).toContain('1 × 250 g · £21.50');
   });
 
   it('copies Bag 1 assignment when clicking "Same as Bag 1"', () => {
@@ -338,6 +358,7 @@ describe('CoffeeLotsSection', () => {
       );
     });
 
+    act(() => container.querySelector<HTMLButtonElement>('.coffee-toggle')?.click());
     const copyBtn = Array.from(container.querySelectorAll('button')).find((btn) =>
       btn.textContent?.includes('Same as Bag 1')
     );
@@ -376,6 +397,7 @@ describe('CoffeeLotsSection', () => {
       );
     });
 
+    act(() => container.querySelector<HTMLButtonElement>('.coffee-toggle')?.click());
     const removeBtns = container.querySelectorAll('.fb-bag-remove-btn');
     expect(removeBtns.length).toBe(2);
 

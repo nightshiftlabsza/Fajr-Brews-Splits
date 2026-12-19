@@ -316,7 +316,8 @@ describe('HistoryPage', () => {
     });
 
     clickButtonByText(container, 'Edit order');
-    clickButtonByText(container, 'Change');
+    clickButtonByText(container, 'Pastel Hour');
+    clickButtonByText(container, 'Edit split');
     clickExactButtonByText(container, 'Add person');
 
     const nameInput = container.querySelector('input[placeholder="Full name"]') as HTMLInputElement;
@@ -381,6 +382,7 @@ describe('HistoryPage', () => {
     });
 
     clickButtonByText(container, 'Edit order');
+    clickButtonByText(container, 'Kenya AA');
     clickExactButtonByText(container, 'Add bag');
 
     clickButtonByText(container, 'Same as Bag 1');

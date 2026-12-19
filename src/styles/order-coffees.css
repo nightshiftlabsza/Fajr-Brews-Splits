@@ -1,220 +1,174 @@
-/* ============================================================
-   Fajr Brews — Order Coffees & Bag Assignment Styles
-   Ruled ledger styling for coffee list and effortless bag assignment
-   ============================================================ */
-
-/* ── Coffee Lots List ────────────────────────────────────── */
-
-.fb-coffee-list {
+.coffee-heading, .lot-section-footer, .coffee-line, .coffee-toggle,
+.coffee-status, .coffee-fix, .coffee-share, .coffee-tools {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-
-.fb-coffee-group {
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  overflow: hidden;
-  transition: border-color var(--transition-fast);
-}
-
-.fb-coffee-group:hover {
-  border-color: var(--color-border-strong);
-}
-
-.fb-coffee-group-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  padding: var(--space-4);
+  align-items: center;
   gap: var(--space-3);
-  border-bottom: 1px solid var(--color-border);
-  background: var(--color-surface);
 }
 
-.fb-coffee-header-info {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
+.coffee-heading, .lot-section-footer, .coffee-share {
+  justify-content: space-between;
 }
 
-.fb-coffee-name {
-  font-family: var(--font-body);
+.coffee-heading { padding-bottom: var(--space-3); }
+
+.fb-coffee-group, .lot-section-footer, .coffee-bag + .coffee-bag {
+  border-top: 1px solid var(--color-border);
+}
+
+.coffee-line, .coffee-options, .coffee-details { position: relative; }
+
+.coffee-toggle, .coffee-fix, .coffee-options button, .coffee-options summary {
+  border: 0;
+  background: none;
+  color: var(--color-text-secondary);
+  font: inherit;
   font-size: var(--text-md);
-  font-weight: 700;
-  color: var(--color-text-primary);
-  line-height: var(--leading-tight);
+  text-align: left;
+  cursor: pointer;
+  min-height: 44px;
 }
 
-.fb-coffee-meta {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-size: var(--text-sm);
-  color: var(--color-text-secondary);
-  font-variant-numeric: tabular-nums;
-  flex-wrap: wrap;
-}
-
-.fb-coffee-meta-dot {
-  color: var(--color-text-muted);
-}
-
-.fb-coffee-header-actions {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.fb-coffee-status-bar {
-  padding: var(--space-2) var(--space-4);
-  font-size: var(--text-xs);
-  color: var(--color-text-muted);
-  border-bottom: 1px solid var(--color-border);
-  background: var(--color-surface-raised);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.fb-coffee-status-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-weight: 600;
-  font-size: var(--text-xs);
-}
-
-.fb-coffee-status-chip.is-ready {
-  color: var(--color-paid);
-}
-
-.fb-coffee-status-chip.is-needed {
-  color: var(--color-warning-text);
-}
-
-/* ── Bag Ruled Rows ──────────────────────────────────────── */
-
-.fb-bag-rows-list {
-  display: flex;
-  flex-direction: column;
-}
-
-.fb-bag-row-item {
-  border-bottom: 1px solid var(--color-border);
-}
-
-.fb-bag-row-item:last-child {
-  border-bottom: none;
-}
-
-.fb-bag-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: var(--space-3) var(--space-4);
-  gap: var(--space-3);
-  min-height: 52px;
-  background: var(--color-surface);
-  transition: background var(--transition-fast);
-}
-
-.fb-bag-row:hover {
-  background: var(--color-surface-hover);
-}
-
-.fb-bag-row.is-active-editing {
-  background: var(--color-surface-raised);
-}
-
-.fb-bag-row-lead {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-width: 0;
+.coffee-toggle {
   flex: 1;
-}
-
-.fb-bag-number-badge {
-  font-size: var(--text-xs);
-  font-weight: 600;
-  color: var(--color-text-secondary);
-  background: var(--color-surface-raised);
-  padding: 2px 8px;
-  border-radius: var(--radius-sm);
-  white-space: nowrap;
+  min-width: 0;
+  padding: var(--space-3) 0;
   font-variant-numeric: tabular-nums;
-  border: 1px solid var(--color-border);
 }
 
-.fb-bag-desc {
-  font-size: var(--text-sm);
-  color: var(--color-text-primary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.coffee-info {
+  display: grid;
+  gap: 2px;
+  margin-right: auto;
+  overflow-wrap: anywhere;
 }
 
-.fb-bag-desc.is-unassigned {
-  color: var(--color-text-muted);
-  font-style: italic;
-}
-
-.fb-bag-row-actions {
+.coffee-meta {
   display: flex;
-  align-items: center;
-  gap: var(--space-2);
+  flex-wrap: wrap;
+  gap: 2px var(--space-4);
+}
+
+.coffee-people { overflow-wrap: anywhere; }
+
+@media (min-width: 768px) {
+  .coffee-people {
+    padding-left: var(--space-4);
+    border-left: 1px solid var(--color-border);
+  }
+}
+
+.coffee-info strong {
+  font-size: var(--text-base);
+  line-height: 1.4;
+  color: var(--color-text-primary);
+}
+
+.coffee-status, .coffee-warning, .coffee-toggle > svg {
   flex-shrink: 0;
 }
 
-.fb-bag-action-link {
-  font-size: var(--text-xs);
-  font-weight: 600;
-  color: var(--color-accent);
-  background: none;
-  border: none;
-  cursor: pointer;
-  padding: 4px 8px;
+.coffee-status, .coffee-fix { gap: var(--space-2); }
+.coffee-status svg { color: var(--color-accent); }
+
+.coffee-fix, .coffee-warning {
+  font-weight: 700;
+  color: var(--color-warning-text);
+}
+
+.coffee-fix {
+  position: absolute;
+  right: 84px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.coffee-line:has(.coffee-fix) .coffee-info { padding-right: 210px; min-width: 0; }
+
+.coffee-options summary {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  font-size: 24px;
   border-radius: var(--radius-sm);
-  transition: background var(--transition-fast);
 }
 
-.fb-bag-action-link:hover {
-  background: var(--color-accent-light);
+.coffee-options summary::-webkit-details-marker { display: none; }
+
+.coffee-options > div {
+  position: absolute;
+  z-index: 3;
+  right: 0;
+  width: 160px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
 }
 
-.fb-bag-copy-link {
-  font-size: var(--text-xs);
-  color: var(--color-text-muted);
-  background: none;
-  border: none;
-  cursor: pointer;
-  padding: 4px 8px;
-  border-radius: var(--radius-sm);
+.coffee-options button { width: 100%; padding-inline: var(--space-4); }
+.coffee-options .btn-danger-text { color: var(--color-unpaid); }
+
+.coffee-bag {
+  max-width: 32rem;
+  font-size: var(--text-md);
+  padding-bottom: var(--space-3);
 }
 
-.fb-bag-copy-link:hover {
-  color: var(--color-text-primary);
-  background: var(--color-surface-raised);
+.coffee-bag + .coffee-bag { padding-top: var(--space-3); }
+.coffee-bag:has(.fb-bag-assign-panel) { max-width: none; }
+
+.coffee-share {
+  padding-block: var(--space-1);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
 }
 
-.fb-bag-remove-btn {
-  color: var(--color-text-muted);
-  background: none;
-  border: none;
-  cursor: pointer;
-  padding: 4px;
-  border-radius: var(--radius-sm);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+.coffee-share span:last-child { white-space: nowrap; }
+.coffee-tools { flex-wrap: wrap; margin-top: var(--space-2); }
+.coffee-tools .fb-bag-remove-btn { margin-left: auto; min-width: 44px; }
+.coffee-add-bag { position: absolute; bottom: var(--space-3); right: 0; }
+
+.lot-section-footer {
+  padding-top: var(--space-4);
+  font-size: var(--text-md);
+  color: var(--color-text-secondary);
 }
 
-.fb-bag-remove-btn:hover {
-  color: var(--color-unpaid);
+.coffee-basket .btn { min-height: 44px; }
+.lot-section-footer-hint { color: var(--color-warning-text); }
+
+@media (hover: hover) and (pointer: fine) {
+  .coffee-toggle:hover strong { color: var(--color-accent); }
+  .coffee-options :is(summary, button):hover { background: var(--color-surface-raised); }
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .coffee-options summary, .coffee-fix { transition: transform 120ms ease-out; }
+  .coffee-options summary:active, .coffee-fix:active { transform: scale(.97); }
+}
+
+@media (max-width: 767px) {
+  .wizard-panel.coffee-basket { padding: var(--space-3); }
+  .coffee-line { align-items: flex-start; gap: 0; }
+  .coffee-options { margin-top: var(--space-1); }
+  .coffee-toggle {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 20px;
+    gap: var(--space-1);
+  }
+  .coffee-meta { flex-direction: column; }
+  .coffee-info { grid-column: 1 / -1; }
+  .coffee-toggle > svg { grid-column: 2; grid-row: 2; }
+  .coffee-line:has(.coffee-fix) .coffee-info { padding: 0; }
+  .coffee-line:has(.coffee-fix) .coffee-toggle { grid-template-rows: auto 44px; padding-bottom: 0; }
+  .coffee-fix { bottom: 0; right: auto; left: 0; }
+  .coffee-details:has(.coffee-bag + .coffee-bag) .coffee-add-bag {
+    position: static;
+    margin-bottom: var(--space-2);
+  }
+  .lot-section-footer { flex-wrap: wrap; }
+  .lot-section-footer .btn { flex: 1 0 auto; }
+}
 /* ── Bag Assignment Panel (Inline & Sheet) ───────────────── */
 
 .fb-bag-assign-panel {
