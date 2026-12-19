@@ -11,6 +11,26 @@ export function bagProblem(bag: Bag, weight: number) {
   return 'Check split';
 }
 
+export function personalCoffeeEstimate(lots: CoffeeLot[], personId: string) {
+  let total = 0;
+  let incomplete = false;
+  for (const lot of lots) {
+    const { gramsPerBag, foreignPricePerBag } = lot;
+    for (const bag of normalizeLotToBags(lot)) {
+      const shares = bag.buyers.filter(b => b.personId === personId);
+      if (!shares.length) continue;
+      if (!Number.isFinite(foreignPricePerBag) || foreignPricePerBag <= 0 ||
+          !Number.isInteger(gramsPerBag) || gramsPerBag <= 0 || bagProblem(bag, gramsPerBag)) {
+        incomplete = true;
+        continue;
+      }
+      const grams = shares.reduce((sum, buyer) => sum + buyer.grams, 0);
+      total += (grams / gramsPerBag) * foreignPricePerBag;
+    }
+  }
+  return total > 0 || incomplete ? { total, incomplete } : null;
+}
+
 export function coffeeSummary(lot: CoffeeLot) {
   const bags = normalizeLotToBags(lot);
   const problems = bags.map(bag => bagProblem(bag, lot.gramsPerBag));

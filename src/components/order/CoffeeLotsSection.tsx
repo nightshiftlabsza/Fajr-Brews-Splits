@@ -19,7 +19,7 @@ import {
   removeBagFromBags,
   syncLotWithSelectedBuyers,
 } from '../../lib/allocationInference';
-import { bagProblem, coffeeSummary } from '../../lib/coffeeSummary';
+import { bagProblem, coffeeSummary, personalCoffeeEstimate } from '../../lib/coffeeSummary';
 import { disambiguatePersonNames } from '../../lib/bagAllocationEditor';
 import { PersonEditor, type PersonFormValues } from '../people/PersonEditor';
 import { ConfirmModal } from '../ui/ConfirmModal';
@@ -69,9 +69,10 @@ const emptyLotForm: LotFormState = {
 };
 
 export function CoffeeLotsSection({ order, onOrderChange, onContinue, registerCommit }: Props) {
-  const { people, addPerson, updateOrder } = useAppStore(
+  const { people, linkedPersonId, addPerson, updateOrder } = useAppStore(
     useShallow((s) => ({
       people: s.people,
+      linkedPersonId: s.linkedPersonId,
       addPerson: s.addPerson,
       updateOrder: s.updateOrder,
     }))
@@ -137,6 +138,9 @@ export function CoffeeLotsSection({ order, onOrderChange, onContinue, registerCo
   const coffeeErrors = useMemo(() => validateCoffeeStep(order), [order]);
   const isAllocationComplete = order.lots.length > 0 && coffeeErrors.length === 0;
   const isLocked = !onOrderChange && isOrderLocked(order);
+  const estimate = linkedPersonId && !isOrderLocked(order)
+    ? personalCoffeeEstimate(order.lots, linkedPersonId)
+    : null;
 
   useEffect(() => {
     if (!registerCommit) return;
@@ -494,6 +498,20 @@ export function CoffeeLotsSection({ order, onOrderChange, onContinue, registerCo
             </button>
           )}
         </div>
+
+        {estimate && (
+          <div className="coffee-estimate" role="status">
+            {estimate.total > 0 ? (
+              <>
+                Your coffee estimate: <strong>{formatListPrice(estimate.total, order.listCurrency)}</strong>
+                <div className="coffee-estimate-note">
+                  {!order.listCurrency?.trim() && 'Currency not set. '}
+                  {estimate.incomplete ? 'Excludes unfinished bags and fees.' : 'Your share at list prices, before fees.'}
+                </div>
+              </>
+            ) : 'Your coffee estimate is waiting for complete prices and splits.'}
+          </div>
+        )}
 
         {order.lots.length === 0 && !editingLotId && (
             <div className="empty-state empty-state-padded">

@@ -7,6 +7,7 @@ import { useState } from 'react';
 import type { Bag, Order, Person } from '../../types';
 
 const mockStoreState = {
+  linkedPersonId: null as string | null,
   people: [] as Person[],
   addPerson: vi.fn(),
   updateOrder: vi.fn(),
@@ -131,6 +132,7 @@ describe('CoffeeLotsSection', () => {
     document.body.appendChild(container);
     root = createRoot(container);
     mockStoreState.people = people;
+    mockStoreState.linkedPersonId = null;
     mockStoreState.addPerson = vi.fn();
     mockStoreState.updateOrder = vi.fn().mockResolvedValue(undefined);
   });
@@ -140,6 +142,36 @@ describe('CoffeeLotsSection', () => {
       root.unmount();
     });
     container.remove();
+  });
+
+  it('shows only the linked member’s planning estimate and updates it before rand costs are known', () => {
+    const order = { ...makeOrder([makeLot()]), listCurrency: 'AED' };
+    const render = (current: Order) => act(() => root.render(<CoffeeLotsSection order={current} />));
+    render(order);
+    expect(container.textContent).not.toContain('Your coffee estimate');
+    mockStoreState.linkedPersonId = 'person-1';
+    render(order);
+    expect(container.textContent).toContain('Your coffee estimate: AED 18.50');
+    render({ ...order, lots: [makeLot({ bags: [{ id: 'split', splitMode: 'custom', buyers: [
+      { id: 'a', personId: 'person-1', grams: 100 },
+      { id: 'b', personId: 'person-2', grams: 150 },
+    ] }] })] });
+    expect(container.textContent).toContain('Your coffee estimate: AED 7.40');
+    render({ ...order, status: 'locked' });
+    expect(container.textContent).not.toContain('Your coffee estimate');
+  });
+
+  it('labels missing currency and distinguishes a partial estimate from a pending one', () => {
+    mockStoreState.linkedPersonId = 'person-1';
+    const unfinished = makeLot({ id: 'unfinished', foreignPricePerBag: 0 });
+    act(() => root.render(<CoffeeLotsSection order={makeOrder([makeLot(), unfinished])} />));
+    const status = container.querySelector('.coffee-estimate');
+    expect(status?.textContent).toContain('Your coffee estimate: 18.50');
+    expect(status?.textContent).toContain('Currency not set');
+    expect(status?.textContent).toContain('Excludes unfinished bags and fees');
+    act(() => root.render(<CoffeeLotsSection order={makeOrder([unfinished])} />));
+    expect(status?.textContent).toContain('waiting for complete prices and splits');
+    expect(status?.querySelector('strong')).toBeNull();
   });
 
   it('renders coffee lots with inline allocation', () => {

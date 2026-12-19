@@ -11,6 +11,23 @@
 
 .coffee-heading { padding-bottom: var(--space-3); }
 
+.coffee-estimate {
+  padding-bottom: var(--space-3);
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.coffee-estimate strong {
+  color: var(--color-text-primary);
+  font-size: var(--text-lg);
+  white-space: nowrap;
+}
+
+.coffee-estimate-note {
+  font-size: var(--text-sm);
+  text-wrap: pretty;
+}
+
 .fb-coffee-group, .lot-section-footer, .coffee-bag + .coffee-bag {
   border-top: 1px solid var(--color-border);
 }

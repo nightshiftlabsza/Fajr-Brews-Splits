@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Bag, CoffeeLot } from '../types';
-import { coffeeSummary } from './coffeeSummary';
+import { coffeeSummary, personalCoffeeEstimate } from './coffeeSummary';
 
 function bag(...grams: number[]): Bag {
   return {
@@ -10,13 +10,42 @@ function bag(...grams: number[]): Bag {
   };
 }
 
-function summary(...bags: Bag[]) {
-  const lot: CoffeeLot = {
+function coffee(price: number, ...bags: Bag[]): CoffeeLot {
+  return {
     id: 'lot', name: 'Landrace', gramsPerBag: 1000, quantity: bags.length,
-    foreignPricePerBag: 350, bags, shares: [], bagAllocations: [],
+    foreignPricePerBag: price, bags, shares: [], bagAllocations: [],
   };
-  return coffeeSummary(lot);
 }
+
+function summary(...bags: Bag[]) {
+  return coffeeSummary(coffee(350, ...bags));
+}
+
+describe('personal coffee estimate', () => {
+  it('adds the Archers quarter shares and whole bags without counting the other coffee', () => {
+    const lots = [
+      coffee(350, bag(333, 333, 334)),
+      ...[465, 195, 310].map(price => coffee(price, bag(250, 250, 250, 250))),
+      ...[68, 60, 65, 65].map((price, i) => {
+        const grams = i < 2 ? 200 : 250;
+        return { ...coffee(price, { id: 'whole', splitMode: 'full',
+          buyers: [{ id: 'buyer', personId: '3', grams }] }), gramsPerBag: grams };
+      }),
+    ];
+    expect(personalCoffeeEstimate(lots, '3')).toEqual({ total: 500.5, incomplete: false });
+  });
+
+  it('uses actual grams across bags without rounding each share', () => {
+    const lot = coffee(19.99, bag(333, 333, 334), bag(250, 750), bag());
+    expect(personalCoffeeEstimate([lot], '0')?.total).toBeCloseTo(19.99 * 0.583, 8);
+    expect(personalCoffeeEstimate([lot], 'absent')).toBeNull();
+  });
+
+  it('flags unfinished personal splits and excludes them from the subtotal', () => {
+    expect(personalCoffeeEstimate([coffee(100, bag(300, 700), bag(100, 200))], '0'))
+      .toEqual({ total: 30, incomplete: true });
+  });
+});
 
 describe('collapsed coffee rows', () => {
   it('only says each for identical shares, even in equal mode', () => {
