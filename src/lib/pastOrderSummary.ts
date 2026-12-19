@@ -1,6 +1,6 @@
 import type { Order } from '../types';
 import { calculate } from './calculations';
-import { normalizeFeeAllocationType } from './invoiceFormatter';
+import { amountStillDue, normalizeFeeAllocationType } from './invoiceFormatter';
 
 function fallbackParticipantIds(order: Order): string[] {
   const personIds = new Set<string>();
@@ -47,13 +47,24 @@ export interface PastOrderSummary {
   paidCount: number;
   partialCount: number;
   isValid: boolean;
+  outstanding: number | null;
+  owingCount: number;
 }
 
-export function getPastOrderSummary(order: Order, personNames: Record<string, string>): PastOrderSummary {
+export function getPastOrderSummary(order: Order, personNames: Record<string, string>, visiblePersonId?: string | null): PastOrderSummary {
   const result = calculate(order, personNames);
   const participantIds = result.isValid ? result.personIds : fallbackParticipantIds(order);
 
+  // Shared orders contain only the signed-in person's payment records.
+  const personal = visiblePersonId !== undefined || order.participantView || order.sharedPlan !== undefined;
+  const ids = personal ? participantIds.filter(id => id === visiblePersonId) : participantIds;
+  const balances = result.isValid
+    ? ids.map(id => amountStillDue(order, id, result.personCalcs[id].totalFinal))
+    : [];
+
   return {
+    outstanding: balances.length ? balances.reduce((sum, balance) => sum + balance, 0) : null,
+    owingCount: balances.filter(balance => balance > 0).length,
     participantIds,
     participantCount: participantIds.length,
     lotCount: order.lots.length,

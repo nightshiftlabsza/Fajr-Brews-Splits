@@ -3,6 +3,7 @@ import { StatusBanner } from '../ui/StatusBanner';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '../../store/appStore';
+import { OrderDirectory, initialOrderFilter, useOrderRows } from '../order/OrderDirectory';
 import { OrderSetup } from '../order/OrderSetup';
 import { CoffeeLotsSection } from '../order/CoffeeLotsSection';
 import { GoodsAndFees } from '../order/GoodsAndFees';
@@ -11,10 +12,10 @@ import { SettlementPacks } from '../order/SettlementPacks';
 import { ConfirmModal } from '../ui/ConfirmModal';
 import { getActiveOrders, normalizeOrderStatus } from '../../lib/orderLifecycle';
 import { calculate } from '../../lib/calculations';
-import { formatDateShort, formatZAR, todayISO } from '../../lib/formatters';
+import { formatDateShort, todayISO } from '../../lib/formatters';
 import { resolveOrderRoaster } from '../../lib/roasters';
 import { RoasterAvatar } from '../roaster/RoasterAvatar';
-import { createDuplicatedOrderPayload } from '../../lib/orderWizard';
+import { createDuplicatedOrderPayload, getSuggestedWizardStep } from '../../lib/orderWizard';
 import { Icon } from '../ui/Icon';
 import { StepTabs } from '../order/StepTabs';
 import type { Order, OrderStatus } from '../../types';
@@ -22,6 +23,7 @@ import type { Order, OrderStatus } from '../../types';
 export type OrderSection = 'setup' | 'coffees' | 'goods' | 'summary' | 'invoices';
 
 interface Props {
+  listRequest?: number;
   onNavigateToHistory: () => void;
 }
 
@@ -32,7 +34,7 @@ function getDeleteDescription(order: Order): string {
   return `${base} ${paymentCount} recorded ${paymentCount === 1 ? 'payment' : 'payments'} will be lost too.`;
 }
 
-export function OrderPage({ onNavigateToHistory }: Props) {
+export function OrderPage({ onNavigateToHistory, listRequest = 0 }: Props) {
   const {
     orders,
     people,
@@ -71,13 +73,15 @@ export function OrderPage({ onNavigateToHistory }: Props) {
   const activeOrders = useMemo(() => getActiveOrders(guest ? orders.filter(order => order.sharedPlan) : orders), [orders, guest]);
 
   const [activeOrderId, setActiveOrderId] = useState<string | null>(() => {
+    if (listRequest) return null;
     if (currentOrderId && activeOrders.some((o) => o.id === currentOrderId)) {
       return currentOrderId;
     }
     return activeOrders[0]?.id || null;
   });
 
-  const [browsingList, setBrowsingList] = useState(false);
+  const [filter, setFilter] = useState(initialOrderFilter);
+  const [browsingList, setBrowsingList] = useState(Boolean(listRequest));
   const [activeSection, setActiveSection] = useState<OrderSection>('coffees');
   const [orderSections, setOrderSections] = useState<Record<string, OrderSection>>({});
   const [actionsMenuOpen, setActionsMenuOpen] = useState(false);
@@ -210,7 +214,7 @@ export function OrderPage({ onNavigateToHistory }: Props) {
       setOrderSections((prev) => ({ ...prev, [activeOrderId]: activeSection }));
     }
     const nextOrder = activeOrders.find((o) => o.id === orderId);
-    const targetSection = orderSections[orderId];
+    const targetSection = !activeOrderId && nextOrder ? getSuggestedWizardStep(nextOrder) : orderSections[orderId];
     if (targetSection) {
       if ((targetSection === 'invoices' || targetSection === 'summary') && (nextOrder?.lots.length ?? 0) === 0) {
         setActiveSection('coffees');
@@ -220,6 +224,7 @@ export function OrderPage({ onNavigateToHistory }: Props) {
     } else if ((activeSection === 'invoices' || activeSection === 'summary') && (nextOrder?.lots.length ?? 0) === 0) {
       setActiveSection('coffees');
     }
+    if (!activeOrderId) window.scrollTo(0, 0);
     setBrowsingList(false);
     setActiveOrderId(orderId);
     setCurrentOrderId(orderId);
@@ -233,6 +238,22 @@ export function OrderPage({ onNavigateToHistory }: Props) {
     setActiveOrderId(null);
     setCurrentOrderId(null);
   }
+
+  useEffect(() => {
+    if (!listRequest) return;
+    if (!activeOrderId) {
+      showOrderList();
+      return;
+    }
+    let cancelled = false;
+    void commitCurrentStep().then(saved => {
+      if (saved && !cancelled) {
+        showOrderList();
+        window.scrollTo(0, 0);
+      }
+    });
+    return () => { cancelled = true; };
+  }, [listRequest]);
 
   // The phone's own back button goes to the list of orders instead of leaving the app
   useEffect(() => {
@@ -267,6 +288,7 @@ export function OrderPage({ onNavigateToHistory }: Props) {
         payments: {},
       });
       if (order) {
+        setBrowsingList(false);
         setCurrentOrderId(order.id);
         setActiveOrderId(order.id);
         setActiveSection('setup');
@@ -347,77 +369,23 @@ export function OrderPage({ onNavigateToHistory }: Props) {
     setActiveSection(section);
   }
 
-  // ── Render Empty State ──
-  if (activeOrders.length === 0) {
-    return (
-      <div className="page-container">
-        <div className="empty-state" style={{ margin: 'var(--space-8) 0', padding: 'var(--space-8)' }}>
-          <div className="empty-state-icon" aria-hidden="true">
-            <Icon name="cup" size={36} />
-          </div>
-          <h1 style={{ marginBottom: 'var(--space-2)' }}>No Active Orders</h1>
-          <p style={{ maxWidth: 460, margin: '0 auto var(--space-6)', color: 'var(--color-text-secondary)' }}>
-            Start a new coffee drop to plan coffees, give bags to friends, and split the cost.
-          </p>
-          <LoadingButton loading={creating} className="btn btn-primary btn-lg" onClick={() => void handleNewOrder()} disabled={creating}>
-            {'+ Start a Coffee Order'}
-          </LoadingButton>
-        </div>
-      </div>
-    );
-  }
-
-  // ── Render Active Orders Selection View (when not viewing a specific order) ──
+  const rows = useOrderRows({ orders: currentOrder ? [] : activeOrders, names: personNames, roasters, personal: guest });
   if (!currentOrder) {
     return (
-      <div className="page-container">
-        <div className="order-picker-header" style={{ marginBottom: 'var(--space-5)' }}>
-          <h1 style={{ fontSize: 'var(--text-2xl)', fontWeight: 700, margin: '0 0 var(--space-2)' }}>
-            Active Orders
-          </h1>
-          <p style={{ color: 'var(--color-text-secondary)', margin: 0, fontSize: 'var(--text-sm)' }}>
-            Choose an order to edit, or start a new one.
-          </p>
+      <div className="page-container directory-page">
+        <div className="directory-header">
+          <h1>Active Orders</h1>
+          {!guest && (
+            <LoadingButton className="btn btn-primary" onClick={() => void handleNewOrder()} loading={creating}>
+              <Icon name="plus" /> New order
+            </LoadingButton>
+          )}
         </div>
-
-        <div className="active-orders-grid" style={{ display: 'grid', gap: 'var(--space-3)', marginBottom: 'var(--space-6)' }}>
-          {activeOrders.map((order) => {
-            const roaster = resolveOrderRoaster(order, roasters);
-            const status = normalizeOrderStatus(order.status, order.isArchived);
-            return (
-              <button
-                key={order.id}
-                type="button"
-                className="card card-padded"
-                style={{ textAlign: 'left', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}
-                onClick={() => void handleSelectOrder(order.id)}
-              >
-                <div>
-                  <div style={{ fontWeight: 600, fontSize: 'var(--text-base)', color: 'var(--color-text-primary)' }}>
-                    {order.name || 'Untitled Order'}
-                  </div>
-                  <div style={{ fontSize: 'var(--text-sm)', color: 'var(--color-text-muted)', marginTop: 'var(--space-1)' }}>
-                    {formatDateShort(order.orderDate)} · {roaster?.name || 'Roaster unspecified'}
-                  </div>
-                </div>
-                <div style={{ textAlign: 'right' }}>
-                  <div className="num-cell" style={{ fontWeight: 700, fontSize: 'var(--text-base)' }}>
-                    {formatZAR(order.goodsTotalZar)}
-                  </div>
-                  <span className={`order-tab-status status-${status}`} style={{ marginTop: 'var(--space-1)', display: 'inline-block' }}>
-                    {status === 'planning' ? 'Planning' : status === 'locked' ? 'Locked' : 'Completed'}
-                  </span>
-                </div>
-              </button>
-            );
-          })}
-        </div>
-
-        {!guest && (
-          <LoadingButton loading={creating} className="btn btn-primary" onClick={() => void handleNewOrder()} disabled={creating}>
-            {'+ Start a Coffee Order'}
-          </LoadingButton>
-        )}
+        {createError && <StatusBanner urgent className="alert alert-warning">{createError}</StatusBanner>}
+        {activeOrders.length ? (
+          <OrderDirectory rows={rows} personal={guest}
+            filter={filter} onFilter={setFilter} onOpen={order => void handleSelectOrder(order.id)} />
+        ) : <p className="directory-empty">No active orders yet.</p>}
       </div>
     );
   }

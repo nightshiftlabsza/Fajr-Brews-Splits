@@ -206,6 +206,26 @@ describe('HistoryPage', () => {
     spy.mockRestore();
   });
 
+  it('combines a coffee and payer search with the outstanding balance filter', () => {
+    mockStoreState.orders = [
+      makeOrder({ payments: { 'person-2': { status: 'partial', amountPaid: 45 } } }),
+      makeOrder({ id: 'paid', name: 'Settled drop', payments: { 'person-2': { status: 'paid' } } }),
+    ];
+    act(() => root.render(<HistoryPage />));
+    const search = container.querySelector<HTMLInputElement>('input[type=search]');
+    const filter = container.querySelector<HTMLSelectElement>('.directory-tools select');
+    if (!search || !filter) throw new Error('Missing order filters');
+    setInputValue(search, '  KENYA alice ');
+    setSelectValue(filter, 'due');
+    expect(container.querySelectorAll('.directory-row')).toHaveLength(1);
+    expect(container.querySelector('.directory-balance')?.textContent).toContain('R105.00');
+    setSelectValue(filter, 'settled');
+    expect(container.querySelector('.directory-row')?.textContent).toContain('Settled drop');
+    setInputValue(search, 'no such order');
+    clickButtonByText(container, 'Clear filters');
+    expect(container.querySelectorAll('.directory-row')).toHaveLength(2);
+  });
+
   it('edits the same saved past order in place without moving it back to active orders', async () => {
     act(() => {
       root.render(<HistoryPage />);

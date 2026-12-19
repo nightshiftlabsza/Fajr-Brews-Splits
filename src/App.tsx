@@ -141,6 +141,7 @@ function AppView() {
       confirmPersonLink: s.confirmPersonLink,
     }))
   );
+  const [listRequest, setListRequest] = useState(() => new URLSearchParams(window.location.search).has('joinOrder') ? 0 : 1);
   const [currentTab, setCurrentTab] = useState<AppTab>('order');
   const [authTitle, setAuthTitle] = useState('Sign in');
   const [authMode, setAuthMode] = useState<'default' | 'recovery'>(() => (
@@ -438,7 +439,10 @@ function AppView() {
     <div className="app-shell">
       <Header
         currentTab={currentTab}
-        onTabChange={setCurrentTab}
+        onTabChange={tab => {
+          if (tab === 'order') setListRequest(value => value + 1);
+          setCurrentTab(tab);
+        }}
         participantOnly={participantOnly}
         hasSharedPlan={hasSharedPlan}
       />
@@ -578,7 +582,7 @@ function AppView() {
               void loadArchives().catch(() => setArchiveError(true));
             }}>Retry</button></p> : <p role="status">Loading past orders…</p>
           ) : <>
-            {currentTab === 'order' && (!participantOnly || hasSharedPlan) && <OrderPage onNavigateToHistory={() => setCurrentTab('history')} />}
+            {currentTab === 'order' && (!participantOnly || hasSharedPlan) && <OrderPage listRequest={listRequest} onNavigateToHistory={() => setCurrentTab('history')} />}
             {currentTab === 'people' && !participantOnly && <PeoplePage />}
             {currentTab === 'my-stats' && <MyStatsPage />}
             {currentTab === 'history' && <HistoryPage participantOnly={participantOnly} />}

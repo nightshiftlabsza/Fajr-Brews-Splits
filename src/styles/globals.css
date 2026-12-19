@@ -1572,15 +1572,6 @@ input[type=number]::-webkit-outer-spin-button {
 
 /* ── History / Past Orders ───────────────────────────────── */
 
-.history-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  margin-bottom: var(--space-6);
-  flex-wrap: wrap;
-  gap: var(--space-3);
-}
-
 .history-header-actions {
   display: flex;
   gap: var(--space-2);

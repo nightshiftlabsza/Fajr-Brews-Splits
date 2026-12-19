@@ -71,4 +71,20 @@ describe('getPastOrderSummary', () => {
     expect(summary.lotCount).toBe(1);
     expect(summary.totalZar).toBe(100);
   });
+
+  it('deducts partial payments and excludes the payer even without a payment record', () => {
+    const order = { ...baseOrder, payments: { 'person-2': baseOrder.payments['person-2'] } };
+    expect(getPastOrderSummary(order, {})).toMatchObject({ outstanding: 250, owingCount: 1 });
+    expect(getPastOrderSummary({ ...order, payments: { 'person-2': { status: 'paid' } } }, {}))
+      .toMatchObject({ outstanding: 0, owingCount: 0 });
+  });
+
+  it('does not infer group balances from a shared or incomplete order', () => {
+    const shared = { ...baseOrder, sharedPlan: false, payments: {} };
+    expect(getPastOrderSummary(shared, {}).outstanding).toBeNull();
+    expect(getPastOrderSummary(shared, {}, 'person-1').outstanding).toBe(0);
+    expect(getPastOrderSummary(shared, {}, 'person-2').outstanding).toBe(350);
+    expect(getPastOrderSummary(shared, {}, 'missing').outstanding).toBeNull();
+    expect(getPastOrderSummary({ ...baseOrder, goodsTotalZar: 0 }, {}).outstanding).toBeNull();
+  });
 });

@@ -1,6 +1,5 @@
 import { LoadingButton } from '../ui/LoadingButton';
 import { StatusBanner } from '../ui/StatusBanner';
-import { FormField } from '../ui/FormField';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '../../store/appStore';
@@ -8,14 +7,14 @@ import type { Order } from '../../types';
 import { formatDateShort, formatZAR, todayISO } from '../../lib/formatters';
 import { calculate } from '../../lib/calculations';
 import { syncOrderStatusFlags } from '../../lib/orderLifecycle';
-import { getPastOrderSummary } from '../../lib/pastOrderSummary';
+import { initialOrderFilter, OrderDirectory, useOrderRows } from '../order/OrderDirectory';
 import { SettlementPacks } from '../order/SettlementPacks';
 import { OrderSetup } from '../order/OrderSetup';
 import { RoasterExport } from '../order/RoasterExport';
 import { CoffeeLotsSection } from '../order/CoffeeLotsSection';
 import { GoodsAndFees } from '../order/GoodsAndFees';
 import { CoffeeCostSummary } from '../order/CoffeeCostSummary';
-import { getParticipantScopedOrders, orderIncludesPerson } from '../../lib/myStats';
+import { orderIncludesPerson } from '../../lib/myStats';
 import { resolveOrderRoaster } from '../../lib/roasters';
 import { MAX_IMPORT_FILE_BYTES } from '../../lib/importValidation';
 import { RoasterAvatar } from '../roaster/RoasterAvatar';
@@ -79,7 +78,8 @@ export function HistoryPage({ participantOnly = false }: Props) {
   const [orderInvoiceError, setOrderInvoiceError] = useState<string | null>(null);
   const [deleteTargetOrder, setDeleteTargetOrder] = useState<Order | null>(null);
   const [importStatus, setImportStatus] = useState<{ text: string; tone: 'success' | 'error' } | null>(null);
-  const [search, setSearch] = useState('');
+  const [filter, setFilter] = useState(initialOrderFilter);
+  const [activeFilter, setActiveFilter] = useState(initialOrderFilter);
 
   const personNames = useMemo(
     () => Object.fromEntries(people.map((person) => [person.id, person.name])),
@@ -95,32 +95,23 @@ export function HistoryPage({ participantOnly = false }: Props) {
           : 'unlinked'
     : 'ready';
   const { activeOrders, pastOrders } = useMemo(() => {
-    const scopedOrders = participantOnly
-      ? orders.filter((order) => (
-          (linkedPersonId && orderIncludesPerson(order, linkedPersonId)) ||
-          (order.status !== 'archived' && order.status !== 'completed' && !order.isArchived)
-        ))
-      : orders;
-    const sorted = scopedOrders.map(syncOrderStatusFlags).sort((a, b) => b.orderDate.localeCompare(a.orderDate));
-    return {
-      activeOrders: sorted.filter(o => o.status !== 'archived' && o.status !== 'completed'),
-      pastOrders: sorted.filter(o => o.status === 'archived' || o.status === 'completed'),
-    };
-  }, [participantOnly, linkedPersonId, orders]);
-  const summaries = useMemo(() => new Map([...activeOrders, ...pastOrders].map(order =>
-    [order, getPastOrderSummary(order, personNames)])), [activeOrders, pastOrders, personNames]);
-  const searchIndex = useMemo(() => pastOrders.map(order => ({
-    order,
-    text: [order.name, resolveOrderRoaster(order, roasters)?.name, order.payerId && personNames[order.payerId],
-      formatDateShort(order.orderDate)].join('\n').toLowerCase(),
-  })), [pastOrders, roasters, personNames]);
-  const filteredPastOrders = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return searchIndex.filter(item => item.text.includes(q)).map(item => item.order);
-  }, [search, searchIndex]);
+    const activeOrders: Order[] = [];
+    const pastOrders: Order[] = [];
+    for (const order of orders.map(syncOrderStatusFlags)) {
+      if (order.status === 'archived' || order.status === 'completed') {
+        if (!participantOnly || (linkedPersonId && orderIncludesPerson(order, linkedPersonId))) pastOrders.push(order);
+      } else if (participantOnly) {
+        activeOrders.push(order);
+      }
+    }
+    const newest = (a: Order, b: Order) => b.orderDate.localeCompare(a.orderDate);
+    return { activeOrders: activeOrders.sort(newest), pastOrders: pastOrders.sort(newest) };
+  }, [orders, participantOnly, linkedPersonId]);
+  const activeRows = useOrderRows({ orders: activeOrders, roasters, names: personNames, personal: true });
+  const pastRows = useOrderRows({ orders: pastOrders, roasters, names: personNames, personal: participantOnly, past: true });
   const selectedOrder = selectedOrderId ? pastOrders.find((order) => order.id === selectedOrderId) ?? null : null;
   const editingOrder = editingOrderId ? pastOrders.find((order) => order.id === editingOrderId) ?? null : null;
-  const selectedOrderSummary = selectedOrder ? summaries.get(selectedOrder) : null;
+  const selectedOrderSummary = selectedOrder ? pastRows.find(row => row.order === selectedOrder)?.summary : null;
   const selectedOrderResult = useMemo(() => selectedOrder ? calculate(selectedOrder, personNames) : null, [selectedOrder, personNames]);
   const selectedOrderRoaster = selectedOrder ? resolveOrderRoaster(selectedOrder, roasters) : null;
 
@@ -148,19 +139,11 @@ export function HistoryPage({ participantOnly = false }: Props) {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  async function handleOpenOrder(order: Order) {
-    openPastOrder(order);
-  }
-
   async function handleDuplicate(order: Order) {
     await createOrder({
       ...createDuplicatedOrderPayload(order, todayISO()),
       listCurrency: order.listCurrency ?? null,
     });
-  }
-
-  async function handleEdit(order: Order) {
-    openPastOrderEditor(order);
   }
 
   async function confirmDeleteOrder() {
@@ -240,28 +223,17 @@ export function HistoryPage({ participantOnly = false }: Props) {
   }
 
   return (
-    <div className="page-container">
-      <div className="history-header">
-        <div>
-          <h1 style={{ marginBottom: 4 }}>{participantOnly ? 'My Orders' : 'Past Orders'}</h1>
-          <p style={{ fontSize: '0.875rem', color: 'var(--color-text-muted)' }}>
-            {participantOnly
-              ? 'Saved orders you were part of stay here as finished records.'
-              : 'Completed orders, payment tracking, and invoice actions all live together here for quick follow-up.'}
-          </p>
-        </div>
-
-        {!participantOnly && (
-          <div className="history-header-actions">
-            <button className="btn btn-secondary btn-sm" onClick={handleExport}>
-              <Icon name="download" size={14} />
-              Export JSON
-            </button>
-            <button className="btn btn-secondary btn-sm" onClick={() => void handleImport()}>
-              <Icon name="upload" size={14} />
-              Import JSON
-            </button>
-          </div>
+    <div className={editingOrder ? 'page-container' : 'page-container directory-page'}>
+      <div className="directory-header">
+        <h1>{participantOnly ? 'My Orders' : 'Past Orders'}</h1>
+        {!participantOnly && !selectedOrder && (
+          <details className="directory-backup">
+            <summary>Backups <Icon name="chevron-down" size={15} /></summary>
+            <div className="history-header-actions">
+              <button className="btn btn-ghost btn-sm" onClick={handleExport}>Export JSON</button>
+              <button className="btn btn-ghost btn-sm" onClick={() => void handleImport()}>Import JSON</button>
+            </div>
+          </details>
         )}
       </div>
 
@@ -285,23 +257,13 @@ export function HistoryPage({ participantOnly = false }: Props) {
 
       {!editingOrder && selectedOrder && selectedOrderSummary && (
         <div style={{ marginBottom: 'var(--space-6)', display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
-          <section className="wizard-panel">
-            <div className="wizard-card-header" style={{ alignItems: 'flex-start', gap: 'var(--space-4)', flexWrap: 'wrap' }}>
-              <div>
-                <div className="section-label" style={{ marginBottom: 'var(--space-2)' }}>Saved order</div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', flexWrap: 'wrap' }}>
-                  <h2 className="wizard-card-title">{selectedOrder.name}</h2>
-                  <span className={`summary-status-pill is-${selectedOrderResult?.isValid ? 'complete' : 'ready'}`}>
-                    {selectedOrder.isArchived ? 'Archived' : selectedOrder.status === 'completed' ? 'Completed' : 'Saved'}
-                  </span>
-                </div>
-                <div className="field-hint" style={{ marginTop: 'var(--space-2)' }}>
-                  {formatDateShort(selectedOrder.orderDate)}
-                  {selectedOrderRoaster ? ` · ${selectedOrderRoaster.name}` : ''}
-                </div>
-              </div>
-
-              <div className="wizard-chip-row">
+          <section className="directory-detail">
+            <h2>{selectedOrder.name}</h2>
+            <p>{[formatDateShort(selectedOrder.orderDate), selectedOrderRoaster?.name,
+              selectedOrderSummary.participantCount + (selectedOrderSummary.participantCount === 1 ? ' person' : ' people'),
+              selectedOrderSummary.lotCount + (selectedOrderSummary.lotCount === 1 ? ' coffee' : ' coffees'),
+              formatZAR(selectedOrderSummary.totalZar)].filter(Boolean).join(' · ')}</p>
+            <div className="wizard-chip-row">
                 <button className="btn btn-secondary btn-sm" onClick={() => setSelectedOrderId(null)}>
                   Close
                 </button>
@@ -312,38 +274,19 @@ export function HistoryPage({ participantOnly = false }: Props) {
                 >
                   {'Download full order invoice'}
                 </LoadingButton>
-                {!participantOnly && selectedOrder.sharedPlan === undefined && <RoasterExport order={selectedOrder} />}
                 {!participantOnly && selectedOrder.sharedPlan === undefined && (
-                  <button className="btn btn-secondary btn-sm" onClick={() => void handleEdit(selectedOrder)}>
-                    Edit order
-                  </button>
-                )}
-                {!participantOnly && selectedOrder.sharedPlan === undefined && (
-                  <button className="btn btn-ghost btn-sm" onClick={() => void handleDuplicate(selectedOrder)}>
-                    Duplicate as new order
-                  </button>
-                )}
-                {!participantOnly && selectedOrder.sharedPlan === undefined && (
-                  <button
-                    className="btn btn-ghost btn-sm"
-                    style={{ color: 'var(--color-unpaid)' }}
-                    onClick={() => setDeleteTargetOrder(selectedOrder)}
-                  >
-                    Delete
-                  </button>
+                  <details>
+                    <summary>Order actions</summary>
+                    <div className="wizard-chip-row">
+                      <button className="btn btn-secondary btn-sm" onClick={() => openPastOrderEditor(selectedOrder)}>Edit order</button>
+                      <RoasterExport order={selectedOrder} />
+                      <button className="btn btn-ghost btn-sm" onClick={() => void handleDuplicate(selectedOrder)}>Duplicate as new order</button>
+                      <button className="btn btn-ghost btn-sm" style={{ color: 'var(--color-unpaid)' }}
+                        onClick={() => setDeleteTargetOrder(selectedOrder)}>Delete</button>
+                    </div>
+                  </details>
                 )}
               </div>
-            </div>
-
-            <div className="wizard-summary-grid">
-              <SummaryMetric label="Participants" value={String(selectedOrderSummary.participantCount)} />
-              <SummaryMetric label="Coffees" value={String(selectedOrderSummary.lotCount)} />
-              <SummaryMetric label="Grand total" value={formatZAR(selectedOrderSummary.totalZar)} emphasize />
-              <SummaryMetric
-                label="Payments"
-                value={`${selectedOrderSummary.paidCount}/${selectedOrderSummary.participantCount || 0} paid`}
-              />
-            </div>
 
             {!selectedOrderSummary.isValid && (
               <StatusBanner urgent className="alert alert-warning" style={{ marginTop: 'var(--space-4)' }}>
@@ -364,58 +307,18 @@ export function HistoryPage({ participantOnly = false }: Props) {
               people={people}
               result={selectedOrderResult}
               title="Saved order details"
-              description="Review the full payment details, payment state, and invoice/share actions exactly as saved."
               visiblePersonIds={participantOnly || selectedOrder.sharedPlan !== undefined ? (linkedPersonId ? [linkedPersonId] : []) : undefined}
             />
           )}
         </div>
       )}
 
-      {participantOnly && activeOrders.length > 0 && (
-        <section style={{ marginBottom: 'var(--space-6)' }}>
-          <div style={{ marginBottom: 'var(--space-3)' }}>
-            <div className="section-label" style={{ marginBottom: 4 }}>Active Orders</div>
-            <p style={{ fontSize: '0.8125rem', color: 'var(--color-text-muted)' }}>
-              Orders you are already included in, before they move into the saved archive.
-            </p>
-          </div>
-
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
-            {activeOrders.map((order) => {
-              const summary = summaries.get(order);
-              if (!summary) return null;
-              const orderRoaster = resolveOrderRoaster(order, roasters);
-
-              return (
-                <div key={order.id} className="card">
-                  <div className="card-padded" style={{ display: 'flex', justifyContent: 'space-between', gap: 'var(--space-4)', flexWrap: 'wrap' }}>
-                    <div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
-                        {orderRoaster && (
-                          <RoasterAvatar
-                            name={orderRoaster.name}
-                            logoUrl={orderRoaster.logoUrl}
-                            size={32}
-                          />
-                        )}
-                        <div style={{ fontWeight: 700, color: 'var(--color-text-primary)' }}>{order.name}</div>
-                        <span className="wizard-badge wizard-badge-info">In progress</span>
-                      </div>
-                      <div style={{ fontSize: '0.8125rem', color: 'var(--color-text-muted)', marginTop: 4 }}>
-                        {formatDateShort(order.orderDate)} · {summary.participantCount} participant{summary.participantCount !== 1 ? 's' : ''} · {summary.lotCount} coffee{summary.lotCount !== 1 ? 's' : ''}
-                      </div>
-                      {orderRoaster && (
-                        <div className="field-hint" style={{ marginTop: 4 }}>
-                          Roaster: {orderRoaster.name}
-                        </div>
-                      )}
-                    </div>
-                    <div style={{ fontWeight: 700, color: 'var(--color-text-primary)' }}>{formatZAR(summary.totalZar)}</div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+      {!selectedOrder && participantOnly && activeOrders.length > 0 && (
+        <section className="directory-shared">
+          <h2>Active Orders</h2>
+          <OrderDirectory rows={activeRows}
+            personal filter={activeFilter} onFilter={setActiveFilter} />
+          <h2>Past Orders</h2>
         </section>
       )}
 
@@ -449,128 +352,19 @@ export function HistoryPage({ participantOnly = false }: Props) {
         </div>
       )}
 
-      {/* Search Bar */}
-      {pastOrders.length > 0 && (
-        <div style={{ display: 'flex', gap: 'var(--space-3)', marginBottom: 'var(--space-4)', maxWidth: 440 }}>
-          <FormField hiddenLabel label="Search past orders">
-            <input
-              className="input"
-              type="search"
-              placeholder="Search past orders…"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              style={{ flex: 1 }}
-            />
-          </FormField>
-        </div>
-      )}
-
-      {participantArchiveState === 'ready' && pastOrders.length === 0 && (
-        <div className="empty-state">
-          <div className="empty-state-icon"><Icon name="archive" size={32} /></div>
-          <h2>No past orders yet</h2>
-          <p>{participantOnly ? 'You are linked correctly, but there are no finalized orders including you yet.' : 'Finalize an order and it will appear here as a saved record.'}</p>
-        </div>
-      )}
-
-      {pastOrders.length > 0 && filteredPastOrders.length === 0 && (
-        <div className="empty-state">
-          <div className="empty-state-icon"><Icon name="search" size={32} /></div>
-          <h2>No past orders found</h2>
-          <p>No past orders match your search &quot;{search}&quot;.</p>
-        </div>
-      )}
-
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
-        {filteredPastOrders.map((order) => {
-          const summary = summaries.get(order);
-          if (!summary) return null;
-          const orderRoaster = resolveOrderRoaster(order, roasters);
-          const payerName = order.payerId ? (personNames[order.payerId] || 'Unassigned') : 'Unassigned';
-          const isSelected = selectedOrderId === order.id;
-          const isEditing = editingOrderId === order.id;
-
-          return (
-            <div
-              key={order.id}
-              className="card"
-              style={isSelected ? { borderColor: 'var(--color-accent)', boxShadow: '0 0 0 2px color-mix(in srgb, var(--color-accent) 15%, transparent)' } : {}}
-            >
-              <button
-                type="button"
-                onClick={() => void handleOpenOrder(order)}
-                style={{
-                  width: '100%',
-                  background: 'transparent',
-                  border: 'none',
-                  padding: 0,
-                  textAlign: 'left',
-                  cursor: 'pointer',
-                }}
-              >
-                <div className="card-padded">
-                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: 'var(--space-4)', flexWrap: 'wrap' }}>
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', flexWrap: 'wrap', marginBottom: 6 }}>
-                        {orderRoaster && (
-                          <RoasterAvatar
-                            name={orderRoaster.name}
-                            logoUrl={orderRoaster.logoUrl}
-                            size={34}
-                          />
-                        )}
-                        <div style={{ fontWeight: 700, fontSize: '1rem', color: 'var(--color-text-primary)' }}>
-                          {order.name}
-                        </div>
-                        <span className="wizard-badge wizard-badge-accent">{order.status === 'completed' ? 'Completed' : 'Finalized'}</span>
-                        {isEditing && <span className="wizard-badge wizard-badge-info">Editing</span>}
-                      </div>
-
-                      <div style={{ fontSize: '0.8125rem', color: 'var(--color-text-muted)' }}>
-                        {formatDateShort(order.orderDate)} · Payer: {payerName} · {summary.participantCount} participant{summary.participantCount !== 1 ? 's' : ''} · {summary.lotCount} coffee{summary.lotCount !== 1 ? 's' : ''}
-                      </div>
-                      {orderRoaster && (
-                        <div className="field-hint" style={{ marginTop: 4 }}>
-                          Roaster: {orderRoaster.name}
-                        </div>
-                      )}
-
-                      <div style={{ display: 'flex', gap: 'var(--space-4)', flexWrap: 'wrap', marginTop: 'var(--space-3)', fontSize: '0.8125rem', color: 'var(--color-text-secondary)' }}>
-                        <span><strong style={{ fontVariantNumeric: 'tabular-nums' }}>{formatZAR(summary.totalZar)}</strong> total</span>
-                        <span>{summary.paidCount}/{summary.participantCount} paid</span>
-                        {summary.partialCount > 0 && <span>{summary.partialCount} partial</span>}
-                        {!summary.isValid && <span style={{ color: 'var(--color-warning)' }}>Needs review</span>}
-                      </div>
-                    </div>
-
-                    <div style={{ display: 'flex', alignItems: 'center', fontWeight: 700, color: 'var(--color-accent)' }}>
-                      Open order
-                    </div>
-                  </div>
-                </div>
-              </button>
-
-              {!participantOnly && order.sharedPlan === undefined && (
-                <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap', padding: '0 var(--space-4) var(--space-4)' }}>
-                  <button className="btn btn-secondary btn-sm" onClick={() => void handleEdit(order)}>
-                    Edit order
-                  </button>
-                  <button className="btn btn-ghost btn-sm" onClick={() => void handleDuplicate(order)}>
-                    Duplicate as new order
-                  </button>
-                  <button
-                    className="btn btn-ghost btn-sm"
-                    style={{ color: 'var(--color-unpaid)' }}
-                    onClick={() => setDeleteTargetOrder(order)}
-                  >
-                    Delete
-                  </button>
-                </div>
-              )}
-            </div>
-          );
-        })}
-      </div>
+      {!selectedOrder && (pastOrders.length > 0 ? (
+        <OrderDirectory rows={pastRows} past
+          personal={participantOnly} filter={filter} onFilter={setFilter}
+          onOpen={openPastOrder}
+          actions={order => !participantOnly && order.sharedPlan === undefined && (
+            <>
+              <button className="btn btn-secondary btn-sm" onClick={() => openPastOrderEditor(order)}>Edit order</button>
+              <button className="btn btn-ghost btn-sm" onClick={() => void handleDuplicate(order)}>Duplicate as new order</button>
+              <button className="btn btn-ghost btn-sm" style={{ color: 'var(--color-unpaid)' }}
+                onClick={() => setDeleteTargetOrder(order)}>Delete</button>
+            </>
+          )} />
+      ) : participantArchiveState === 'ready' && <p className="directory-empty">No past orders yet.</p>)}
 
       {deleteTargetOrder && (
         <ConfirmModal
@@ -889,13 +683,4 @@ function cloneOrder(order: Order): Order {
   return typeof structuredClone === 'function'
     ? structuredClone(order)
     : JSON.parse(JSON.stringify(order)) as Order;
-}
-
-function SummaryMetric({ label, value, emphasize = false }: { label: string; value: string; emphasize?: boolean }) {
-  return (
-    <div className={`wizard-metric ${emphasize ? 'is-emphasized' : ''}`}>
-      <div className="wizard-metric-label">{label}</div>
-      <div className="wizard-metric-value">{value}</div>
-    </div>
-  );
 }

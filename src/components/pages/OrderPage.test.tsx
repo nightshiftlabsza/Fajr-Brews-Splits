@@ -155,6 +155,20 @@ describe('OrderPage component tests', () => {
     expect(container.querySelector('.order-header-title')?.textContent).toBe('Order 2');
   });
 
+  it('opens the active directory and takes an incomplete order to its missing step', async () => {
+    mockStoreState.orders = [makeOrder('order-1', 'Autumn', { lots: [makeValidLot('first', 'Bensa')], goodsTotalZar: 0 })];
+    mockStoreState.currentOrderId = 'order-1';
+    const scroll = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    const push = vi.spyOn(window.history, 'pushState').mockImplementation(() => {});
+    await act(async () => root.render(<OrderPage listRequest={1} onNavigateToHistory={vi.fn()} />));
+    const row = container.querySelector<HTMLButtonElement>('button.directory-grid');
+    expect(row?.textContent).toContain('Enter costs');
+    await act(async () => row?.click());
+    scroll.mockRestore();
+    push.mockRestore();
+    expect(container.querySelector('[data-section="goods"]')?.getAttribute('aria-current')).toBe('step');
+  });
+
   it('UX-02: the back button on phones returns to the list of active orders', async () => {
     mockStoreState.orders = [makeOrder('order-1', 'Order 1'), makeOrder('order-2', 'Order 2')];
     mockStoreState.currentOrderId = 'order-1';
