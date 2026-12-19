@@ -277,7 +277,7 @@ export async function createInvoicePDFDocument(
   doc.setFont(displayFont, usingCustomFonts ? (theme === 'emerald' ? 'normal' : 'bold') : 'bold');
   doc.setFontSize(26);
   setTextColor(doc, palette.accent);
-  doc.text(invoice.amountDue, 190, 42.5, { align: 'right' });
+  doc.text(invoice.balanceDue, 190, 42.5, { align: 'right' });
 
   // Advance y past title block
   y = Math.max(personNameStartY + personLines.length * (personFontSize * 0.38) + 6, 48);
@@ -400,7 +400,7 @@ export async function createInvoicePDFDocument(
     doc.setFontSize(13);
     setTextColor(doc, palette.primary);
     doc.text('Total due', 140, y, { align: 'right' });
-    doc.text(invoice.amountDue, 190, y, { align: 'right' });
+    doc.text(invoice.balanceDue, 190, y, { align: 'right' });
 
     y += 2.5;
     doc.line(20, y, 190, y);
@@ -415,7 +415,7 @@ export async function createInvoicePDFDocument(
     setTextColor(doc, palette.primary);
     const bandTextY = y + 6.5;
     doc.text('Total due', 25, bandTextY);
-    doc.text(invoice.amountDue, 185, bandTextY, { align: 'right' });
+    doc.text(invoice.balanceDue, 185, bandTextY, { align: 'right' });
 
     y += 14;
   }

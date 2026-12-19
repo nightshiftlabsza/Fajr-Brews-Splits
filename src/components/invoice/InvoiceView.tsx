@@ -29,10 +29,10 @@ export function InvoiceView({ order, person, payer, calc }: Props) {
           </div>
           <div className="text-right">
             <div className="invoice-amount-hero">
-              {invoice.amountDue}
+              {invoice.balanceDue}
             </div>
             <div className="invoice-status-label">
-              {payment?.status === 'paid' ? 'Paid' : payment?.status === 'partial' ? 'Partial' : 'Amount Due'}
+              {invoice.paymentStatusLabel}
             </div>
           </div>
         </div>
@@ -91,7 +91,7 @@ export function InvoiceView({ order, person, payer, calc }: Props) {
         </div>
 
         {/* Audit Details Toggle */}
-        {(calc.feeBreakdowns.length > 0 || Math.abs(roundingAdjustment) > 0.001) && (
+        {(calc.feeBreakdowns.length > 0 || Math.abs(roundingAdjustment) >= 0.005) && (
           <div className="mt-2 mb-2">
             <button
               type="button"
@@ -104,9 +104,9 @@ export function InvoiceView({ order, person, payer, calc }: Props) {
         )}
 
         {/* Allocated Fees (Audit Level 3) */}
-        {showAudit && calc.feeBreakdowns.length > 0 && (
+        {showAudit && (
           <div className="invoice-section">
-            <div className="invoice-section-label">Fee Calculation Details</div>
+            <div className="invoice-section-label">Calculation details</div>
             {invoice.feeLines.map((fee) => (
               <div className="invoice-total-row" key={fee.id}>
                 <div className="text-secondary">
@@ -118,7 +118,7 @@ export function InvoiceView({ order, person, payer, calc }: Props) {
                 <span className="amount-small">{fee.amount}</span>
               </div>
             ))}
-            {Math.abs(roundingAdjustment) > 0.001 && (
+            {Math.abs(roundingAdjustment) >= 0.005 && (
               <div className="invoice-total-row">
                 <span className="text-secondary">Rounding adjustment</span>
                 <span className="amount-small">{formatZAR(roundingAdjustment)}</span>
@@ -131,7 +131,7 @@ export function InvoiceView({ order, person, payer, calc }: Props) {
         <div className="invoice-section">
           <div className="invoice-grand-total">
             <span className="invoice-grand-total-label">
-              Total due
+              Invoice share
             </span>
             <span>{formatZAR(calc.totalFinal)}</span>
           </div>
@@ -162,12 +162,12 @@ export function InvoiceView({ order, person, payer, calc }: Props) {
         </div>
 
         {/* Payment status if recorded */}
-        {payment && payment.status !== 'unpaid' && (
-          <div className={`alert alert-${payment.status === 'paid' ? 'success' : 'warning'} text-xs`}>
+        {person.id !== order.payerId && payment && payment.status !== 'unpaid' && (
+          <div className="invoice-payment-note">
             {payment.status === 'paid' ? (
-              <>✓ Paid {payment.amountPaid ? formatZAR(payment.amountPaid) : ''}{payment.datePaid ? ` on ${formatDate(payment.datePaid)}` : ''}</>
+              <>Paid {payment.amountPaid ? formatZAR(payment.amountPaid) : ''}{payment.datePaid ? ` on ${formatDate(payment.datePaid)}` : ''}</>
             ) : (
-              <>◑ Partial payment of {formatZAR(payment.amountPaid || 0)} recorded. Outstanding: {formatZAR(calc.totalFinal - (payment.amountPaid || 0))}</>
+              <>Received {formatZAR(payment.amountPaid || 0)}{payment.datePaid && ` on ${formatDate(payment.datePaid)}`}. Still owed <strong>{invoice.balanceDue}</strong></>
             )}
           </div>
         )}

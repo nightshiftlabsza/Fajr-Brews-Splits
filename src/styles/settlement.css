@@ -1,0 +1,195 @@
+/* Summary and individual invoices share the same amount columns. */
+.order-review, .balance-list { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.balance-list { color: var(--color-text-secondary); font-size: var(--text-md); }
+.balance-list h2 { margin-bottom: var(--space-2); }
+.balance-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(6rem, 16%) 8.5rem minmax(7rem, 18%) 44px;
+  align-items: center;
+  min-height: 58px;
+  column-gap: var(--space-2);
+}
+.with-pdfs .balance-grid {
+  grid-template-columns: minmax(0, 1fr) minmax(6rem, 15%) 8.5rem minmax(7rem, 17%) 74px 44px;
+}
+.balance-head {
+  min-height: 36px;
+  font-weight: 600;
+  font-size: var(--text-sm);
+}
+.balance-head span:nth-child(2), .balance-head span:nth-child(4), .balance-share, .balance-due {
+  text-align: right;
+}
+.balance-head span:nth-child(3), .balance-status { justify-self: center; }
+.balance-row { border-top: 1px solid var(--color-border); }
+.balance-row:last-child { border-bottom: 1px solid var(--color-border-strong); }
+.balance-person, .balance-toggle {
+  background: none;
+  border: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  color: inherit;
+  overflow-wrap: anywhere;
+  min-height: 44px;
+  display: grid;
+  align-content: center;
+}
+.balance-person { gap: 2px; padding-block: 6px; line-height: 1.35; }
+.balance-person strong { color: var(--color-text-primary); font-size: var(--text-base); }
+.balance-toggle { grid-column: -2; justify-items: center; width: 44px; }
+.balance-due { font-size: var(--text-lg); color: var(--color-accent); }
+.invoice-payment-note { margin-top: var(--space-3); font-size: var(--text-md); }
+.balance-due.settled { font-weight: 500; color: var(--color-text-secondary); }
+.balance-list .balance-status .fb-status-chip {
+  background: transparent;
+  border: 0;
+  min-height: 44px;
+  font-size: var(--text-md);
+  padding: 0;
+  color: var(--color-text-primary);
+}
+.balance-status .fb-status-chip-icon { display: none; }
+.balance-list .balance-status .is-paid { color: var(--color-accent); }
+.balance-list .balance-status .is-partial { color: var(--color-warning-text); }
+.balance-status .fb-status-chip-menu-item { min-height: 44px; }
+.quick-pdf .btn { color: var(--color-accent); min-height: 44px; padding-inline: var(--space-2); }
+.balance-partial:not([hidden]) {
+  display: grid;
+  grid-template-columns: minmax(0, 12rem) minmax(0, 12rem) auto;
+  justify-content: start;
+  gap: var(--space-3);
+  padding-block: var(--space-3);
+}
+.balance-partial input { width: 100%; min-width: 0; }
+.balance-preview { padding-bottom: var(--space-4); }
+.balance-preview .invoice-actions { padding-block: var(--space-2); }
+.balance-preview .btn { min-height: 44px; }
+.review-total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+.review-total strong { color: var(--color-text-primary); font-size: var(--text-xl); }
+.review-items { margin-top: var(--space-1); display: flex; flex-wrap: wrap; gap: 0 var(--space-3); }
+.review-audit {
+  display: flex;
+  gap: var(--space-2);
+  align-items: start;
+  flex-wrap: wrap;
+  padding-top: var(--space-3);
+  margin-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+.review-audit .coffee-cost-summary-panel, .review-audit .fb-cost-accordion {
+  background: none;
+  padding: 0;
+  border: none;
+  box-shadow: none;
+  margin: 0;
+  border-radius: 0;
+}
+.review-audit .coffee-cost-summary-panel { flex: 1; min-width: 0; }
+.review-audit:has(details[open]) .coffee-cost-summary-panel { flex-basis: 100%; }
+.review-audit .fb-cost-accordion-summary {
+  min-height: 44px;
+  padding: 0;
+  justify-content: flex-start;
+  gap: var(--space-2);
+  background: none;
+}
+.review-audit .wizard-card-title { font: 600 var(--text-md) var(--font-body); }
+.review-audit .fb-cost-accordion-body { padding-inline: 0; }
+.review-audit details[open] summary svg { transform: rotate(180deg); }
+.review-desktop-actions { margin-left: auto; }
+.review-desktop-actions:has([role=alert]) { flex-basis: 100%; }
+.order-review .alert { margin-bottom: var(--space-3); }
+@media (max-width: 1023px) {
+  .review-desktop-actions { display: none; }
+  .order-review:not(:has(.summary-sticky-bar)) { padding-bottom: 0; }
+  .order-review :is(button, input, summary) { scroll-margin-block: 90px; }
+}
+@media (hover: hover) {
+  .balance-person:hover strong, .balance-toggle:hover, .balance-status button:hover { color: var(--color-accent); }
+  .balance-toggle:hover { background: var(--color-surface-raised); }
+}
+
+/* The expanded invoice is part of the row. Keep the paper heading for print. */
+@media screen {
+  .balance-preview .invoice-paper, .balance-preview .invoice-body,
+  .balance-preview .invoice-lot, .balance-preview .invoice-grand-total {
+    padding: 0;
+    margin: 0;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    background: none;
+    max-width: none;
+  }
+  .balance-preview .invoice-header, .balance-preview .invoice-client-name { display: none; }
+  .balance-preview .invoice-meta-row { align-items: start; gap: var(--space-2); }
+  .balance-preview .invoice-meta-row > div { min-width: 0; }
+  .balance-preview .invoice-meta-row .text-right { display: none; }
+  .balance-preview .invoice-bank-value { text-align: right; }
+  .balance-preview .invoice-section:first-child { margin: 0; }
+  .balance-preview .invoice-total-row { gap: var(--space-2); }
+  .balance-preview .invoice-section { margin: var(--space-3) 0 0; }
+  .balance-preview .invoice-section-label {
+    letter-spacing: normal;
+    text-transform: none;
+    font-size: var(--text-md);
+    color: var(--color-text-primary);
+    padding-bottom: var(--space-2);
+    margin-bottom: var(--space-2);
+  }
+  .balance-preview .invoice-lot { padding-block: var(--space-2); }
+  .balance-preview .invoice-grand-total span { text-transform: none; letter-spacing: normal; font-size: var(--text-base); color: var(--color-text-primary); }
+  .balance-preview .invoice-bank-row { padding-block: var(--space-1); }
+  .balance-preview .invoice-bank-value { overflow-wrap: anywhere; }
+}
+@media (max-width: 680px) {
+  .balance-list .balance-grid {
+    grid-template-columns: minmax(0, 1fr) auto 40px;
+    gap: 0 var(--space-2);
+    padding-block: var(--space-1);
+  }
+  .balance-list .balance-head { display: none; }
+  .balance-person { grid-column: 1; grid-row: 1; }
+  .balance-due { grid-column: 2; grid-row: 1; }
+  .balance-due .sr-only, .balance-share .sr-only {
+    position: static; width: auto; height: auto; margin: 0; clip: auto; clip-path: none;
+    color: var(--color-text-secondary); font-size: var(--text-sm); font-weight: 500;
+  }
+  .balance-due .sr-only { display: block; }
+  .balance-toggle { grid-column: 3; grid-row: 1; width: 40px; }
+  .balance-share { grid-column: 1; grid-row: 2; text-align: left; }
+  .balance-status { grid-column: 2; grid-row: 2; justify-self: end; }
+  .quick-pdf { grid-column: 3; grid-row: 2; }
+  .quick-pdf .btn { padding: 0; width: 40px; }
+  .quick-pdf svg { display: none; }
+  .balance-preview .invoice-actions .btn { flex: 1 1 auto; }
+  .review-total { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+  .review-total > div { display: contents; }
+  .review-items { grid-area: 2 / 1 / 3 / -1; margin: 0; }
+  .balance-list h2 { font-size: var(--text-lg); }
+  .balance-list .balance-status .fb-status-chip { font-size: var(--text-sm); }
+  .balance-grid .balance-person { padding-block: var(--space-1); }
+  .balance-list .balance-grid { padding: 0; }
+  .balance-person span { font-size: var(--text-sm); }
+  .balance-partial:not([hidden]) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .balance-partial .btn { grid-column: 2; justify-self: end; }
+  .balance-status .fb-status-chip-menu { top: auto; bottom: 100%; }
+  .review-audit { gap: 0; }
+  .review-total strong { font-size: var(--text-lg); }
+  .review-audit .coffee-cost-summary-panel { flex-basis: 100%; }
+  .summary-sticky-bar .btn { flex: 1; padding-inline: var(--space-2); }
+}
+@media print {
+  body:has(.balance-preview) :is(.balance-grid, .balance-head, .balance-partial, .balance-list > h2,
+    .review-total, .review-audit, .summary-sticky-bar, .fb-order-header, .step-tabs-nav, .rounding-absorption-badge) {
+    display: none !important;
+  }
+  .balance-row:not(:has(.balance-preview)) { display: none; }
+}

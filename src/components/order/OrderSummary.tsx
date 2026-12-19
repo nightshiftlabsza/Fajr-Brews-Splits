@@ -6,26 +6,22 @@ import { calculate } from '../../lib/calculations';
 import { formatZAR } from '../../lib/formatters';
 import type { OrderWizardStep } from '../../lib/orderWizard';
 import { getNextActiveOrderId } from '../../lib/orderLifecycle';
-import { resolveOrderRoaster } from '../../lib/roasters';
 import { SettlementPacks } from './SettlementPacks';
 import { RoasterExport } from './RoasterExport';
 import { CoffeeCostSummary } from './CoffeeCostSummary';
-import { RoasterAvatar } from '../roaster/RoasterAvatar';
 import { ConfirmModal } from '../ui/ConfirmModal';
-import { Icon } from '../ui/Icon';
 
 interface Props {
   order: Order;
   onJumpToStep: (step: Extract<OrderWizardStep, 'setup' | 'coffees' | 'goods'>) => void;
+  onInvoices?: () => void;
   onFinalize: () => void;
 }
 
-export function OrderSummary({ order, onJumpToStep, onFinalize }: Props) {
-  const { people, roasters, orders, updateOrder, setCurrentOrderId, flushOrderWrites, user, memberRole, linkedPersonId } = useAppStore(
+export function OrderSummary({ order, onInvoices, onFinalize }: Props) {
+  const { people, updateOrder, setCurrentOrderId, flushOrderWrites, user, memberRole, linkedPersonId } = useAppStore(
     useShallow((s) => ({
       people: s.people,
-      roasters: s.roasters,
-      orders: s.orders,
       updateOrder: s.updateOrder,
       setCurrentOrderId: s.setCurrentOrderId,
       flushOrderWrites: s.flushOrderWrites,
@@ -43,12 +39,9 @@ export function OrderSummary({ order, onJumpToStep, onFinalize }: Props) {
 
   if (!result.isValid) {
     return (
-      <div className="wizard-step-stack">
-        <section className="wizard-panel">
-          <div className="wizard-card-title">Summary is waiting for earlier details</div>
-          <p className="wizard-card-copy summary-card-copy">
-            Fix the highlighted issues below to review the final order totals and payments.
-          </p>
+      <div className="order-entry">
+        <section className="entry-heading">
+          <div className="entry-title">Summary is waiting for earlier details</div>
         </section>
         {result.validationErrors.map((error, index) => (
           <div key={index} className="alert alert-warning">{error}</div>
@@ -96,163 +89,67 @@ export function OrderSummary({ order, onJumpToStep, onFinalize }: Props) {
 
 
   const payer = people.find((person) => person.id === order.payerId);
-  const orderRoaster = resolveOrderRoaster(order, roasters);
-  const orderStatus = getOrderStatus(order, result);
   const savingPastOrder = order.isArchived;
   const isWorkspaceManager = memberRole === 'owner' || memberRole === 'admin';
   const isOwner = order.sharedPlan === undefined &&
     (!order.ownerId || order.ownerId === user?.id || isWorkspaceManager);
 
+  const finish = isOwner && (
+    <>
+      {finalizeError && <div className="alert alert-error" role="alert">{finalizeError}</div>}
+      <div className="entry-actions">
+        {onInvoices && <button type="button" className="btn btn-secondary" onClick={onInvoices}>View invoices</button>}
+        <button type="button" className="btn btn-primary" disabled={finalizing}
+          onClick={() => savingPastOrder ? void handleFinalizeOrder() : setConfirmArchiveOpen(true)}>
+          {finalizing ? 'Saving…' : savingPastOrder ? 'Save changes' : 'Complete order'}
+        </button>
+      </div>
+    </>
+  );
+
   return (
-    <div className="order-cockpit">
+    <div className="order-entry order-cockpit order-review">
       <div className="order-cockpit-grid">
-        {/* Main Left Workspace Column */}
         <div className="cockpit-main-column">
-          {/* Grand total hero card */}
           <section className="fb-summary-hero-card">
-            <div className="fb-summary-hero-label">Grand total</div>
-            <div className="fb-summary-hero-amount num-cell">{formatZAR(result.totalOrderZar)}</div>
-            <div className="fb-summary-hero-sub">
-              <span>Goods: {formatZAR(result.totalGoodsZar)}</span>
-              <span>·</span>
-              <span>Fees: {formatZAR(result.totalFeesZar)}</span>
-              <span>·</span>
-              <span>{result.personIds.length} {result.personIds.length === 1 ? 'person' : 'people'}</span>
-            </div>
-            {Math.abs(result.roundingAbsorbed) > 0.001 && (
-              <div className="rounding-absorption-badge" style={{ marginTop: 'var(--space-3)' }}>
-                <span className="rounding-badge-icon" aria-hidden="true">
-                  <Icon name="info" size={14} />
-                </span>
-                <span>
-                  Rounding absorbed by <strong>{payer?.name || 'payer'}</strong>: <strong className="num-cell">{formatZAR(Math.abs(result.roundingAbsorbed))}</strong>
-                  {result.roundingAbsorbed > 0 ? ' (payer pays more)' : ' (payer pays less)'}
-                </span>
-              </div>
-            )}
+            <SettlementPacks
+              order={order}
+              people={people}
+              result={result}
+              title={isOwner ? 'Who owes what' : 'Your share'}
+              onPaymentChange={updatePayment}
+              visiblePersonIds={isOwner ? undefined : linkedPersonId ? [linkedPersonId] : []}
+              paymentEditingEnabled={isOwner}
+            />
           </section>
-
-          <SettlementPacks
-            order={order}
-            people={people}
-            result={result}
-            title="Who owes what"
-            onPaymentChange={updatePayment}
-            visiblePersonIds={isOwner ? undefined : linkedPersonId ? [linkedPersonId] : []}
-            paymentEditingEnabled={isOwner}
-          />
-
-          <CoffeeCostSummary result={result} />
-          {isOwner && <RoasterExport order={order} />}
         </div>
-
-        {/* Desktop Sticky Financial & Action Cockpit Sidebar */}
         <aside className="cockpit-sidebar-column">
-          <section className="cockpit-card">
-            <div className="section-label cockpit-section-label">Order total</div>
-            <div className="cockpit-hero-total">
-              <span className="cockpit-hero-total-label">Grand total</span>
-              <span className="cockpit-hero-total-amount num-cell">{formatZAR(result.totalOrderZar)}</span>
-            </div>
-            <div className="cockpit-line-items">
-              <div className="cockpit-line-item">
-                <span>Goods subtotal</span>
-                <strong className="num-cell">{formatZAR(result.totalGoodsZar)}</strong>
-              </div>
-              <div className="cockpit-line-item">
-                <span>Fees subtotal</span>
-                <strong className="num-cell">{formatZAR(result.totalFeesZar)}</strong>
-              </div>
-              <div className="cockpit-line-item">
-                <span>People charged</span>
-                <strong className="num-cell">{result.personIds.length}</strong>
+          <div className="review-total">
+            <div>
+              <h2 className="entry-title cockpit-hero-total-label">Grand total</h2>
+              <div className="review-items">
+                <span className="cockpit-line-item">{formatZAR(result.totalGoodsZar)} coffee</span>
+                <span className="cockpit-line-item">{formatZAR(result.totalFeesZar)} fees</span>
+                <span className="cockpit-line-item">{result.personIds.length} {result.personIds.length === 1 ? 'person' : 'people'}</span>
               </div>
             </div>
-
-            {Math.abs(result.roundingAbsorbed) > 0.001 && (
-              <div className="rounding-absorption-badge cockpit-badge-margin">
-                <span className="rounding-badge-icon" aria-hidden="true">
-                  <Icon name="info" size={14} />
-                </span>
-                <span>
-                  Rounding absorbed by <strong>{payer?.name || 'payer'}</strong>: <strong className="num-cell">{formatZAR(Math.abs(result.roundingAbsorbed))}</strong>
-                </span>
-              </div>
-            )}
-
-            <div className="divider cockpit-divider" />
-
-            {isOwner && <div className="cockpit-actions">
-              <button
-                type="button"
-                className="btn btn-primary btn-lg w-full"
-                onClick={() => {
-                  if (savingPastOrder) {
-                    void handleFinalizeOrder();
-                  } else {
-                    setConfirmArchiveOpen(true);
-                  }
-                }}
-                disabled={finalizing}
-              >
-                {finalizing ? (
-                  <span className="spinner spinner-btn-primary" />
-                ) : savingPastOrder ? (
-                  'Save changes'
-                ) : (
-                  'Complete order'
-                )}
-              </button>
-            </div>}
-
-            {finalizeError && (
-              <div className="alert alert-error alert-error-margin" role="alert">
-                {finalizeError}
-              </div>
-            )}
-          </section>
+            <strong className="cockpit-hero-total-amount">{formatZAR(result.totalOrderZar)}</strong>
+          </div>
+          {Math.abs(result.roundingAbsorbed) >= 0.005 && (
+            <p className="rounding-absorption-badge">
+              Rounding {result.roundingAbsorbed > 0 ? 'added' : 'deducted'} {formatZAR(Math.abs(result.roundingAbsorbed))}
+              {result.roundingAbsorbed > 0 ? ' to ' : ' from '}{payer?.name || 'the payer'}’s share.
+            </p>
+          )}
+          <div className="review-audit">
+            <CoffeeCostSummary result={result} title="Cost breakdown" />
+            {isOwner && <RoasterExport order={order} />}
+            {isOwner && <div className="review-desktop-actions">{finish}</div>}
+          </div>
         </aside>
       </div>
+      {isOwner && <div className="summary-sticky-bar" role="region" aria-label="Finalize order">{finish}</div>}
 
-      {/* Mobile Sticky Action Bar */}
-      {isOwner && <div className="summary-sticky-bar" role="region" aria-label="Finalize order">
-        <span className="sr-only">Finalize order</span>
-        {finalizeError && (
-          <div className="alert alert-error summary-sticky-alert" role="alert">
-            {finalizeError}
-          </div>
-        )}
-        <div className="summary-sticky-status-group">
-          <span className="summary-sticky-status-label">{savingPastOrder ? 'Past order' : 'Complete order'}</span>
-          <span className="summary-sticky-status-dot">·</span>
-          <strong className="summary-sticky-status-total num-cell">{formatZAR(result.totalOrderZar)}</strong>
-        </div>
-
-        <div className="summary-sticky-actions">
-          <button
-            type="button"
-            className="btn btn-primary btn-lg"
-            onClick={() => {
-              if (savingPastOrder) {
-                void handleFinalizeOrder();
-              } else {
-                setConfirmArchiveOpen(true);
-              }
-            }}
-            disabled={finalizing}
-          >
-            {finalizing ? (
-              <span className="spinner spinner-btn-primary" />
-            ) : savingPastOrder ? (
-              'Save changes'
-            ) : (
-              'Complete order'
-            )}
-          </button>
-        </div>
-      </div>}
-
-      {/* Move to Past Orders Confirmation Modal */}
       {confirmArchiveOpen && (
         <ConfirmModal
           isOpen={true}
@@ -271,113 +168,11 @@ export function OrderSummary({ order, onJumpToStep, onFinalize }: Props) {
       )}
 
       <style>{`
-        .summary-card-copy {
-          margin-top: var(--space-2);
-        }
-
-        .overview-section-label {
-          margin-bottom: var(--space-2);
-        }
-
-        .roaster-hint {
-          margin-top: var(--space-2);
-        }
-
-        .cockpit-section-label {
-          margin-bottom: var(--space-3);
-        }
-
-        .cockpit-badge-margin {
-          margin-bottom: var(--space-4);
-        }
-
-        .cockpit-divider {
-          margin: var(--space-4) 0;
-        }
-
-        .spinner-btn-primary {
-          width: 16px;
-          height: 16px;
-        }
-
-        .spinner-btn-sm {
-          width: 14px;
-          height: 14px;
-        }
-
-        .btn-danger-ghost {
-          color: var(--color-unpaid);
-        }
-
-        .alert-error-margin {
-          margin-top: var(--space-3);
-        }
-
-        .summary-sticky-alert {
-          width: 100%;
-          margin-bottom: var(--space-2);
-        }
-
-        .rounding-absorption-badge {
-          display: flex;
-          align-items: center;
-          gap: 8px;
-          padding: 8px 12px;
-          border-radius: var(--radius-sm);
-          background: var(--color-surface-raised);
-          border: 1px solid var(--color-border);
-          font-size: 0.8125rem;
-          color: var(--color-text-secondary);
-          font-variant-numeric: tabular-nums;
-        }
-
-        .rounding-badge-icon {
-          font-weight: 700;
-          color: var(--color-accent);
-          flex-shrink: 0;
-        }
-
+        .order-review .rounding-absorption-badge { margin-top: var(--space-2); }
         @media (min-width: 1024px) {
-          .order-cockpit-grid {
-            display: grid;
-            grid-template-columns: minmax(0, 1.4fr) minmax(320px, 380px);
-            gap: var(--space-6);
-            align-items: start;
-          }
-
-          .cockpit-sidebar-column {
-            display: flex;
-            flex-direction: column;
-            gap: var(--space-4);
-            position: sticky;
-            top: calc(var(--nav-top-height, 64px) + var(--space-4));
-          }
-
-          .cockpit-mobile-summary-card {
-            display: none !important;
-          }
-
-          .summary-sticky-bar {
-            display: none !important;
-          }
+          .order-review .summary-sticky-bar { display: none !important; }
         }
       `}</style>
     </div>
   );
-}
-
-function getOrderStatus(order: Order, result: ReturnType<typeof calculate>) {
-  if (order.isArchived) {
-    return { label: 'Finalized', tone: 'complete' as const };
-  }
-
-  const statuses = result.personIds.map((personId) => order.payments[personId]?.status || 'unpaid');
-  if (statuses.length > 0 && statuses.every((status) => status === 'paid')) {
-    return { label: 'Paid in full', tone: 'complete' as const };
-  }
-  if (statuses.some((status) => status === 'paid' || status === 'partial')) {
-    return { label: 'Collecting payments', tone: 'active' as const };
-  }
-
-  return { label: 'Ready to finalize', tone: 'ready' as const };
 }

@@ -242,6 +242,15 @@ describe('OrderSummary', () => {
 
     expect(container.textContent).toContain('Amount paid (ZAR)');
     expect(container.textContent).toContain('Outstanding:');
+    const row = container.querySelector('.balance-row');
+    expect(row?.querySelector('.balance-share')?.textContent).toContain('R150.00');
+    expect(row?.querySelector('.balance-due')?.textContent).toContain('R125.00');
+    expect(row?.querySelector('.balance-partial')?.hasAttribute('hidden')).toBe(false);
+    expect(row?.querySelector('.invoice-paper')).toBeNull();
+    clickButtonByText(container, 'Done');
+    expect(row?.querySelector('.balance-partial')?.hasAttribute('hidden')).toBe(true);
+    clickButtonByText(container, 'View details');
+    expect(row?.querySelector('.balance-partial')?.hasAttribute('hidden')).toBe(false);
     const dateInput = container.querySelector('input[type="date"]') as HTMLInputElement | null;
     expect(dateInput?.value).toBe(todayISO());
     expect(container.querySelector('input[type="number"]')).toBeTruthy();

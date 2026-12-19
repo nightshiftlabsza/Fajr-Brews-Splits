@@ -42,7 +42,9 @@ export interface InvoiceModel {
   orderName: string;
   orderDate: string;
   personName: string;
+  /** Original invoice share, before payments. */
   amountDue: string;
+  balanceDue: string;
   reference: string;
   coffeeLines: InvoiceCoffeeLine[];
   feeLines: InvoiceFeeLine[];
@@ -129,6 +131,13 @@ export function buildLineBreakdownSummary(
   return `${baseText} + ${components.join(' + ')}`;
 }
 
+export function amountStillDue(order: Order, personId: string, share: number): number {
+  const payment = order.payments[personId];
+  if (personId === order.payerId || payment?.status === 'paid') return 0;
+  const received = payment?.status === 'partial' ? Math.max(0, payment.amountPaid ?? 0) : 0;
+  return Math.max(0, share - received);
+}
+
 export function buildInvoiceModel({ order, person, payer, calc }: InvoicePayload): InvoiceModel {
   const reference = generatePaymentReference(order, person.name);
   const payment = order.payments[person.id];
@@ -167,11 +176,20 @@ export function buildInvoiceModel({ order, person, payer, calc }: InvoicePayload
   const summaryLines: InvoiceSummaryLine[] = [
     { label: 'Coffee + allocated fees', amount: formatZAR(calc.totalPreRound) },
   ];
-  if (Math.abs(roundingAdjustment) > 0.001) {
+  if (Math.abs(roundingAdjustment) >= 0.005) {
     summaryLines.push({
-      label: 'Payer rounding adjustment',
+      label: 'Rounding adjustment',
       amount: formatZAR(roundingAdjustment),
     });
+  }
+
+  const due = amountStillDue(order, person.id, calc.totalFinal);
+  const isPayer = person.id === order.payerId;
+  if (due !== calc.totalFinal && formatZAR(calc.totalPreRound) !== formatZAR(calc.totalFinal)) {
+    summaryLines.push({ label: 'Invoice share', amount: formatZAR(calc.totalFinal) });
+  }
+  if (!isPayer && payment?.status === 'partial') {
+    summaryLines.push({ label: 'Payment received', amount: formatZAR(payment.amountPaid ?? 0) });
   }
 
   return {
@@ -180,18 +198,28 @@ export function buildInvoiceModel({ order, person, payer, calc }: InvoicePayload
     orderDate: formatDate(order.orderDate),
     personName: person.name,
     amountDue: formatZAR(calc.totalFinal),
+    balanceDue: formatZAR(due),
     reference,
     coffeeLines,
     feeLines,
     summaryLines,
     paymentLines,
-    paymentStatusLabel: payment?.status === 'paid'
+    paymentStatusLabel: isPayer ? 'Order payer' : payment?.status === 'paid'
       ? 'Paid'
       : payment?.status === 'partial'
-        ? 'Partial'
+        ? 'Still due'
         : 'Amount due',
     payerNote: order.payerNote,
   };
+}
+
+function appendPaymentBreakdown(lines: string[], { order, person }: InvoicePayload, invoice: InvoiceModel) {
+  if (invoice.balanceDue === invoice.amountDue) return;
+  lines.push(`Share: ${invoice.amountDue}`);
+  const payment = order.payments[person.id];
+  if (person.id === order.payerId) lines.push('You paid for the order.');
+  else if (payment?.status === 'paid') lines.push('Paid in full');
+  else if (payment?.status === 'partial') lines.push(`Payment received: ${formatZAR(payment.amountPaid ?? 0)}`);
 }
 
 export function buildWhatsAppMessageText(payload: InvoicePayload): string {
@@ -223,7 +251,8 @@ export function buildWhatsAppMessageText(payload: InvoicePayload): string {
     lines.push('');
   }
 
-  lines.push(`*Total due: ${invoice.amountDue}*`);
+  appendPaymentBreakdown(lines, payload, invoice);
+  lines.push(`*Total due: ${invoice.balanceDue}*`);
   lines.push(`*Payment reference: ${invoice.reference}*`);
 
   if (order.payerBank.accountNumber && order.payerBank.bankName) {
@@ -264,7 +293,8 @@ export function buildEmailMessageText(payload: InvoicePayload): string {
     lines.push('');
   }
 
-  lines.push(`Total due: ${invoice.amountDue}`);
+  appendPaymentBreakdown(lines, payload, invoice);
+  lines.push(`Total due: ${invoice.balanceDue}`);
   lines.push(`Payment reference: ${invoice.reference}`);
 
   if (invoice.paymentLines.length > 0) {

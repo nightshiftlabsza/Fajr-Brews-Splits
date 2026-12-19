@@ -71,6 +71,34 @@ function makeOrder(): Order {
 }
 
 describe('invoiceFormatter', () => {
+  it.each([
+    ['unpaid', 0, 'R235.00'],
+    ['partial', 100, 'R135.00'],
+    ['partial', 245, 'R0.00'],
+    ['paid', 235, 'R0.00'],
+  ] as const)('separates the original share from a %s balance after R%s', (status, amountPaid, expected) => {
+    const order = makeOrder();
+    order.payments[ahmed.id] = { status, amountPaid };
+    const calc = calculate(order, { abdul: abdul.name, ahmed: ahmed.name }).personCalcs[ahmed.id];
+    const payload = { order, person: ahmed, payer: abdul, calc };
+    const invoice = buildInvoiceModel(payload);
+    expect(invoice.amountDue).toBe('R235.00');
+    expect(invoice.balanceDue).toBe(expected);
+    for (const text of [buildPaymentSummaryText(payload), buildWhatsAppMessageText(payload), buildEmailMessageText(payload)]) {
+      expect(text).toContain(`Total due: ${expected}`);
+      expect(text).toContain('R235.00');
+    }
+  });
+
+  it('keeps the payer’s share without requesting a transfer from the payer', () => {
+    const order = makeOrder();
+    const calc = calculate(order, { abdul: abdul.name, ahmed: ahmed.name }).personCalcs[abdul.id];
+    const invoice = buildInvoiceModel({ order, person: abdul, payer: abdul, calc });
+    expect(invoice.amountDue).toBe('R175.00');
+    expect(invoice.balanceDue).toBe('R0.00');
+    expect(invoice.paymentStatusLabel).toBe('Order payer');
+  });
+
   it('uses correct shared wording for split bags, equal fees, and person-specific fees', () => {
     const order = makeOrder();
     const peopleById = { [abdul.id]: abdul.name, [ahmed.id]: ahmed.name };

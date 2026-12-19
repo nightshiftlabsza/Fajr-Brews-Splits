@@ -692,12 +692,13 @@ export function OrderPage({ onNavigateToHistory }: Props) {
             key={currentOrder.id}
             order={currentOrder}
             onJumpToStep={(step) => void handleSectionChange(step)}
+            onInvoices={() => void handleSectionChange('invoices')}
             onFinalize={onNavigateToHistory}
           />
         )}
 
         {activeSection === 'invoices' && (
-          <div key={currentOrder.id} style={{ marginTop: 'var(--space-4)' }}>
+          <div key={currentOrder.id} className="order-entry invoice-step">
             {orderResult.isValid ? (
               <SettlementPacks
                 key={currentOrder.id}
@@ -705,8 +706,9 @@ export function OrderPage({ onNavigateToHistory }: Props) {
                 people={people}
                 result={orderResult}
                 title="Participant Invoices & Payments"
+                invoices
                 description={isOwner ? 'Viewing all participant invoices for this order.' : 'Viewing your personal invoice.'}
-                visiblePersonIds={!isOwner && linkedPersonId ? [linkedPersonId] : undefined}
+                visiblePersonIds={isOwner ? undefined : linkedPersonId ? [linkedPersonId] : []}
                 onPaymentChange={(personId, record) => updateOrder(currentOrder.id, {
                   payments: { ...currentOrder.payments, [personId]: record },
                 })}
