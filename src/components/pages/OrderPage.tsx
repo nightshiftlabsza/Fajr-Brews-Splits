@@ -117,6 +117,11 @@ export function OrderPage({ onNavigateToHistory }: Props) {
     };
   }, [linkedPersonId, memberRole]);
 
+  useEffect(() => {
+    sectionNavRef.current?.closest('.order-workspace')?.querySelector('.order-tab-chip.is-active')
+      ?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+  }, [currentOrderId]);
+
   // Auto-scroll active section tab into view within horizontal overflow container
   useEffect(() => {
     const nav = sectionNavRef.current;
@@ -138,10 +143,6 @@ export function OrderPage({ onNavigateToHistory }: Props) {
     };
 
     scrollActiveTab();
-    if (activeSection === 'setup') {
-      nav.closest('.setup-page')?.querySelector('.order-tab-chip.is-active')
-        ?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
-    }
 
     if (typeof ResizeObserver !== 'undefined') {
       const ro = new ResizeObserver(() => {
@@ -434,7 +435,6 @@ export function OrderPage({ onNavigateToHistory }: Props) {
   const orderResult = calculate(currentOrder, personNames);
   const currentStatus = normalizeOrderStatus(currentOrder.status, currentOrder.isArchived);
 
-  const setup = activeSection === 'setup';
   const backButton = (
     <button
       type="button"
@@ -456,9 +456,9 @@ export function OrderPage({ onNavigateToHistory }: Props) {
   );
 
   return (
-    <div className={`page-container active-order-container${setup ? ' setup-page' : ''}`}>
+    <div className="page-container active-order-container order-workspace">
       {/* ── 1. ACTIVE ORDERS WORKSPACE TABS ── */}
-      {setup && backButton}
+      {backButton}
       <div className="active-orders-bar">
         <div className="active-orders-strip" role="tablist" aria-label="Active Coffee Orders">
           {activeOrders.map((order) => {
@@ -487,7 +487,7 @@ export function OrderPage({ onNavigateToHistory }: Props) {
                   <span className="order-tab-dot" aria-hidden="true"><Icon name="cup" size={13} /></span>
                 )}
                 {isActive && <span className="order-tab-active-dot" aria-hidden="true" />}
-                <span className="order-tab-title">{order.name || 'Untitled Order'}</span>
+                <span className={activeOrders.length === 1 ? 'sr-only' : 'order-tab-title'}>{order.name || 'Untitled Order'}</span>
                 <span className={`order-tab-status status-${orderStatus}`}>
                   {orderStatus === 'planning' ? 'Planning' : orderStatus === 'locked' ? 'Locked' : 'Completed'}
                 </span>
@@ -521,29 +521,21 @@ export function OrderPage({ onNavigateToHistory }: Props) {
       {/* ── 2. ORDER HEADER & STATUS ── */}
       <div className="fb-order-header">
         <div className="fb-order-header-lead">
-          {!setup && backButton}
-          {setup ? <h1>Order setup</h1> : (
-            <>
-              {resolvedRoaster && (
-                <RoasterAvatar name={resolvedRoaster.name} logoUrl={resolvedRoaster.logoUrl} size={36} />
-              )}
-              <div className="fb-order-header-info">
-                <div className="fb-order-header-title-line">
-                  <h1 className="fb-order-header-title order-header-title">{currentOrder.name}</h1>
-                  <span className="fb-order-header-status">
-                    {currentStatus === 'planning' ? 'Planning' : currentStatus === 'locked' ? 'Locked' : 'Completed'}
-                  </span>
-                </div>
-                <div className="fb-order-header-meta">
-                  <span>{formatDateShort(currentOrder.orderDate)}</span>
-                  <span className="fb-order-header-dot">·</span>
-                  <span>{resolvedRoaster?.name || 'Roaster unspecified'}</span>
-                  <span className="fb-order-header-dot">·</span>
-                  <span>Payer: {currentOrder.payerId ? (personNames[currentOrder.payerId] || 'Unknown') : 'Not set'}</span>
-                </div>
-              </div>
-            </>
+          {resolvedRoaster && (
+            <RoasterAvatar name={resolvedRoaster.name} logoUrl={resolvedRoaster.logoUrl} size={36} />
           )}
+          <div className="fb-order-header-info">
+            <div className="fb-order-header-title-line">
+              <h1 className="fb-order-header-title order-header-title">{currentOrder.name}</h1>
+            </div>
+            <div className="fb-order-header-meta">
+              <span>{formatDateShort(currentOrder.orderDate)}</span>
+              <span className="fb-order-header-dot">·</span>
+              <span>{resolvedRoaster?.name || 'Roaster unspecified'}</span>
+              <span className="fb-order-header-dot">·</span>
+              <span>Payer: {currentOrder.payerId ? (personNames[currentOrder.payerId] || 'Unknown') : 'Not set'}</span>
+            </div>
+          </div>
         </div>
 
         <div className="order-header-actions" ref={menuRef}>
@@ -554,7 +546,6 @@ export function OrderPage({ onNavigateToHistory }: Props) {
             aria-haspopup="true"
             aria-expanded={actionsMenuOpen}
           >
-            {!setup && <Icon name="gear" size={14} />}
             <span>Order actions</span>
             <Icon name={actionsMenuOpen ? 'chevron-up' : 'chevron-down'} size={12} />
           </button>
@@ -1074,7 +1065,7 @@ export function OrderPage({ onNavigateToHistory }: Props) {
           font-size: 0.875rem;
           font-weight: 600;
           cursor: pointer;
-          transition: all var(--transition-fast);
+          transition: color var(--transition-fast), border-color var(--transition-fast);
           white-space: nowrap;
           position: relative;
           z-index: 1;
@@ -1087,9 +1078,7 @@ export function OrderPage({ onNavigateToHistory }: Props) {
 
         .order-section-tab.is-active {
           color: var(--color-accent);
-          border-bottom: 2px solid var(--color-accent);
           border-bottom-color: var(--color-accent);
-          font-weight: 700;
         }
 
         .nav-counter {

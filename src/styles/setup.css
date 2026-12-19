@@ -1,13 +1,15 @@
-.active-order-container.setup-page {
-  max-width: 780px;
+html:has(.order-workspace) { scrollbar-gutter: stable; }
+
+.active-order-container.order-workspace {
+  max-width: 960px;
   display: grid;
   grid-template-columns: 30px minmax(0, 1fr);
   align-items: center;
   padding-top: var(--space-4);
 }
 
-.setup-page > :not(.mobile-only, .active-orders-bar) { grid-column: 1 / -1; }
-.setup-page > .mobile-only {
+.order-workspace > :not(.mobile-only, .active-orders-bar) { grid-column: 1 / -1; }
+.order-workspace > .mobile-only {
   display: inline-flex;
   width: 44px;
   height: 44px;
@@ -16,14 +18,14 @@
 }
 
 
-.setup-page .active-orders-bar {
+.order-workspace .active-orders-bar {
   margin: 0;
   padding: 0;
 }
 
-.setup-page .order-tab-chip,
-.setup-page .order-tab-chip.is-active,
-.setup-page .order-actions-trigger {
+.order-workspace .order-tab-chip,
+.order-workspace .order-tab-chip.is-active,
+.order-workspace .order-actions-trigger {
   background: transparent;
   border: 0;
   box-shadow: none;
@@ -35,13 +37,13 @@
   transition: background-color 140ms ease-out;
 }
 
-.setup-page .order-tab-chip.is-active {
+.order-workspace .order-tab-chip.is-active {
   color: var(--color-accent);
   font-weight: 700;
 }
 
-.setup-page :is(.order-tab-roaster, .order-tab-dot, .order-tab-active-dot) { display: none; }
-.setup-page .order-tab-chip .order-tab-status {
+.order-workspace :is(.order-tab-roaster, .order-tab-dot, .order-tab-active-dot) { display: none; }
+.order-workspace .order-tab-chip .order-tab-status {
   background: none;
   color: var(--color-text-secondary);
   text-transform: none;
@@ -52,11 +54,11 @@
   padding: 0;
 }
 
-.setup-page .order-tab-status::before {
+.order-workspace .active-orders-strip:has(.order-tab-chip + .order-tab-chip:not(.order-tab-new)) .order-tab-status::before {
   content: '·';
   margin-right: var(--space-2);
 }
-.setup-page .fb-order-header {
+.order-workspace .fb-order-header {
   background: none;
   border: 0;
   padding: 0;
@@ -66,21 +68,27 @@
   align-items: center;
 }
 
-.setup-page .fb-order-header h1 {
+.order-workspace .fb-order-header h1 {
   font-size: var(--text-2xl);
   line-height: 1.2;
   margin: 0;
 }
 
-.setup-page .order-header-actions { width: auto; margin: 0; }
-.setup-page .order-actions-trigger { padding-right: 0; }
-.setup-page .step-tabs-nav { display: block; overflow: visible; padding: 0; }
-.setup-page .step-tabs-track { justify-content: space-between; padding: 0; }
-.setup-page .step-tab { padding-inline: var(--space-1); font-weight: 600; }
-.setup-page .step-tab.is-active { font-weight: 700; }
-.setup-page .step-tab:focus-visible, .setup-page .order-tab-chip:focus-visible { outline-offset: -2px; }
-.setup-page .step-tab-wrapper { position: static; }
-.setup-page .step-locked-tooltip { bottom: auto; top: 100%; font-size: var(--text-sm); }
+.order-workspace .order-header-actions { width: auto; margin: 0; }
+.order-workspace .order-actions-trigger { padding-right: 0; }
+.order-workspace .step-tabs-nav { display: block; overflow: visible; padding: 0; }
+.order-workspace .step-tabs-track { justify-content: space-between; padding: 0; }
+.order-workspace .step-tab.order-section-tab { padding-inline: var(--space-1); font-weight: 600; }
+.order-workspace .order-section-stage { min-width: 0; }
+.order-workspace .fb-order-header-meta { font-size: var(--text-sm); color: var(--color-text-secondary); }
+.order-workspace .fb-order-header h1 { font-family: var(--font-display); overflow-wrap: anywhere; }
+.order-workspace .fb-order-header-meta span { overflow-wrap: anywhere; }
+@media (max-width: 640px) {
+  .order-workspace .fb-order-header-meta { display: none; }
+}
+.order-workspace .step-tab:focus-visible, .order-workspace .order-tab-chip:focus-visible { outline-offset: -2px; }
+.order-workspace .step-tab-wrapper { position: static; }
+.order-workspace .step-locked-tooltip { bottom: auto; top: 100%; font-size: var(--text-sm); }
 
 .setup-form {
   max-width: 748px;
@@ -234,22 +242,22 @@
 .setup-footer p { max-width: 42ch; font-size: var(--text-md); line-height: 1.5; }
 .setup-footer .btn { min-height: 46px; flex-shrink: 0; }
 @media (hover: hover) and (pointer: fine) {
-  .setup-page .order-tab-chip:hover, .setup-page .order-actions-trigger:hover,
+  .order-workspace .order-tab-chip:hover, .order-workspace .order-actions-trigger:hover,
   .roaster-options [role=option]:hover { background: var(--color-surface-hover); }
   .setup-bank-toggle:hover .setup-bank-action { text-decoration: underline; }
   .setup-form :is(.input, .select, .roaster-currency-trigger):enabled:hover { border-color: var(--color-accent); }
 }
 @media (max-width: 640px) {
-  .setup-page.active-order-container { padding-top: 0; }
+  .order-workspace.active-order-container { padding-top: 0; }
   .setup-fields { grid-template-columns: minmax(0, 1fr) 146px; gap: var(--space-4) var(--space-3); }
   .setup-payer { grid-column: 1 / -1; }
   .setup-bank-fields { grid-template-columns: repeat(2,minmax(0,1fr)); gap: var(--space-3); }
   .setup-footer { flex-direction: column; align-items: stretch; gap: var(--space-4); margin-top: var(--space-4); }
-  .setup-page .step-tabs-track { gap: var(--space-4); }
-  .setup-page .order-tab-title { max-width: 39vw; }
-  .setup-page .fb-order-header h1 { font-size: var(--text-xl); }
-  .setup-page .order-actions-trigger { font-size: var(--text-sm); }
-  .setup-page .fb-order-header-lead { gap: var(--space-1); }
+  .order-workspace .step-tabs-track { gap: var(--space-4); }
+  .order-workspace .order-tab-title { max-width: 39vw; }
+  .order-workspace .fb-order-header h1 { font-size: var(--text-xl); }
+  .order-workspace .order-actions-trigger { font-size: var(--text-sm); }
+  .order-workspace .fb-order-header-lead { gap: var(--space-1); }
   .setup-form .input { padding-inline: var(--space-2); }
   .setup-form .roaster-combo input { padding-right: 32px; }
   .setup-form .roaster-options { width: calc(100vw - 2 * var(--space-4)); }
@@ -257,7 +265,7 @@
 }
 @media (max-width: 365px) {
   .setup-fields, .setup-bank-fields { grid-template-columns: minmax(0, 1fr); }
-  .setup-page .fb-order-header { gap: 0; }
+  .order-workspace .fb-order-header { gap: 0; }
   .setup-roaster:has(.roaster-create-panel) + .setup-currency { grid-column: 1; grid-row: auto; }
   .setup-fields:has(.roaster-create-panel) .setup-payer { grid-row: auto; }
 }

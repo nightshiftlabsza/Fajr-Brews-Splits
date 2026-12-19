@@ -219,7 +219,7 @@ export const StepTabs = forwardRef<HTMLElement, StepTabsProps>(function StepTabs
                   if (activeTooltipStep === step.id) setActiveTooltipStep(null);
                 }}
               >
-                {step.isDone && !isCurrent && (
+                {step.isDone && (
                   <span className="step-tab-icon is-check" aria-hidden="true">
                     <Icon name="check" size={13} />
                   </span>

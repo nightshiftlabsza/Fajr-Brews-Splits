@@ -111,6 +111,22 @@ describe('OrderPage component tests', () => {
     container.remove();
   });
 
+  it('keeps the same order header and navigation across setup and fees', async () => {
+    mockStoreState.orders = [makeOrder('order-1', 'Archers', { lots: [makeValidLot('lot', 'Bensa')] })];
+    mockStoreState.currentOrderId = 'order-1';
+    await act(async () => { root.render(<OrderPage onNavigateToHistory={vi.fn()} />); });
+    const header = container.querySelector('.order-header-title');
+    const nav = container.querySelector('.step-tabs-nav');
+    expect(header?.textContent).toBe('Archers');
+    for (const step of ['setup', 'goods', 'setup']) {
+      const tab = container.querySelector<HTMLButtonElement>(`[data-section="${step}"]`);
+      await act(async () => { tab?.click(); });
+      expect(tab?.getAttribute('aria-selected')).toBe('true');
+      expect(container.querySelector('.order-header-title')).toBe(header);
+      expect(container.querySelector('.step-tabs-nav')).toBe(nav);
+    }
+  });
+
   it('BUG-ORD-01: auto-selects next active order when activeOrderId is archived remotely', async () => {
     const order1 = makeOrder('order-1', 'Order 1');
     const order2 = makeOrder('order-2', 'Order 2');
