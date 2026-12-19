@@ -236,6 +236,8 @@ describe('CoffeeLotsSection', () => {
     });
 
     expect(container.textContent).toContain('1 bag needs a buyer');
+    const exportButton = Array.from(container.querySelectorAll('button')).find(btn => btn.textContent === 'Excel for roaster');
+    expect(exportButton?.disabled).toBe(false);
     const nextBtn = Array.from(container.querySelectorAll('button')).find((btn) =>
       btn.textContent?.includes('Next: Goods & fees')
     );

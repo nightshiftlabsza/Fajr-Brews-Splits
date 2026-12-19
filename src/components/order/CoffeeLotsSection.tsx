@@ -26,6 +26,7 @@ import { ConfirmModal } from '../ui/ConfirmModal';
 import { Sheet } from '../ui/Sheet';
 import { Icon } from '../ui/Icon';
 import { LotEditorForm, type LotFormState } from './LotEditorForm';
+import { RoasterExport } from './RoasterExport';
 import { BagAssignPanel } from './BagAssignPanel';
 
 function genId() {
@@ -676,6 +677,7 @@ export function CoffeeLotsSection({ order, onOrderChange, onContinue, registerCo
                 </span>
               )}
             </div>
+            {!editingLotId && <RoasterExport order={order} />}
             <button
               type="button"
               className="btn btn-primary lot-section-next-btn"

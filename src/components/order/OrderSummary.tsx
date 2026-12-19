@@ -8,6 +8,7 @@ import type { OrderWizardStep } from '../../lib/orderWizard';
 import { getNextActiveOrderId } from '../../lib/orderLifecycle';
 import { resolveOrderRoaster } from '../../lib/roasters';
 import { SettlementPacks } from './SettlementPacks';
+import { RoasterExport } from './RoasterExport';
 import { CoffeeCostSummary } from './CoffeeCostSummary';
 import { RoasterAvatar } from '../roaster/RoasterAvatar';
 import { ConfirmModal } from '../ui/ConfirmModal';
@@ -147,6 +148,7 @@ export function OrderSummary({ order, onJumpToStep, onFinalize }: Props) {
               <CoffeeCostSummary result={result} />
             </div>
           </details>
+          {isOwner && <RoasterExport order={order} />}
         </div>
 
         {/* Desktop Sticky Financial & Action Cockpit Sidebar */}

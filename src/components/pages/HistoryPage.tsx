@@ -8,6 +8,7 @@ import { syncOrderStatusFlags } from '../../lib/orderLifecycle';
 import { getPastOrderSummary } from '../../lib/pastOrderSummary';
 import { SettlementPacks } from '../order/SettlementPacks';
 import { OrderSetup } from '../order/OrderSetup';
+import { RoasterExport } from '../order/RoasterExport';
 import { CoffeeLotsSection } from '../order/CoffeeLotsSection';
 import { GoodsAndFees } from '../order/GoodsAndFees';
 import { CoffeeCostSummary } from '../order/CoffeeCostSummary';
@@ -302,6 +303,7 @@ export function HistoryPage({ participantOnly = false }: Props) {
                 >
                   {downloadingOrderInvoice ? <span className="spinner" style={{ width: 14, height: 14 }} /> : 'Download full order invoice'}
                 </button>
+                {!participantOnly && <RoasterExport order={selectedOrder} />}
                 {!participantOnly && (
                   <button className="btn btn-secondary btn-sm" onClick={() => void handleEdit(selectedOrder)}>
                     Edit order

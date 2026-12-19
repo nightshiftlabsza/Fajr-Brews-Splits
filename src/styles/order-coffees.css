@@ -135,6 +135,7 @@
 }
 
 .coffee-basket .btn { min-height: 44px; }
+.lot-section-footer-summary { margin-right: auto; }
 .lot-section-footer-hint { color: var(--color-warning-text); }
 
 @media (hover: hover) and (pointer: fine) {
@@ -167,6 +168,7 @@
     margin-bottom: var(--space-2);
   }
   .lot-section-footer { flex-wrap: wrap; }
+  .lot-section-footer-summary { flex-basis: 100%; }
   .lot-section-footer .btn { flex: 1 0 auto; }
 }
 /* ── Bag Assignment Panel (Inline & Sheet) ───────────────── */
