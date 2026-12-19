@@ -1063,6 +1063,7 @@ BEGIN
 END;
 $$;
 
+DROP FUNCTION IF EXISTS public.get_my_participant_orders();
 CREATE OR REPLACE FUNCTION public.get_my_participant_orders()
 RETURNS TABLE (
   id uuid,
@@ -1956,6 +1957,7 @@ AS $$
   WHERE value->>'status' IN ('paid', 'partial');
 $$;
 
+DROP FUNCTION IF EXISTS public.get_my_participant_orders();
 CREATE OR REPLACE FUNCTION public.get_my_participant_orders()
 RETURNS TABLE (
   id uuid,
@@ -2572,3 +2574,302 @@ CREATE TRIGGER trg_lock_profile_identity
 
 -- ─── SEC-11: pin the search path of the security definer trigger function ───
 ALTER FUNCTION public._add_order_creator_participant() SET search_path = public;
+
+-- Keep the participant index current whichever happens first, allocation or account linking.
+CREATE OR REPLACE FUNCTION public._sync_order_participants_trigger()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE
+  current_users uuid[];
+BEGIN
+  SELECT ARRAY(
+    SELECT DISTINCT p.linked_user_id
+    FROM public.order_participant_people_for_order(NEW.payer_id, NEW.lots, NEW.fees, NEW.payments) a
+    JOIN public.people p ON p.id = a.person_id AND p.workspace_id = NEW.workspace_id
+    WHERE p.linked_user_id IS NOT NULL
+  ) INTO current_users;
+
+  -- A person who joined before choosing coffee has no allocation to remove.
+  IF TG_OP = 'UPDATE' THEN
+    DELETE FROM public.order_participants op
+    WHERE op.order_id = NEW.id AND op.user_id <> ALL(current_users)
+      AND op.user_id IN (
+        SELECT p.linked_user_id
+        FROM public.order_participant_people_for_order(OLD.payer_id, OLD.lots, OLD.fees, OLD.payments) a
+        JOIN public.people p ON p.id = a.person_id AND p.workspace_id = OLD.workspace_id
+      );
+  END IF;
+
+  INSERT INTO public.order_participants (order_id, user_id)
+  SELECT NEW.id, unnest(current_users)
+  ON CONFLICT (order_id, user_id) DO NOTHING;
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_sync_order_participants ON public.orders;
+CREATE TRIGGER trg_sync_order_participants
+  AFTER INSERT OR UPDATE OF lots, payer_id, fees, payments, workspace_id ON public.orders
+  FOR EACH ROW EXECUTE FUNCTION public._sync_order_participants_trigger();
+
+CREATE OR REPLACE FUNCTION public.sync_linked_person_orders(p_person_id uuid)
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+  INSERT INTO public.order_participants (order_id, user_id)
+  SELECT o.id, p.linked_user_id
+  FROM public.people p
+  JOIN public.orders o ON o.workspace_id = p.workspace_id
+  JOIN LATERAL public.order_participant_people_for_order(o.payer_id, o.lots, o.fees, o.payments) a
+    ON a.person_id = p.id
+  WHERE p.id = p_person_id AND p.linked_user_id IS NOT NULL
+  ON CONFLICT (order_id, user_id) DO NOTHING;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public._sync_order_participants_from_person()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+  IF TG_OP = 'UPDATE' AND OLD.linked_user_id IS NOT DISTINCT FROM NEW.linked_user_id
+      AND OLD.workspace_id = NEW.workspace_id THEN
+    RETURN NEW;
+  END IF;
+
+  IF TG_OP <> 'INSERT' AND OLD.linked_user_id IS NOT NULL THEN
+    DELETE FROM public.order_participants op USING public.orders o
+    WHERE o.id = op.order_id AND o.workspace_id = OLD.workspace_id
+      AND op.user_id = OLD.linked_user_id
+      AND EXISTS (
+        SELECT 1 FROM public.order_participant_people_for_order(o.payer_id, o.lots, o.fees, o.payments) a
+        WHERE a.person_id = OLD.id
+      )
+      AND NOT EXISTS (
+        SELECT 1 FROM public.order_participant_people_for_order(o.payer_id, o.lots, o.fees, o.payments) a
+        JOIN public.people p ON p.id = a.person_id AND p.workspace_id = o.workspace_id
+        WHERE p.linked_user_id = OLD.linked_user_id
+      );
+  END IF;
+  IF TG_OP <> 'DELETE' AND NEW.linked_user_id IS NOT NULL THEN
+    PERFORM public.sync_linked_person_orders(NEW.id);
+  END IF;
+  RETURN NULL;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_sync_order_participants_from_person ON public.people;
+CREATE TRIGGER trg_sync_order_participants_from_person
+  AFTER INSERT OR UPDATE OF linked_user_id, workspace_id OR DELETE ON public.people
+  FOR EACH ROW EXECUTE FUNCTION public._sync_order_participants_from_person();
+
+-- Repair missing derived entries without replacing explicit joins.
+INSERT INTO public.order_participants (order_id, user_id)
+SELECT o.id, p.linked_user_id
+FROM public.orders o
+JOIN LATERAL public.order_participant_people_for_order(o.payer_id, o.lots, o.fees, o.payments) a ON true
+JOIN public.people p ON p.id = a.person_id AND p.workspace_id = o.workspace_id
+WHERE p.linked_user_id IS NOT NULL
+ON CONFLICT (order_id, user_id) DO NOTHING;
+
+DROP FUNCTION IF EXISTS public.get_my_participant_orders();
+CREATE OR REPLACE FUNCTION public.get_my_participant_orders()
+RETURNS TABLE (
+  id uuid,
+  workspace_id uuid,
+  name text,
+  order_date date,
+  roaster_id uuid,
+  roaster_snapshot jsonb,
+  payer_id uuid,
+  payer_bank jsonb,
+  reference_template text,
+  payer_note text,
+  goods_total_zar numeric,
+  lots jsonb,
+  fees jsonb,
+  payments jsonb,
+  is_archived boolean,
+  owner_id uuid,
+  created_by uuid,
+  created_at timestamptz,
+  updated_at timestamptz,
+  list_currency text
+)
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  WITH linked_person AS (
+    SELECT p.id AS person_id, p.workspace_id
+    FROM public.people p
+    WHERE p.linked_user_id = auth.uid()
+
+  ),
+  participant_orders AS (
+    SELECT o.*, lp.person_id AS me_id,
+      o.status = 'planning' AND NOT o.is_archived AS share_plan
+    FROM public.orders o
+    JOIN public.order_participants op
+      ON op.order_id = o.id
+     AND op.user_id = auth.uid()
+    JOIN linked_person lp ON lp.workspace_id = o.workspace_id
+    WHERE NOT public.is_order_full_viewer(o.workspace_id, coalesce(o.owner_id, o.created_by))
+  )
+  SELECT
+    po.id,
+    po.workspace_id,
+    po.name,
+    po.order_date,
+    po.roaster_id,
+    po.roaster_snapshot,
+    CASE WHEN po.payer_id = po.me_id THEN po.payer_id ELSE NULL END AS payer_id,
+    po.payer_bank,
+    po.reference_template,
+    po.payer_note,
+    CASE WHEN po.share_plan THEN po.goods_total_zar ELSE coalesce((
+      SELECT sum(coalesce((lot->>'foreignPricePerBag')::numeric, 0) * coalesce((
+        SELECT sum(coalesce((buyer->>'grams')::numeric, 0)) / nullif(coalesce((lot->>'gramsPerBag')::numeric, 1), 0)
+        FROM jsonb_array_elements(coalesce(lot->'bags', '[]'::jsonb)) bag
+        CROSS JOIN LATERAL jsonb_array_elements(coalesce(bag->'buyers', '[]'::jsonb)) buyer
+        WHERE buyer->>'personId' = po.me_id::text
+      ), 0))
+      FROM jsonb_array_elements(po.lots) lot
+      WHERE EXISTS (
+        SELECT 1 FROM jsonb_array_elements(coalesce(lot->'bags', '[]'::jsonb)) bag
+        CROSS JOIN LATERAL jsonb_array_elements(coalesce(bag->'buyers', '[]'::jsonb)) buyer
+        WHERE buyer->>'personId' = po.me_id::text
+      ) OR EXISTS (
+        SELECT 1 FROM jsonb_array_elements(coalesce(lot->'shares', '[]'::jsonb)) share
+        WHERE share->>'personId' = po.me_id::text
+      )
+    ), po.goods_total_zar) END AS goods_total_zar,
+    CASE WHEN po.share_plan THEN po.lots ELSE coalesce((
+      SELECT jsonb_agg(
+        jsonb_set(
+          jsonb_set(
+            lot,
+            '{shares}',
+            coalesce((
+              SELECT jsonb_agg(share)
+              FROM jsonb_array_elements(coalesce(lot->'shares', '[]'::jsonb)) share
+              WHERE share->>'personId' = po.me_id::text
+            ), '[]'::jsonb)
+          ),
+          '{bags}',
+          coalesce((
+            SELECT jsonb_agg(
+              jsonb_set(
+                bag,
+                '{buyers}',
+                coalesce((
+                  SELECT jsonb_agg(buyer)
+                  FROM jsonb_array_elements(coalesce(bag->'buyers', '[]'::jsonb)) buyer
+                  WHERE buyer->>'personId' = po.me_id::text
+                ), '[]'::jsonb)
+              )
+            )
+            FROM jsonb_array_elements(coalesce(lot->'bags', '[]'::jsonb)) bag
+            WHERE EXISTS (
+              SELECT 1
+              FROM jsonb_array_elements(coalesce(bag->'buyers', '[]'::jsonb)) buyer
+              WHERE buyer->>'personId' = po.me_id::text
+            )
+          ), '[]'::jsonb)
+        )
+      )
+      FROM jsonb_array_elements(po.lots) lot
+      WHERE EXISTS (
+        SELECT 1 FROM jsonb_array_elements(coalesce(lot->'shares', '[]'::jsonb)) share
+        WHERE share->>'personId' = po.me_id::text
+      )
+      OR EXISTS (
+        SELECT 1 FROM jsonb_array_elements(coalesce(lot->'bags', '[]'::jsonb)) bag
+        CROSS JOIN LATERAL jsonb_array_elements(coalesce(bag->'buyers', '[]'::jsonb)) buyer
+        WHERE buyer->>'personId' = po.me_id::text
+      )
+    ), '[]'::jsonb) END AS lots,
+    coalesce((
+      SELECT jsonb_agg(fee)
+      FROM jsonb_array_elements(po.fees) fee
+      WHERE fee->>'allocationType' IN ('equal_per_person', 'proportional_by_value', 'fixed_shared', 'value_based')
+         OR (fee->>'allocationType' = 'specific_person' AND fee->>'personId' = po.me_id::text)
+    ), '[]'::jsonb) AS fees,
+    CASE
+      WHEN po.payments ? po.me_id::text THEN jsonb_build_object(po.me_id::text, po.payments -> po.me_id::text)
+      ELSE '{}'::jsonb
+    END AS payments,
+    po.is_archived,
+    NULL::uuid AS owner_id,
+    NULL::uuid AS created_by,
+    po.created_at,
+    po.updated_at,
+    po.list_currency
+  FROM participant_orders po;
+$$;
+
+CREATE OR REPLACE FUNCTION public.my_coffee_orders(p_active_only boolean DEFAULT false)
+RETURNS SETOF jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT to_jsonb(viewer) || jsonb_build_object('status', o.status)
+  FROM public.get_my_participant_orders() viewer
+  JOIN public.orders o ON o.id = viewer.id
+  WHERE NOT p_active_only OR NOT o.is_archived;
+$$;
+
+CREATE OR REPLACE FUNCTION public.save_planning_coffees(p_order_id uuid, p_expected jsonb, p_lots jsonb)
+RETURNS timestamptz LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE
+  plan public.orders%ROWTYPE;
+  saved_at timestamptz;
+BEGIN
+  SELECT * INTO plan FROM public.orders o
+  WHERE o.id = p_order_id AND auth.uid() IS NOT NULL AND (
+    public.is_order_full_viewer(o.workspace_id, coalesce(o.owner_id, o.created_by))
+    OR EXISTS (
+      SELECT 1 FROM public.order_participants op
+      JOIN public.people p ON p.linked_user_id = op.user_id AND p.workspace_id = o.workspace_id
+      WHERE op.order_id = o.id AND op.user_id = auth.uid()
+    )
+  ) FOR UPDATE;
+  IF NOT FOUND OR plan.status IS DISTINCT FROM 'planning' OR plan.is_archived IS NOT FALSE THEN
+    RAISE EXCEPTION 'This order is no longer open for you to edit.';
+  END IF;
+  IF plan.lots IS DISTINCT FROM p_expected THEN
+    RAISE EXCEPTION 'Someone changed the coffee list. Check the latest splits before trying again.';
+  END IF;
+  IF jsonb_typeof(p_lots) IS DISTINCT FROM 'array' OR EXISTS (
+    SELECT 1 FROM jsonb_array_elements(p_lots) lot
+    WHERE nullif(btrim(lot->>'name'), '') IS NULL OR nullif(lot->>'id', '') IS NULL
+      OR coalesce((lot->>'gramsPerBag')::integer, 0) <= 0
+      OR coalesce((lot->>'foreignPricePerBag')::numeric, 0) <= 0
+      OR jsonb_typeof(lot->'bags') IS DISTINCT FROM 'array'
+      OR jsonb_array_length(lot->'bags') < 1
+      OR jsonb_array_length(lot->'bags') IS DISTINCT FROM (lot->>'quantity')::integer
+      OR EXISTS (
+        SELECT 1 FROM jsonb_array_elements(lot->'bags') bag
+        WHERE jsonb_typeof(bag->'buyers') IS DISTINCT FROM 'array'
+          OR EXISTS (
+            SELECT 1 FROM jsonb_array_elements(bag->'buyers') buyer
+            WHERE coalesce((buyer->>'grams')::integer, 0) <= 0
+              OR nullif(buyer->>'personId', '') IS NULL
+          )
+          OR (SELECT sum((b->>'grams')::integer) FROM jsonb_array_elements(bag->'buyers') b)
+             > (lot->>'gramsPerBag')::integer
+      )
+  ) OR EXISTS (
+    SELECT 1 FROM public.order_participant_people(NULL, p_lots) a
+    WHERE NOT EXISTS (SELECT 1 FROM public.people p WHERE p.id = a.person_id AND p.workspace_id = plan.workspace_id)
+  ) THEN
+    RAISE EXCEPTION 'Check the coffee details, buyers and grams before saving.';
+  END IF;
+  IF NOT public.is_order_full_viewer(plan.workspace_id, coalesce(plan.owner_id, plan.created_by))
+    AND EXISTS (
+      SELECT 1 FROM jsonb_array_elements(plan.lots) previous
+      WHERE NOT EXISTS (SELECT 1 FROM jsonb_array_elements(p_lots) next_lot WHERE next_lot->>'id' = previous->>'id')
+    ) THEN
+    RAISE EXCEPTION 'Only the organiser can remove a coffee.';
+  END IF;
+  UPDATE public.orders SET lots = p_lots WHERE id = plan.id RETURNING updated_at INTO saved_at;
+  RETURN saved_at;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.my_coffee_orders(boolean), public.save_planning_coffees(uuid, jsonb, jsonb) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.my_coffee_orders(boolean), public.save_planning_coffees(uuid, jsonb, jsonb) TO authenticated;

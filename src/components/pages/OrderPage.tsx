@@ -85,6 +85,32 @@ export function OrderPage({ onNavigateToHistory }: Props) {
   const commitStepRef = useRef<(() => Promise<void>) | null>(null);
   const sectionNavRef = useRef<HTMLElement | null>(null);
 
+  const [refreshFailed, setRefreshFailed] = useState(false);
+  useEffect(() => {
+    if (!linkedPersonId || memberRole === 'admin' || memberRole === 'owner') return;
+    let busy = false;
+    let disposed = false;
+    async function refresh() {
+      if (busy || document.hidden) return;
+      busy = true;
+      try {
+        await useAppStore.getState().refreshParticipantPlans();
+        if (!disposed) setRefreshFailed(false);
+      } catch {
+        if (!disposed) setRefreshFailed(true);
+      } finally {
+        busy = false;
+      }
+    }
+    const timer = window.setInterval(refresh, 4000);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      disposed = true;
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, [linkedPersonId, memberRole]);
+
   // Auto-scroll active section tab into view within horizontal overflow container
   useEffect(() => {
     const nav = sectionNavRef.current;
@@ -304,7 +330,8 @@ export function OrderPage({ onNavigateToHistory }: Props) {
   }
 
   const isWorkspaceManager = memberRole === 'owner' || memberRole === 'admin';
-  const isOwner = !currentOrder.ownerId || currentOrder.ownerId === user?.id || isWorkspaceManager;
+  const isOwner = !currentOrder.participantView && (!currentOrder.ownerId || currentOrder.ownerId === user?.id || isWorkspaceManager);
+  const sharedPlan = currentOrder.participantView && currentOrder.status === 'planning';
   const resolvedRoaster = resolveOrderRoaster(currentOrder, roasters);
   const orderResult = calculate(currentOrder, personNames);
   const currentStatus = normalizeOrderStatus(currentOrder.status, currentOrder.isArchived);
@@ -506,16 +533,17 @@ export function OrderPage({ onNavigateToHistory }: Props) {
       </div>
 
       {/* ── 3. STEP TABS COMPONENT ── */}
-      <StepTabs
+      {refreshFailed && <div className="alert alert-warning" role="alert">Reconnecting. The coffee list may be out of date.</div>}
+      {!sharedPlan && <StepTabs
         ref={sectionNavRef}
         currentStep={activeSection}
         order={currentOrder}
         onSelectStep={(step) => void handleSectionChange(step)}
-      />
+      />}
 
       {/* ── 4. ACTIVE SECTION VIEW ── */}
       <div className="order-section-stage">
-        {activeSection === 'setup' && (
+        {!sharedPlan && activeSection === 'setup' && (
           <OrderSetup
             key={currentOrder.id}
             order={currentOrder}
@@ -523,16 +551,16 @@ export function OrderPage({ onNavigateToHistory }: Props) {
           />
         )}
 
-        {activeSection === 'coffees' && (
+        {(sharedPlan || activeSection === 'coffees') && (
           <CoffeeLotsSection
             key={currentOrder.id}
             order={currentOrder}
             registerCommit={(commit) => { commitStepRef.current = commit; }}
-            onContinue={() => void handleSectionChange('goods')}
+            onContinue={sharedPlan ? undefined : () => void handleSectionChange('goods')}
           />
         )}
 
-        {activeSection === 'goods' && (
+        {!sharedPlan && activeSection === 'goods' && (
           <GoodsAndFees
             key={currentOrder.id}
             order={currentOrder}
@@ -540,7 +568,7 @@ export function OrderPage({ onNavigateToHistory }: Props) {
           />
         )}
 
-        {activeSection === 'summary' && (
+        {!sharedPlan && activeSection === 'summary' && (
           <OrderSummary
             key={currentOrder.id}
             order={currentOrder}
@@ -549,7 +577,7 @@ export function OrderPage({ onNavigateToHistory }: Props) {
           />
         )}
 
-        {activeSection === 'invoices' && (
+        {!sharedPlan && activeSection === 'invoices' && (
           <div key={currentOrder.id} style={{ marginTop: 'var(--space-4)' }}>
             {orderResult.isValid ? (
               <SettlementPacks

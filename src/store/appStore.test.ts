@@ -525,6 +525,36 @@ describe('appStore.initialize', () => {
 });
 
 describe('appStore.updateOrder integrity', () => {
+  it('waits for the server and saves only the coffee plan against the version shown', async () => {
+    const { useAppStore, supabase } = await loadStore();
+    const plan = { ...makeStoreOrder({ isArchived: false }), participantView: true };
+    useAppStore.setState({ orders: [plan] });
+    const lots = plan.lots.map(lot => ({ ...lot, name: 'Seventh coffee' }));
+    const savedAt = '2026-12-19T11:00:00Z';
+    supabase.rpc.mockResolvedValueOnce({ data: savedAt, error: null });
+    const pending = useAppStore.getState().updateOrder(plan.id, { lots }, plan.lots);
+    expect(useAppStore.getState().orders[0]).toEqual(plan);
+    await pending;
+    expect(supabase.rpc).toHaveBeenCalledWith('save_planning_coffees', {
+      p_order_id: plan.id, p_expected: plan.lots, p_lots: lots,
+    });
+    expect(useAppStore.getState().orders[0]).toEqual({ ...plan, lots, updatedAt: savedAt });
+    expect(supabase.__mocks.orderUpdate).not.toHaveBeenCalled();
+  });
+
+  it('rejects unconfirmed saves, stale splits and participant payment edits', async () => {
+    const { useAppStore, supabase } = await loadStore();
+    const plan = { ...makeStoreOrder({ isArchived: false }), participantView: true };
+    useAppStore.setState({ orders: [plan] });
+    const save = () => useAppStore.getState().updateOrder(plan.id, { lots: [] }, plan.lots);
+    await expect(save()).rejects.toThrow('did not confirm');
+    supabase.rpc.mockResolvedValueOnce({ data: null, error: { message: 'Plan changed' } });
+    await expect(save()).rejects.toThrow('Plan changed');
+    await expect(useAppStore.getState().updateOrder(plan.id, { payments: {} })).rejects.toThrow('organiser');
+    expect(useAppStore.getState().orders).toEqual([plan]);
+    expect(supabase.__mocks.orderUpdate).not.toHaveBeenCalled();
+  });
+
   it('rejects destructive archived-order writes before local state or Supabase are touched', async () => {
     const { useAppStore, supabase } = await loadStore();
     const archivedOrder = makeStoreOrder({ id: 'archived-order', isArchived: true });

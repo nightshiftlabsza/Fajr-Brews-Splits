@@ -124,6 +124,7 @@ export interface PayerBank {
 export type OrderStatus = 'planning' | 'locked' | 'completed' | 'archived';
 
 export interface Order {
+  participantView?: boolean;
   id: string;
   workspaceId: string;
   name: string;

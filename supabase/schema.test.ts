@@ -6,6 +6,18 @@ const schema = readFileSync(resolve(process.cwd(), 'supabase/schema.sql'), 'utf8
 const finalAccessSection = schema.slice(schema.indexOf('DROP FUNCTION IF EXISTS public.set_order_pin(uuid, text);'));
 
 describe('supabase schema access rules', () => {
+  it('installs order and late account-link access sync on existing databases as well as fresh ones', () => {
+    const migration = readFileSync(resolve(process.cwd(), 'supabase/migrations/20261219_order_participant_sync.sql'), 'utf8').trim();
+    expect(schema.replaceAll('\r\n', '\n')).toContain(migration.replaceAll('\r\n', '\n'));
+    expect(migration).toContain('AFTER INSERT OR UPDATE OF lots, payer_id, fees, payments, workspace_id ON public.orders');
+    expect(migration).toContain('AFTER INSERT OR UPDATE OF linked_user_id, workspace_id OR DELETE ON public.people');
+    expect(migration).toContain('PERFORM public.sync_linked_person_orders(NEW.id)');
+    expect(migration).toContain('OLD.lots, OLD.fees, OLD.payments');
+    expect(migration).toContain('NEW.lots, NEW.fees, NEW.payments');
+    expect(migration).toContain('p.workspace_id = NEW.workspace_id');
+    expect(migration).toContain('ON CONFLICT (order_id, user_id) DO NOTHING');
+  });
+
   it('uses a PIN-free can_access_order signature and decision', () => {
     expect(finalAccessSection).toContain('DROP FUNCTION IF EXISTS public.can_access_order(uuid, uuid, boolean);');
     expect(finalAccessSection).toContain('CREATE OR REPLACE FUNCTION public.can_access_order(');
@@ -54,12 +66,31 @@ describe('supabase schema access rules', () => {
     expect(finalAccessSection).toContain('WHERE NOT public.is_order_full_viewer');
   });
 
-  it('filters lots, shares, buyers, fees, and payments to strip other participants data server-side in get_my_participant_orders', () => {
-    const rpcDefinition = schema.slice(schema.indexOf('CREATE OR REPLACE FUNCTION public.get_my_participant_orders()'));
+  it('shares the full coffee plan only during planning and always restricts private fees and payments', () => {
+    const start = schema.lastIndexOf('CREATE OR REPLACE FUNCTION public.get_my_participant_orders()');
+    const rpcDefinition = schema.slice(start, schema.indexOf('$;', start) + 3);
+    const migration = readFileSync(resolve(process.cwd(), 'supabase/migrations/20261219_shared_planning_coffees.sql'), 'utf8');
+    expect(rpcDefinition.trim().replaceAll('\r\n', '\n')).toEqual(migration.trim().replaceAll('\r\n', '\n'));
+    expect(rpcDefinition).toContain("o.status = 'planning' AND NOT o.is_archived AS share_plan");
+    expect(rpcDefinition).toContain('op.user_id = auth.uid()');
+    expect(rpcDefinition).toContain('lp.workspace_id = o.workspace_id');
+    expect(rpcDefinition).toContain('CASE WHEN po.share_plan THEN po.lots ELSE');
+    expect(rpcDefinition).toContain('CASE WHEN po.share_plan THEN po.goods_total_zar ELSE');
+    expect(rpcDefinition).toContain("fee->>'personId' = po.me_id::text");
     expect(rpcDefinition).toContain("share->>'personId' = po.me_id::text");
     expect(rpcDefinition).toContain("buyer->>'personId' = po.me_id::text");
     expect(rpcDefinition).toContain("CASE WHEN po.payer_id = po.me_id THEN po.payer_id ELSE NULL END AS payer_id");
     expect(rpcDefinition).toContain("po.payments ? po.me_id::text THEN jsonb_build_object(po.me_id::text, po.payments -> po.me_id::text)");
+  });
+
+  it('checks planning membership, locks the row and compares the original coffee list before saving', () => {
+    const sql = readFileSync(resolve(process.cwd(), 'supabase/migrations/20261219_shared_planning_editor.sql'), 'utf8');
+    expect(schema.replaceAll('\r\n', '\n')).toContain(sql.trim().replaceAll('\r\n', '\n'));
+    expect(sql).toContain('op.order_id = o.id AND op.user_id = auth.uid()');
+    expect(sql).toContain('FOR UPDATE');
+    expect(sql).toContain("plan.status IS DISTINCT FROM 'planning'");
+    expect(sql).toContain('plan.lots IS DISTINCT FROM p_expected');
+    expect(sql).toContain('UPDATE public.orders SET lots = p_lots WHERE id = plan.id RETURNING updated_at');
   });
 
   it('includes nullable list_currency in orders table and get_my_participant_orders projection', () => {

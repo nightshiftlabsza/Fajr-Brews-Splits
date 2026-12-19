@@ -76,6 +76,7 @@ function simulateGetMyParticipantOrdersRPC(
     projectedPayments[myPersonId] = rawPayments[myPersonId];
   }
 
+  const sharePlan = order.status === 'planning' && !order.is_archived;
   return {
     id: order.id,
     workspace_id: order.workspace_id,
@@ -87,8 +88,8 @@ function simulateGetMyParticipantOrdersRPC(
     payer_bank: order.payer_bank,
     reference_template: order.reference_template,
     payer_note: order.payer_note,
-    goods_total_zar: projectedGoodsTotalZar,
-    lots: projectedLots as unknown as typeof order.lots,
+    goods_total_zar: sharePlan ? order.goods_total_zar : projectedGoodsTotalZar,
+    lots: sharePlan ? order.lots : projectedLots as unknown as typeof order.lots,
     fees: projectedFees as unknown as typeof order.fees,
     payments: projectedPayments as unknown as typeof order.payments,
     is_archived: order.is_archived,
@@ -189,7 +190,19 @@ describe('Adversarial Purchase Privacy & Planned Order Joining', () => {
     updated_at: '2026-03-20T10:00:00.000Z',
   };
 
-  it('proves Ahmed receives ZERO data belonging to Sarah, Zakariyya, or Zaid', () => {
+  it('shows Ahmed all planned bags and grams without sharing private fees or payments', () => {
+    const plan: DbOrder = { ...complexMultiBuyerOrder, status: 'planning', is_archived: false };
+    const view = simulateGetMyParticipantOrdersRPC(plan, ahmedId, false);
+    expect(view?.lots).toEqual(plan.lots);
+    expect(view?.goods_total_zar).toBe(2400);
+    expect(view?.payments).toEqual({ [ahmedId]: plan.payments[ahmedId] });
+    expect(view?.fees?.map(fee => fee.id)).toEqual(['fee-shipping', 'fee-customs', 'fee-ahmed-extra']);
+    for (const closed of [{ ...plan, is_archived: true }, { ...plan, status: 'locked' as const }, { ...plan, status: 'completed' as const }]) {
+      expect(simulateGetMyParticipantOrdersRPC(closed, ahmedId, false)?.lots).toHaveLength(1);
+    }
+  });
+
+  it('keeps other purchases private outside planning', () => {
     const projected = simulateGetMyParticipantOrdersRPC(complexMultiBuyerOrder, ahmedId, false);
     expect(projected).not.toBeNull();
 

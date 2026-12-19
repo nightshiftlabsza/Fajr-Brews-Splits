@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '../../store/appStore';
 import type { Bag, BagSplitMode, CoffeeLot, Order } from '../../types';
@@ -76,7 +76,36 @@ export function CoffeeLotsSection({ order, onOrderChange, onContinue, registerCo
       updateOrder: s.updateOrder,
     }))
   );
-  const patchOrder = onOrderChange ?? ((patch: Partial<Order>) => updateOrder(order.id, patch));
+  const [saveError, setSaveError] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const editBase = useRef<CoffeeLot[] | null>(null);
+  async function patchOrder(patch: Partial<Order>) {
+    if (onOrderChange) {
+      await onOrderChange(patch);
+      return true;
+    }
+    if (saving) return false;
+    setSaving(true);
+    setSaved(false);
+    setSaveError('');
+    try {
+      const base = editBase.current;
+      if (base && (activeBagTarget || (editingLotId && editingLotId !== 'new')) &&
+          JSON.stringify(base) !== JSON.stringify(order.lots)) {
+        throw new Error('The plan changed. Close this editor and reopen the latest split.');
+      }
+      await updateOrder(order.id, patch, order.lots);
+      setSaved(true);
+      editBase.current = patch.lots ?? null;
+      return true;
+    } catch (error) {
+      setSaveError('Not saved. ' + (error instanceof Error ? error.message : 'Check your connection and retry.'));
+      return false;
+    } finally {
+      setSaving(false);
+    }
+  }
   const isMobile = useIsMobile();
 
   const [editingLotId, setEditingLotId] = useState<string | 'new' | null>(null);
@@ -125,7 +154,7 @@ export function CoffeeLotsSection({ order, onOrderChange, onContinue, registerCo
         Number.isInteger(bagCount) &&
         bagCount >= 1
       ) {
-        await saveLot();
+        if (await saveLot() === false) throw new Error('Coffee not saved.');
       }
     });
     return () => registerCommit(null);
@@ -175,10 +204,11 @@ export function CoffeeLotsSection({ order, onOrderChange, onContinue, registerCo
     });
     setFormError('');
     setActiveBagTarget(null);
+    editBase.current = order.lots;
     setEditingLotId(lot.id);
   }
 
-  async function saveLot(openFirstBag = false): Promise<void> {
+  async function saveLot(openFirstBag = false) {
     if (isLocked) return;
     const gramsPerBag = parseInt(lotForm.gramsPerBag, 10);
     const bagCount = parseInt(lotForm.initialBagCount, 10);
@@ -207,7 +237,7 @@ export function CoffeeLotsSection({ order, onOrderChange, onContinue, registerCo
     if (editingLotId === 'new') {
       const serialized = serializeLotFromBags(finalBags);
       const newLotId = genId();
-      await patchOrder({
+      if (!await patchOrder({
         lots: [
           ...order.lots,
           {
@@ -218,7 +248,7 @@ export function CoffeeLotsSection({ order, onOrderChange, onContinue, registerCo
             ...serialized,
           },
         ],
-      });
+      })) return false;
       setEditingLotId(null);
       setFormError('');
       const first = finalBags.findIndex(bag => bagProblem(bag, gramsPerBag));
@@ -260,7 +290,7 @@ export function CoffeeLotsSection({ order, onOrderChange, onContinue, registerCo
     }
 
     const serialized = serializeLotFromBags(nextBags);
-    await patchOrder({
+    if (!await patchOrder({
       lots: order.lots.map((lot) =>
         lot.id === editingLotId
           ? {
@@ -272,7 +302,7 @@ export function CoffeeLotsSection({ order, onOrderChange, onContinue, registerCo
             }
           : lot
       ),
-    });
+    })) return false;
     setEditingLotId(null);
     setFormError('');
   }
@@ -281,7 +311,7 @@ export function CoffeeLotsSection({ order, onOrderChange, onContinue, registerCo
     if (!bagSizeConfirmTarget || isLocked) return;
     const { lot, newGrams, nextBags } = bagSizeConfirmTarget;
     const serialized = serializeLotFromBags(nextBags);
-    await patchOrder({
+    if (!await patchOrder({
       lots: order.lots.map((l) =>
         l.id === lot.id
           ? {
@@ -293,7 +323,7 @@ export function CoffeeLotsSection({ order, onOrderChange, onContinue, registerCo
             }
           : l
       ),
-    });
+    })) return false;
     setBagSizeConfirmTarget(null);
     setEditingLotId(null);
   }
@@ -301,7 +331,7 @@ export function CoffeeLotsSection({ order, onOrderChange, onContinue, registerCo
   async function deleteLot(lotId: string) {
     if (isLocked) return;
     const remainingLots = order.lots.filter((lot) => lot.id !== lotId);
-    await patchOrder({ lots: remainingLots });
+    if (!await patchOrder({ lots: remainingLots })) return;
     if (editingLotId === lotId) setEditingLotId(null);
     if (activeBagTarget?.lotId === lotId) setActiveBagTarget(null);
     setDeleteLotTarget(null);
@@ -310,12 +340,12 @@ export function CoffeeLotsSection({ order, onOrderChange, onContinue, registerCo
   async function updateLotBags(lotId: string, nextBags: Bag[]) {
     if (isLocked) return;
     const serialized = serializeLotFromBags(nextBags);
-    await patchOrder({
+    if (!await patchOrder({
       lots: order.lots.map((lot) => (lot.id === lotId ? { ...lot, ...serialized } : lot)),
-    });
+    })) return false;
   }
 
-  function handleSaveBagAssignment(
+  async function handleSaveBagAssignment(
     lotId: string,
     bagIndex: number,
     buyers: { personId: string; grams: number }[],
@@ -340,7 +370,7 @@ export function CoffeeLotsSection({ order, onOrderChange, onContinue, registerCo
       };
     });
 
-    updateLotBags(lotId, nextBags);
+    if (await updateLotBags(lotId, nextBags) === false) return;
     if (nextBags.every(bag => !bagProblem(bag, lot.gramsPerBag))) {
       setExpanded(ids => ids.filter(id => id !== lotId));
     }
@@ -453,7 +483,9 @@ export function CoffeeLotsSection({ order, onOrderChange, onContinue, registerCo
 
   return (
     <>
-      <section className="wizard-panel coffee-basket">
+      <section className="wizard-panel coffee-basket" aria-busy={saving}>
+        {saveError && <div className="alert alert-error" role="alert">{saveError}</div>}
+        {!onOrderChange && (saving || saved) && <div role="status">{saving ? 'Saving…' : 'Changes saved'}</div>}
         <div className="coffee-heading">
           <h2 className="wizard-card-title">Coffees{order.lots.length > 0 && ` (${order.lots.length})`}</h2>
           {order.lots.length > 0 && !editingLotId && !isLocked && (
@@ -545,6 +577,7 @@ export function CoffeeLotsSection({ order, onOrderChange, onContinue, registerCo
                     <button type="button" className="coffee-fix" aria-label={`${label} — ${lot.name}`} onClick={() => {
                       if (first < 0) return openEdit(lot);
                       toggleLot(lot.id);
+                      editBase.current = order.lots;
                       setActiveBagTarget({ lotId: lot.id, bagIndex: first });
                     }}>{label} <Icon name="arrow-right" size={15} /></button>
                   )}
@@ -560,7 +593,7 @@ export function CoffeeLotsSection({ order, onOrderChange, onContinue, registerCo
                       <summary aria-label={`Options for ${lot.name}`}>⋯</summary>
                       <div onMouseDown={e => e.preventDefault()} onClick={e => { e.currentTarget.closest('details')?.removeAttribute('open'); }}>
                         <button type="button" onClick={() => openEdit(lot)}>Edit coffee</button>
-                        <button type="button" className="btn-danger-text" onClick={() => setDeleteLotTarget(lot)}>Delete coffee</button>
+                        {!order.participantView && <button type="button" className="btn-danger-text" onClick={() => setDeleteLotTarget(lot)}>Delete coffee</button>}
                       </div>
                     </details>
                   )}
@@ -583,7 +616,7 @@ export function CoffeeLotsSection({ order, onOrderChange, onContinue, registerCo
                             {!isLocked && activeBagTarget?.lotId !== lot.id && (
                               <div className="coffee-tools">
                                 <button type="button" className="btn btn-secondary btn-sm"
-                                  onClick={() => setActiveBagTarget({ lotId: lot.id, bagIndex: bagIdx })}>
+                                  onClick={() => { editBase.current = order.lots; setActiveBagTarget({ lotId: lot.id, bagIndex: bagIdx }); }}>
                                   {multiple && problems[bagIdx] ? problems[bagIdx] : bag.buyers.length ? 'Edit split' : 'Assign people'}
                                 </button>
                                 {bagIdx > 0 && bags[0].buyers.length > 0 && (
@@ -642,6 +675,8 @@ export function CoffeeLotsSection({ order, onOrderChange, onContinue, registerCo
             description={activeSheetLot.name}
             fullHeight
           >
+            {saveError && <div className="alert alert-error" role="alert">{saveError}</div>}
+            {saving && <div role="status">Saving…</div>}
             <div className="fb-sheet-assign-wrap">
               <BagAssignPanel
                 bag={activeSheetBag}

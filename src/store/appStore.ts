@@ -214,7 +214,8 @@ interface AppStore {
 
   // ── Order Actions ─────────────────────────────────────────
   createOrder: (data: Omit<Order, 'id' | 'workspaceId' | 'status' | 'isArchived' | 'createdBy' | 'createdAt' | 'updatedAt'> & { id?: string; status?: OrderStatus; isArchived?: boolean }) => Promise<Order | null>;
-  updateOrder: (id: string, data: Partial<Order>) => Promise<void>;
+  refreshParticipantPlans: () => Promise<void>;
+  updateOrder: (id: string, data: Partial<Order>, expectedLots?: CoffeeLot[]) => Promise<void>;
   patchOrder: (id: string, data: Partial<Order>) => Promise<void>;
   updateOrderStatus: (id: string, status: OrderStatus) => Promise<void>;
   archiveOrder: (id: string) => Promise<void>;
@@ -741,6 +742,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
 
       let peopleRows: DbPerson[] | null = [];
       let orderRows: DbOrder[] | null = [];
+      const participantIds = new Set<string>();
       let roasters: Roaster[] = [];
       let roasterFeatureStatus: RoasterFeatureStatus = memberRow
         ? 'empty'
@@ -774,7 +776,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
             : null;
 
         const participantOrdersQuery = linkedPersonId && !canFetchAllOrders
-          ? supabase.rpc('get_my_participant_orders')
+          ? supabase.rpc('my_coffee_orders')
           : null;
 
         const roastersQuery = memberRow
@@ -824,6 +826,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
           }
 
           for (const row of (scopedOrderRows as DbOrder[] | null) ?? []) {
+            participantIds.add(row.id);
             fetchedOrdersById.set(row.id, row);
           }
         }
@@ -846,7 +849,8 @@ export const useAppStore = create<AppStore>((set, get) => ({
       }
 
       const people = sortPeopleByName(dedupePeopleById((peopleRows ?? []).map(mapPerson)));
-      const orders = (orderRows ?? []).map((row) => mapOrder(row));
+      const orders = (orderRows ?? []).map((row) =>
+        participantIds.has(row.id) ? { ...mapOrder(row), participantView: true } : mapOrder(row));
 
       // Apply saved theme + mode to DOM
       const currentTheme = get().settings.theme;
@@ -1326,13 +1330,60 @@ export const useAppStore = create<AppStore>((set, get) => ({
     return null;
   },
 
-  updateOrder: async (id, data) => {
+  refreshParticipantPlans: async () => {
+    const before = get();
+    if (!before.linkedPersonId || !before.user || before.isSyncing) return;
+    const { data, error } = await supabase.rpc('my_coffee_orders', { p_active_only: true });
+    if (error || !Array.isArray(data)) throw new Error('Unable to refresh the coffee plan.');
+    if (get().user?.id !== before.user.id || get().orders !== before.orders) return;
+    const plans = new Map((data as DbOrder[]).map(row => [row.id, row]));
+    const orders = before.orders.filter(order => !order.participantView || order.isArchived || plans.has(order.id));
+    let changed = orders.length !== before.orders.length;
+    for (const row of plans.values()) {
+      const index = orders.findIndex(order => order.id === row.id);
+      if (index >= 0 && orders[index].updatedAt === row.updated_at) continue;
+      const plan = { ...mapOrder(row), participantView: true };
+      if (index < 0) orders.push(plan);
+      else orders[index] = plan;
+      changed = true;
+    }
+    if (changed) set({ orders });
+  },
+
+  updateOrder: async (id, data, expectedLots) => {
     const pendingRefresh = maybeWaitForFreshData();
     if (pendingRefresh) await pendingRefresh;
     const targetOrder = get().orders.find((order) => order.id === id);
     if (!targetOrder) {
+      if (expectedLots) throw new Error('This order is no longer available.');
       return;
     }
+
+    if (expectedLots) {
+      if (!data.lots || orderWriteChains.has(id)) throw new Error('Wait for the current save to finish.');
+      const lots = data.lots;
+      const userId = get().user?.id;
+      const write = (async () => {
+        const { data: savedAt, error } = await supabase.rpc('save_planning_coffees', {
+          p_order_id: id, p_expected: expectedLots, p_lots: lots,
+        });
+        if (error || typeof savedAt !== 'string') {
+          throw new Error(error?.message || 'The server did not confirm this save.');
+        }
+        if (get().user?.id !== userId) return;
+        set(s => ({ orders: s.orders.map(order =>
+          order.id === id && order.updatedAt === targetOrder.updatedAt
+            ? { ...order, lots, updatedAt: savedAt } : order) }));
+      })();
+      orderWriteChains.set(id, write);
+      try {
+        await write;
+      } finally {
+        if (orderWriteChains.get(id) === write) orderWriteChains.delete(id);
+      }
+      return;
+    }
+    if (targetOrder.participantView) throw new Error('Only the organiser can change order settings.');
 
     const mergedOrder = syncOrderStatusFlags(mergeOrderPatch(targetOrder, data));
     if (targetOrder.isArchived && mergedOrder.status !== 'archived') {
