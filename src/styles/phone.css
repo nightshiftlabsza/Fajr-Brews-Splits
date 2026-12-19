@@ -64,14 +64,8 @@ button, a, input, select, textarea, [role="button"], [role="checkbox"], [role="r
   }
 
   /* 2-line table row adaptation on small phones */
-  .fees-table tbody tr,
   .coffee-cost-table tbody tr {
     transition: background var(--transition-fast);
-  }
-
-  .fees-table th,
-  .fees-table td {
-    padding: var(--space-2) var(--space-3);
   }
 
   /* Form inputs touch target & zoom prevention */

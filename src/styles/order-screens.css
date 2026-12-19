@@ -151,100 +151,102 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* ── Goods and Fees: Foreign sum and Custom Fee Radios ───── */
-
-.fb-goods-input-row {
-  display: flex;
-  align-items: flex-end;
-  gap: var(--space-3);
-  flex-wrap: wrap;
-}
-
-.fb-foreign-sum-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 12px;
-  background: var(--color-surface-raised);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  font-size: var(--text-sm);
-  font-weight: 600;
-  color: var(--color-text-secondary);
-  font-variant-numeric: tabular-nums;
-  margin-bottom: 2px;
-}
-
-.fb-fee-options-list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  margin-top: var(--space-2);
-}
-
-.fb-fee-option-row {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-3);
-  padding: var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface);
-  cursor: pointer;
-  transition: all var(--transition-fast);
-}
-
-.fb-fee-option-row:hover {
-  background: var(--color-surface-hover);
-  border-color: var(--color-border-strong);
-}
-
-.fb-fee-option-row.is-selected {
-  background: var(--color-surface-raised);
-  border-color: var(--color-accent);
-}
-
-.fb-custom-radio {
-  width: 16px;
-  height: 16px;
-  border-radius: var(--radius-full);
-  border: 2px solid var(--color-border-strong);
+.entry-heading, .entry-actions, .charge-line, .fee-line, .order-sum {
   display: flex;
   align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  margin-top: 2px;
-  transition: all var(--transition-fast);
+  justify-content: space-between;
+  gap: var(--space-3);
 }
 
-.fb-fee-option-row.is-selected .fb-custom-radio {
-  border-color: var(--color-accent);
-}
-
-.fb-custom-radio-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: var(--radius-full);
-  background: var(--color-accent);
-}
-
-.fb-fee-option-content {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.fb-fee-option-title {
-  font-size: var(--text-sm);
-  font-weight: 600;
+.entry-title {
+  font: 600 var(--text-xl)/1.25 var(--font-display);
   color: var(--color-text-primary);
 }
 
-.fb-fee-option-subtitle {
-  font-size: var(--text-xs);
-  color: var(--color-text-muted);
-  line-height: var(--leading-dense);
+.entry-actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.order-entry .btn { min-height: 44px; }
+.entry-actions .btn-danger-text { margin-right: auto; color: var(--color-unpaid); }
+.order-entry :is(.input, .select) { font-variant-numeric: tabular-nums; }
+.goods-entry { font-variant-numeric: tabular-nums; }
+.goods-entry p { margin-top: var(--space-1); }
+.goods-entry .input::placeholder { color: var(--color-text-secondary); opacity: 1; }
+.goods-entry .input[aria-invalid=true] { border-color: var(--color-unpaid); }
+.charge-line { padding-bottom: var(--space-5); border-bottom: 1px solid var(--color-border); }
+.charge-line strong { color: var(--color-text-primary); margin-left: var(--space-1); }
+.charge-line .rand-input { flex: 0 0 12rem; }
+.rand-input { position: relative; }
+.rand-input span {
+  position: absolute;
+  inset: 0 auto 0 var(--space-3);
+  display: grid;
+  align-items: center;
+  pointer-events: none;
+  font-weight: 600;
+}
+
+.rand-input .input { padding-inline: 32px var(--space-3); text-align: right; }
+.goods-entry .entry-heading { margin-block: var(--space-3) var(--space-2); }
+.entry-heading .btn-ghost { color: var(--color-accent); }
+.no-fees { padding-bottom: var(--space-4); }
+.fee-line {
+  width: 100%;
+  padding: var(--space-3) 0;
+  border: 0;
+  border-top: 1px solid var(--color-border);
+  text-align: left;
+  background: none;
+  color: var(--color-text-primary);
+  font: inherit;
+  min-height: 52px;
+}
+button.fee-line { cursor: pointer; }
+.fee-line > strong { order: 1; min-width: 7rem; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.fee-description { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-4); flex: 1; }
+.fee-description span { color: var(--color-text-secondary); }
+.fee-edit { color: var(--color-accent); margin-right: var(--space-5); font-weight: 600; }
+.fee-line:hover .fee-edit { text-decoration: underline; }
+.fee-editor {
+  display: grid;
+  gap: var(--space-3);
+  border-top: 1px solid var(--color-border);
+  padding-block: var(--space-4);
+}
+.fee-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(8rem, 32%);
+  gap: var(--space-4);
+}
+.fee-options { border: 0; min-width: 0; }
+.fee-options label {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-right: var(--space-5);
+  color: var(--color-text-primary);
+  gap: var(--space-2);
+  cursor: pointer;
+}
+.fee-options input { width: 18px; height: 18px; accent-color: var(--color-accent); }
+.order-sum {
+  border-top: 1px solid var(--color-border-strong);
+  padding-block: var(--space-5);
+}
+.order-sum > strong { font-size: var(--text-xl); color: var(--color-accent); }
+@media (max-width: 640px) {
+  .charge-line { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
+  .fee-line > strong { min-width: 0; }
+  .fee-description { grid-template-columns: 1fr; gap: 2px; }
+  .fee-edit { margin-right: var(--space-2); }
+  .fee-options label { display: flex; }
+  .order-sum { align-items: baseline; }
+  .order-sum > strong { font-size: var(--text-lg); }
+  .goods-entry > .entry-actions .btn { width: 100%; }
+  .entry-actions .btn { padding-inline: var(--space-3); }
 }
 
 /* ── Summary Screen Hero and Ruled Breakdown ─────────────── */

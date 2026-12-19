@@ -70,7 +70,7 @@ export function LotEditorForm({
           className="input"
           value={form.name}
           onChange={setField('name')}
-          placeholder="e.g. Pastel Hour, Gesha Spirits, Caballero"
+          placeholder="e.g. Ethiopia Daye Bensa"
           autoFocus
         />
       </div>
@@ -126,7 +126,7 @@ export function LotEditorForm({
         </div>
       </div>
 
-      {error && <div className="alert alert-error">{error}</div>}
+      {error && <div className="alert alert-error" role="alert">{error}</div>}
 
       <div className="lot-editor-actions">
         {isNew ? (
@@ -150,7 +150,7 @@ export function LotEditorForm({
           </>
         ) : (
           <>
-            <button type="submit" className="btn btn-primary" onClick={onSaveLater}>
+            <button type="submit" className="btn btn-primary">
               Save changes
             </button>
             <button type="button" className="btn btn-ghost" onClick={onCancel}>
@@ -160,47 +160,6 @@ export function LotEditorForm({
         )}
       </div>
 
-      <style>{`
-        .lot-editor-form-stack {
-          display: flex;
-          flex-direction: column;
-          gap: var(--space-4);
-        }
-
-        .lot-specs-grid {
-          display: grid;
-          grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
-          gap: var(--space-3);
-        }
-
-        .fb-currency-input-wrap {
-          display: flex;
-          align-items: center;
-          position: relative;
-        }
-
-        .fb-currency-prefix {
-          position: absolute;
-          left: 10px;
-          color: var(--color-text-muted);
-          font-weight: 600;
-          font-size: var(--text-sm);
-          pointer-events: none;
-          z-index: 1;
-        }
-
-        .fb-currency-input-wrap .input {
-          padding-left: var(--space-6);
-          width: 100%;
-        }
-
-        .lot-editor-actions {
-          display: flex;
-          gap: var(--space-3);
-          flex-wrap: wrap;
-          margin-top: var(--space-1);
-        }
-      `}</style>
     </form>
   );
 }

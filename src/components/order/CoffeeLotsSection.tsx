@@ -487,50 +487,28 @@ export function CoffeeLotsSection({ order, onOrderChange, onContinue, registerCo
 
   return (
     <>
-      <section className="wizard-panel coffee-basket" aria-busy={saving}>
+      <section className="order-entry coffee-basket" aria-busy={saving}>
         {saveError && <div className="alert alert-error" role="alert">{saveError}</div>}
-        {!onOrderChange && (saving || saved) && <div role="status">{saving ? 'Saving…' : 'Changes saved'}</div>}
-        <div className="coffee-heading">
-          <h2 className="wizard-card-title">Coffees{order.lots.length > 0 && ` (${order.lots.length})`}</h2>
-          {order.lots.length > 0 && !editingLotId && !isLocked && (
-            <button className="btn btn-primary btn-sm" onClick={openNew}>
-              <Icon name="plus" size={14} /> Add coffee
+        <div className="entry-heading coffee-heading">
+          <div>
+            <h2 className="entry-title">Coffees{order.lots.length > 0 && ` (${order.lots.length})`}</h2>
+            {!onOrderChange && (saving || saved) && <span role="status">{saving ? 'Saving…' : 'Changes saved'}</span>}
+          </div>
+          {!editingLotId && !isLocked && (
+            <button className={order.lots.length ? 'btn btn-ghost btn-sm' : 'btn btn-primary'} onClick={openNew}>
+              <Icon name="plus" size={16} /> Add coffee
             </button>
           )}
         </div>
 
-        {estimate && (
-          <div className="coffee-estimate" role="status">
-            {estimate.total > 0 ? (
-              <>
-                Your coffee estimate: <strong>{formatListPrice(estimate.total, order.listCurrency)}</strong>
-                <div className="coffee-estimate-note">
-                  {!order.listCurrency?.trim() && 'Currency not set. '}
-                  {estimate.incomplete ? 'Excludes unfinished bags and fees.' : 'Your share at list prices, before fees.'}
-                </div>
-              </>
-            ) : 'Your coffee estimate is waiting for complete prices and splits.'}
-          </div>
-        )}
-
         {order.lots.length === 0 && !editingLotId && (
-            <div className="empty-state empty-state-padded">
-              <h3>No coffees added yet</h3>
-              <p>Add your first coffee to assign bags and calculate shares.</p>
-              {!isLocked && (
-                <button className="btn btn-primary" onClick={openNew}>
-                  <Icon name="plus" size={14} /> Add coffee
-                </button>
-              )}
-            </div>
+          <p className="coffee-empty">No coffees added yet{!isLocked && '. Add a coffee to start splitting bags.'}</p>
         )}
 
         {/* New Coffee Form */}
         {editingLotId === 'new' && (
           <section className="lot-form-panel">
-            <div className="section-label" style={{ marginBottom: 'var(--space-3)' }}>
-              New Coffee
-            </div>
+            <h3 className="field-label">New Coffee</h3>
             <LotEditorForm
               form={lotForm}
               error={formError}
@@ -556,9 +534,7 @@ export function CoffeeLotsSection({ order, onOrderChange, onContinue, registerCo
             if (isEditing) {
               return (
                 <section key={lot.id} className="lot-form-panel">
-                  <div className="section-label" style={{ marginBottom: 'var(--space-3)' }}>
-                    Edit Coffee
-                  </div>
+                  <h3 className="field-label">Edit Coffee</h3>
                   <LotEditorForm
                     form={lotForm}
                     error={formError}
@@ -579,10 +555,14 @@ export function CoffeeLotsSection({ order, onOrderChange, onContinue, registerCo
                     aria-label={isLocked ? undefined : `Edit ${lot.name || 'unnamed coffee'}`}
                     aria-expanded={isLocked ? open : undefined}
                     onClick={() => isLocked ? toggleLot(lot.id) : openEdit(lot)}>
-                    <strong>{lot.name || 'Unnamed coffee'}</strong>
-                    <span className="coffee-meta">
-                      <span>{bags.length} × {lot.gramsPerBag % 1000 === 0 ? formatGrams(lot.gramsPerBag) : `${lot.gramsPerBag} g`} · {formatListPrice(lot.foreignPricePerBag, order.listCurrency)}{multiple && ' / bag'}</span>
+                    <span className="coffee-description">
+                      <strong>{lot.name || 'Unnamed coffee'}</strong>
                       {!open && names.length > 0 && <span className="coffee-people">{names.join(', ')}</span>}
+                    </span>
+                    <span className="coffee-meta">
+                      <span>{bags.length} × {lot.gramsPerBag % 1000 === 0 ? formatGrams(lot.gramsPerBag) : `${lot.gramsPerBag} g`}</span>
+                      <span className="coffee-separator"> · </span>
+                      <span className="coffee-price">{formatListPrice(lot.foreignPricePerBag, order.listCurrency)}{multiple && ' / bag'}</span>
                     </span>
                   </button>
                   <button type="button" className="coffee-toggle" aria-expanded={open}
@@ -590,7 +570,13 @@ export function CoffeeLotsSection({ order, onOrderChange, onContinue, registerCo
                     onClick={() => toggleLot(lot.id)}>
                     {(complete || isLocked || (open && label !== 'Assign people')) && (
                       <span className={complete ? 'coffee-status' : 'coffee-warning'}>
-                        {complete && <Icon name="check" size={16} />} {label}
+                        {complete && <Icon name="check" size={16} />}
+                        {complete && !open && names.length === 1 ? (
+                          <>
+                            <span className="coffee-count">{label}</span>
+                            <span className="coffee-buyers">{names.join(', ')}</span>
+                          </>
+                        ) : label}
                       </span>
                     )}
                     <Icon name={open ? 'chevron-up' : 'chevron-down'} size={16} />
@@ -637,7 +623,7 @@ export function CoffeeLotsSection({ order, onOrderChange, onContinue, registerCo
                             ))}
                             {!isLocked && activeBagTarget?.lotId !== lot.id && (
                               <div className="coffee-tools">
-                                <button type="button" className="btn btn-secondary btn-sm"
+                                <button type="button" className="btn btn-ghost btn-sm"
                                   onClick={() => { editBase.current = order.lots; setActiveBagTarget({ lotId: lot.id, bagIndex: bagIdx }); }}>
                                   {multiple && problems[bagIdx] ? problems[bagIdx] : bag.buyers.length ? 'Edit split' : 'Assign people'}
                                 </button>
@@ -695,35 +681,47 @@ export function CoffeeLotsSection({ order, onOrderChange, onContinue, registerCo
             onClose={() => setActiveBagTarget(null)}
             title={activeSheetBags.length === 1 ? 'Assign people' : `Bag ${activeBagTarget.bagIndex + 1}, ${formatGrams(activeSheetLot.gramsPerBag)}`}
             description={activeSheetLot.name}
-            fullHeight
+            className="coffee-split-sheet"
           >
             {saveError && <div className="alert alert-error" role="alert">{saveError}</div>}
             {saving && <div role="status">Saving…</div>}
-            <div className="fb-sheet-assign-wrap">
-              <BagAssignPanel
-                bag={activeSheetBag}
-                bagIndex={activeBagTarget.bagIndex}
-                bagSize={activeSheetLot.gramsPerBag}
-                people={people}
-                isSheet={true}
-                onSave={(buyers, mode) =>
-                  handleSaveBagAssignment(activeBagTarget.lotId, activeBagTarget.bagIndex, buyers, mode)
-                }
-                onCancel={() => setActiveBagTarget(null)}
-                onAddNewPerson={() => {
-                  setPersonEditorError('');
-                  setPersonEditorTarget({ lotId: activeBagTarget.lotId, bagId: activeSheetBag.id });
-                }}
-              />
-            </div>
+            <BagAssignPanel
+              bag={activeSheetBag}
+              bagIndex={activeBagTarget.bagIndex}
+              bagSize={activeSheetLot.gramsPerBag}
+              people={people}
+              isSheet={true}
+              onSave={(buyers, mode) =>
+                handleSaveBagAssignment(activeBagTarget.lotId, activeBagTarget.bagIndex, buyers, mode)
+              }
+              onCancel={() => setActiveBagTarget(null)}
+              onAddNewPerson={() => {
+                setPersonEditorError('');
+                setPersonEditorTarget({ lotId: activeBagTarget.lotId, bagId: activeSheetBag.id });
+              }}
+            />
           </Sheet>
+        )}
+
+        {estimate && order.lots.length > 0 && (
+          <div className="coffee-estimate" role="status">
+            {estimate.total > 0 ? (
+              <>
+                <span>Your coffee estimate: <strong>{formatListPrice(estimate.total, order.listCurrency)}</strong></span>
+                <div className="coffee-estimate-note">
+                  {!order.listCurrency?.trim() && 'Currency not set. '}
+                  {estimate.incomplete ? 'Excludes unfinished bags and fees.' : 'Your share at list prices, before fees.'}
+                </div>
+              </>
+            ) : 'Your coffee estimate is waiting for complete prices and splits.'}
+          </div>
         )}
 
         {/* Bottom Next-Step Action */}
         {order.lots.length > 0 && onContinue && (
           <div className="lot-section-footer">
             <div className="lot-section-footer-summary">
-              <span className="lot-section-total-count" style={{ fontVariantNumeric: 'tabular-nums' }}>
+              <span>
                 {allocationStats.totalBags} {allocationStats.totalBags === 1 ? 'total bag' : 'total bags'}
               </span>
               {!isAllocationComplete && (
@@ -739,7 +737,7 @@ export function CoffeeLotsSection({ order, onOrderChange, onContinue, registerCo
               type="button"
               className="btn btn-primary lot-section-next-btn"
               onClick={onContinue}
-              disabled={!isAllocationComplete}
+              disabled={!isAllocationComplete || saving || Boolean(activeBagTarget)}
             >
               <span>Next: Goods & fees</span>
               <Icon name="arrow-right" size={14} />

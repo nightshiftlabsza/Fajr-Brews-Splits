@@ -90,7 +90,7 @@ html:has(.order-workspace) { scrollbar-gutter: stable; }
 .order-workspace .step-tab-wrapper { position: static; }
 .order-workspace .step-locked-tooltip { bottom: auto; top: 100%; font-size: var(--text-sm); }
 
-.setup-form {
+.setup-form, .order-entry {
   max-width: 748px;
   margin-inline: auto;
   font-size: var(--text-md);
@@ -106,12 +106,12 @@ html:has(.order-workspace) { scrollbar-gutter: stable; }
   padding-bottom: var(--space-6);
 }
 
-.setup-form .field, .setup-form .roaster-currency-field {
+:is(.setup-form, .order-entry) .field, .setup-form .roaster-currency-field {
   min-width: 0;
   gap: var(--space-2);
 }
 
-.setup-form :is(.field-label, .roaster-currency-label) {
+:is(.setup-form, .order-entry) :is(.field-label, .roaster-currency-label) {
   font-size: var(--text-md);
   line-height: 20px;
   letter-spacing: normal;
@@ -119,7 +119,7 @@ html:has(.order-workspace) { scrollbar-gutter: stable; }
   color: var(--color-text-primary);
 }
 
-.setup-form :is(.input, .select, .roaster-currency-trigger) {
+:is(.setup-form, .order-entry) :is(.input, .select, .roaster-currency-trigger) {
   min-width: 0;
   height: 46px;
   border-radius: var(--radius-sm);
@@ -131,7 +131,7 @@ html:has(.order-workspace) { scrollbar-gutter: stable; }
 }
 
 .setup-form .input::placeholder { color: var(--color-text-secondary); opacity: 1; }
-.setup-form :is(button, input, select):focus-visible {
+:is(.setup-form, .order-entry) :is(button, input, select):focus-visible {
   outline: 2px solid var(--color-border-focus);
   outline-offset: 2px;
   box-shadow: none;
@@ -245,7 +245,7 @@ html:has(.order-workspace) { scrollbar-gutter: stable; }
   .order-workspace .order-tab-chip:hover, .order-workspace .order-actions-trigger:hover,
   .roaster-options [role=option]:hover { background: var(--color-surface-hover); }
   .setup-bank-toggle:hover .setup-bank-action { text-decoration: underline; }
-  .setup-form :is(.input, .select, .roaster-currency-trigger):enabled:hover { border-color: var(--color-accent); }
+  :is(.setup-form, .order-entry) :is(.input, .select, .roaster-currency-trigger):enabled:hover { border-color: var(--color-accent); }
 }
 @media (max-width: 640px) {
   .order-workspace.active-order-container { padding-top: 0; }

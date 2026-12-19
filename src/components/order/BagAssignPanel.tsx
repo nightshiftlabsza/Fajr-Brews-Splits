@@ -18,13 +18,6 @@ export interface BagAssignPanelProps {
   isSheet?: boolean;
 }
 
-function getInitials(name: string): string {
-  const parts = name.trim().split(/\s+/);
-  if (parts.length === 0 || !parts[0]) return '?';
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
-}
-
 export function BagAssignPanel({
   bag,
   bagIndex,
@@ -300,9 +293,6 @@ export function BagAssignPanel({
                 <span className="fb-assign-checkbox" aria-hidden="true">
                   {isSelected && <Icon name="check" size={12} />}
                 </span>
-                <span className="fb-assign-avatar" aria-hidden="true">
-                  {getInitials(person.name)}
-                </span>
                 <div className="fb-assign-person-info">
                   <span className="fb-assign-person-name">{displayName}</span>
                   {isSelected && isCustomMode && !isFixed && (
@@ -334,7 +324,7 @@ export function BagAssignPanel({
                       <span className="fb-assign-gram-unit">g</span>
                     </>
                   ) : (
-                    <span className="fb-assign-grams-pill">
+                    <span className="fb-assign-grams">
                       {grams !== undefined ? `${grams}g` : '—'}
                     </span>
                   )}

@@ -206,10 +206,19 @@ export function OrderPage({ onNavigateToHistory }: Props) {
     }
   }, [currentOrder?.id, currentOrder?.lots.length, activeSection]);
 
-  async function handleSelectOrder(orderId: string) {
-    if (commitStepRef.current) {
-      await commitStepRef.current();
+  async function commitCurrentStep() {
+    try {
+      await commitStepRef.current?.();
+      setCreateError(null);
+      return true;
+    } catch {
+      setCreateError('Could not save your changes. Try again before leaving this step.');
+      return false;
     }
+  }
+
+  async function handleSelectOrder(orderId: string) {
+    if (!await commitCurrentStep()) return;
     if (activeOrderId) {
       setOrderSections((prev) => ({ ...prev, [activeOrderId]: activeSection }));
     }
@@ -344,9 +353,7 @@ export function OrderPage({ onNavigateToHistory }: Props) {
   }
 
   async function handleSectionChange(section: OrderSection) {
-    if (commitStepRef.current) {
-      await commitStepRef.current();
-    }
+    if (!await commitCurrentStep()) return;
     if (activeOrderId) {
       setOrderSections((prev) => ({ ...prev, [activeOrderId]: section }));
     }
@@ -673,6 +680,7 @@ export function OrderPage({ onNavigateToHistory }: Props) {
 
         {activeSection === 'goods' && (
           <GoodsAndFees
+            onContinue={() => void handleSectionChange('summary')}
             key={currentOrder.id}
             order={currentOrder}
             registerCommit={(commit) => { commitStepRef.current = commit; }}
