@@ -12,63 +12,6 @@
     padding-bottom: calc(var(--space-16) + 32px + env(safe-area-inset-bottom, 0px));
   }
 
-  .stats-order-meta {
-    white-space: normal;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-    line-height: 1.35;
-  }
-
-  .stats-headline-grid {
-    grid-template-columns: 1fr 1fr 1fr;
-    gap: var(--space-2);
-  }
-
-  .stats-headline-item {
-    padding: 0 var(--space-1);
-  }
-
-  .stats-headline-item:not(:first-child) {
-    padding-left: var(--space-2);
-  }
-
-  .stats-headline-value {
-    font-size: 1.625rem;
-  }
-
-  .stats-headline-label {
-    font-size: var(--text-xs);
-    line-height: 1.25;
-  }
-}
-
-/* ── Extreme Narrow (320px) Hardening ───────────────────── */
-@media (max-width: 360px) {
-  .stats-headline-grid {
-    grid-template-columns: 1fr;
-    gap: var(--space-3);
-  }
-
-  .stats-headline-item:not(:first-child) {
-    border-left: none;
-    border-top: 1px solid var(--color-border);
-    padding-left: 0;
-    padding-top: var(--space-3);
-  }
-
-  .stats-month-chart {
-    gap: 1px;
-  }
-
-  .stats-month-bar-wrap {
-    width: 100%;
-  }
-
-  .stats-month-bar {
-    width: 5px;
-  }
 }
 
 /* ── Phone Bottom Sheet for Year Picker ─────────────────── */
@@ -294,8 +237,6 @@
   .stats-bottom-sheet,
   .stats-bar-fill,
   .stats-month-bar,
-  .stats-recap-banner,
-  .stats-recap-arrow,
   .yic-dot-circle {
     animation: none !important;
     transition: none !important;

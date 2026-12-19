@@ -207,6 +207,9 @@ describe('MyStatsPage Redesign (Lane W & Lane P)', () => {
 
     // 3 Headline Facts: 750g = 0.75kg, 2 bags shared in, 1 roaster tried
     expect(container.textContent).toContain('0.75');
+    expect(container.querySelector<HTMLElement>('.journal-track span')?.style.width).toBe('100%');
+    expect(container.querySelector('.journal-totals')?.textContent).toContain('R800.00');
+    expect(container.querySelector('.journal-totals')?.textContent).toContain('R266.67');
     expect(container.textContent).toContain('Coffee taken');
     expect(container.textContent).toContain('Bags you shared in');
     expect(container.textContent).toContain('Roasters tried');

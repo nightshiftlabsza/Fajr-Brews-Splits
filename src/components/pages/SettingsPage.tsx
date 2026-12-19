@@ -11,9 +11,11 @@ import { ConfirmModal } from '../ui/ConfirmModal';
 import { PeoplePage } from './PeoplePage';
 import { Icon, type IconName } from '../ui/Icon';
 
-const THEMES: { id: Theme; name: string; description: string }[] = [
-  { id: 'emerald', name: 'Emerald Ledger', description: 'Classic · Deep emerald · Editorial serif headings' },
-  { id: 'yinmn', name: 'YInMn Ledger', description: 'Modern · YInMn blue · Clean grotesk type' },
+import '../../styles/preferences.css';
+
+const THEMES: { id: Theme; name: string }[] = [
+  { id: 'emerald', name: 'Emerald Ledger' },
+  { id: 'yinmn', name: 'YInMn Ledger' },
 ];
 
 const MODES: { id: ThemeMode; label: string; icon: IconName }[] = [
@@ -26,7 +28,7 @@ type SettingsTab = 'general' | 'members' | 'backup' | 'people';
 
 export function SettingsPage() {
   const {
-    user, memberRole, accessStatus, settings, setTheme, setThemeMode, signOut,
+    user, memberRole, accessStatus, isSyncing, snapshotSavedAt, settings, setTheme, setThemeMode, signOut,
     workspaceMembers, fetchWorkspaceMembers, addMemberByEmail, removeMember,
     loadArchives, exportJSON, importJSON, setLastExportDate,
   } = useAppStore(
@@ -35,6 +37,8 @@ export function SettingsPage() {
       memberRole: s.memberRole,
       accessStatus: s.accessStatus,
       settings: s.settings,
+      isSyncing: s.isSyncing,
+      snapshotSavedAt: s.snapshotSavedAt,
       setTheme: s.setTheme,
       setThemeMode: s.setThemeMode,
       signOut: s.signOut,
@@ -49,6 +53,7 @@ export function SettingsPage() {
   );
 
   const [activeTab, setActiveTab] = useState<SettingsTab>('general');
+  const [memberLoadFailed, setMemberLoadFailed] = useState(false);
   const [membersLoaded, setMembersLoaded] = useState(false);
   const [inviteEmail, setInviteEmail] = useState('');
   const [inviteRole, setInviteRole] = useState<'admin' | 'member'>('member');
@@ -64,8 +69,13 @@ export function SettingsPage() {
   const roleLabel = accessStatus === 'participant' ? 'participant' : memberRole ?? 'member';
 
   async function loadMembers() {
-    await fetchWorkspaceMembers();
-    setMembersLoaded(true);
+    setMemberLoadFailed(false);
+    try {
+      await fetchWorkspaceMembers();
+      setMembersLoaded(true);
+    } catch {
+      setMemberLoadFailed(true);
+    }
   }
 
   useEffect(() => {
@@ -157,138 +167,81 @@ export function SettingsPage() {
   }
 
   return (
-    <div className="page-container">
-      <div style={{ marginBottom: 'var(--space-5)' }}>
-        <h1 style={{ marginBottom: 4 }}>Settings</h1>
-        <p style={{ fontSize: '0.875rem', color: 'var(--color-text-muted)' }}>
-          Personal preferences, people directory, and workspace management.
-        </p>
-      </div>
-
-      {/* Sub-tab navigation */}
+    <div className="page-container preferences">
+      <h1>Settings</h1>
       <nav className="settings-tab-bar" aria-label="Settings navigation">
-        <button
-          type="button"
-          className={`settings-tab-btn ${activeTab === 'general' ? 'is-active' : ''}`}
-          onClick={() => setActiveTab('general')}
-          aria-pressed={activeTab === 'general'}
-        >
-          General Preferences
+        <button className="settings-tab-btn" aria-pressed={activeTab === 'general'} onClick={() => setActiveTab('general')}>
+          General<span> Preferences</span>
+        </button>
+        <button className="settings-tab-btn" aria-pressed={activeTab === 'people'} onClick={() => setActiveTab('people')}>
+          People<span> Directory</span>
         </button>
         {isAdmin && (
-          <button
-            type="button"
-            className={`settings-tab-btn ${activeTab === 'members' ? 'is-active' : ''}`}
-            onClick={() => setActiveTab('members')}
-            aria-pressed={activeTab === 'members'}
-          >
-            Workspace Members
+          <button className="settings-tab-btn" aria-pressed={activeTab === 'members'} onClick={() => setActiveTab('members')}>
+            <span>Workspace </span>Members
           </button>
         )}
-        <button
-          type="button"
-          className={`settings-tab-btn ${activeTab === 'backup' ? 'is-active' : ''}`}
-          onClick={() => setActiveTab('backup')}
-          aria-pressed={activeTab === 'backup'}
-        >
-          Backup & Restore
-        </button>
-        <button
-          type="button"
-          className={`settings-tab-btn ${activeTab === 'people' ? 'is-active' : ''}`}
-          onClick={() => setActiveTab('people')}
-          aria-pressed={activeTab === 'people'}
-        >
-          People Directory
+        <button className="settings-tab-btn" aria-pressed={activeTab === 'backup'} onClick={() => setActiveTab('backup')}>
+          Backup<span> & Restore</span>
         </button>
       </nav>
 
-      {activeTab === 'people' && (
-        <PeoplePage embedded={true} />
-      )}
+      {activeTab === 'people' && <PeoplePage embedded />}
 
       {activeTab === 'general' && (
         <>
-          {/* Account */}
-          <Section title="Account">
+          <section className="preference-row">
+            <h2>Account</h2>
             <div className="settings-account-row">
               <div>
-                <div style={{ fontWeight: 600, color: 'var(--color-text-primary)' }}>{user?.email}</div>
-                <div style={{ fontSize: '0.8125rem', color: 'var(--color-text-muted)', marginTop: 2, textTransform: 'capitalize' }}>
-                  Workspace role: {roleLabel}
-                </div>
+                <strong>{user?.email}</strong>
+                <p className="preference-role">{roleLabel}</p>
               </div>
               <button className="btn btn-secondary btn-sm" onClick={signOut}>Sign out</button>
             </div>
-          </Section>
-
-          {/* Theme */}
-          <Section title="Theme">
-            <div className="settings-theme-group">
-              {THEMES.map((theme) => (
-                <label
-                  key={theme.id}
-                  className={`settings-theme-option ${settings.theme === theme.id ? 'is-selected' : ''}`}
-                >
-                  <input
-                    type="radio"
-                    name="theme"
-                    value={theme.id}
-                    checked={settings.theme === theme.id}
-                    onChange={() => setTheme(theme.id)}
-                    className="sr-only"
-                  />
-                  <ThemeSwatch themeId={theme.id} />
-                  <div style={{ flex: 1 }}>
-                    <div style={{ fontWeight: 600, color: 'var(--color-text-primary)' }}>{theme.name}</div>
-                    <div style={{ fontSize: '0.8125rem', color: 'var(--color-text-muted)' }}>{theme.description}</div>
-                  </div>
-                  {settings.theme === theme.id && (
-                    <Icon name="check" size={16} style={{ color: 'var(--color-accent)' }} />
-                  )}
+          </section>
+          <section className="preference-row">
+            <h2 id="theme-setting">Theme</h2>
+            <div className="preference-themes" role="radiogroup" aria-labelledby="theme-setting">
+              {THEMES.map(theme => (
+                <label key={theme.id}>
+                  <input type="radio" name="theme" value={theme.id} checked={settings.theme === theme.id}
+                    onChange={() => setTheme(theme.id)} />
+                  <span data-theme={theme.id}>{theme.name}</span>
                 </label>
               ))}
             </div>
-
-            {/* Mode */}
-            <div className="settings-mode-group">
-              {MODES.map((mode) => (
-                <button
-                  key={mode.id}
-                  aria-pressed={settings.themeMode === mode.id}
-                  className={`btn btn-sm ${settings.themeMode === mode.id ? 'btn-primary' : 'btn-secondary'}`}
-                  style={{ flex: 1, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 'var(--space-2)' }}
-                  onClick={() => setThemeMode(mode.id)}
-                >
-                  <Icon name={mode.icon} size={14} /> {mode.label} {settings.themeMode === mode.id && <Icon name="check" />}
+          </section>
+          <section className="preference-row">
+            <h2 id="mode-setting">Appearance</h2>
+            <div className="preference-modes" role="group" aria-labelledby="mode-setting">
+              {MODES.map(mode => (
+                <button key={mode.id} aria-pressed={settings.themeMode === mode.id} onClick={() => setThemeMode(mode.id)}>
+                  <Icon name={mode.icon} size={17} /> {mode.label}
                 </button>
               ))}
             </div>
-          </Section>
-
-          {/* Sync Status */}
-          <Section title="Sync Status">
-            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
-              <div className="realtime-dot" />
-              <span style={{ fontSize: '0.875rem', color: 'var(--color-text-secondary)' }}>
-                Realtime sync active — changes appear instantly for all workspace members.
-              </span>
-            </div>
-          </Section>
+          </section>
+          <section className="preference-row">
+            <h2>Sync</h2>
+            <p role="status">{isSyncing ? 'Refreshing orders…' : snapshotSavedAt
+              ? 'Showing a saved copy. Refresh to get the latest orders.' : 'Order changes sync automatically.'}</p>
+          </section>
         </>
       )}
 
       {activeTab === 'members' && isAdmin && (
-        <Section title="Workspace Members">
-          {!membersLoaded ? (
+        <section className="preference-members">
+          {memberLoadFailed ? (
+            <StatusBanner urgent>Could not load members. <button className="btn btn-ghost" onClick={loadMembers}>Retry</button></StatusBanner>
+          ) : !membersLoaded ? (
             <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', padding: 'var(--space-4) 0' }}>
               <StatusBanner><span className="spinner" aria-hidden="true" /> Loading members…</StatusBanner>
-              <span style={{ fontSize: '0.875rem', color: 'var(--color-text-muted)' }}>Loading members…</span>
             </div>
           ) : (
             <>
               {/* Invite */}
-              <div className="settings-invite-form">
+              <form className="settings-invite-form" onSubmit={e => { e.preventDefault(); void handleInvite(); }}>
                 <FormField hiddenLabel label="Invite by email" errorId={inviteError ? 'SettingsPage-error' : undefined}>
                   <input
                     className="input"
@@ -296,22 +249,20 @@ export function SettingsPage() {
                     placeholder="Invite by email…"
                     value={inviteEmail}
                     onChange={(e) => setInviteEmail(e.target.value)}
-                    style={{ flex: 1, minWidth: 200 }}
                   />
                 </FormField>
                 <FormField hiddenLabel label="Workspace role"><select
                   className="input"
                   value={inviteRole}
                   onChange={(e) => setInviteRole(e.target.value as 'admin' | 'member')}
-                  style={{ width: 'auto' }}
                 >
                   <option value="member">Member</option>
                   <option value="admin">Admin</option>
                 </select></FormField>
-                <LoadingButton loading={inviting} className="btn btn-primary" onClick={handleInvite} disabled={inviting}>
+                <LoadingButton loading={inviting} className="btn btn-primary" type="submit" disabled={inviting}>
                   {'Invite'}
                 </LoadingButton>
-              </div>
+              </form>
 
               {inviteError && <StatusBanner urgent className="alert alert-error" style={{ marginBottom: 'var(--space-3)' }} id="SettingsPage-error">{inviteError}</StatusBanner>}
               {inviteSuccess && <StatusBanner className="alert alert-success" style={{ marginBottom: 'var(--space-3)' }}>{inviteSuccess}</StatusBanner>}
@@ -338,13 +289,11 @@ export function SettingsPage() {
                           <th scope="row">
                             <div style={{ fontWeight: 600 }}>{member.fullName || member.email || member.userId}</div>
                             {member.fullName && member.email && (
-                              <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>{member.email}</div>
+                              <p>{member.email}</p>
                             )}
                           </th>
                           <td>
-                            <span className={`wizard-badge ${member.role === 'owner' ? 'wizard-badge-accent' : member.role === 'admin' ? 'wizard-badge-info' : 'wizard-badge-muted'}`} style={{ textTransform: 'capitalize' }}>
-                              {member.role}
-                            </span>
+                            <span className="preference-role">{member.role}</span>
                           </td>
                           <td style={{ color: 'var(--color-text-secondary)', whiteSpace: 'nowrap' }}>
                             {formatDateShort(member.createdAt.split('T')[0])}
@@ -368,41 +317,34 @@ export function SettingsPage() {
               )}
             </>
           )}
-        </Section>
+        </section>
       )}
 
       {activeTab === 'backup' && (
-        <Section title="Data Backup & Restore">
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
-            <p style={{ fontSize: '0.875rem', color: 'var(--color-text-secondary)', margin: 0 }}>
-              Export a complete copy of your workspace (orders, coffees, who gets what, participants, roasters) as JSON, or restore from a previously exported backup file.
-            </p>
-
-            {settings.lastExportDate && (
-              <StatusBanner className="alert alert-info" style={{ fontSize: '0.8125rem' }}>
-                Last backup exported: {formatDateShort(settings.lastExportDate.split('T')[0])}
-              </StatusBanner>
-            )}
-
-            {importStatus && (
-              <StatusBanner urgent={importStatus.tone === 'error'} className={`alert ${importStatus.tone === 'success' ? 'alert-success' : 'alert-error'}`}>
-                {importStatus.text}
-              </StatusBanner>
-            )}
-
-            <div style={{ display: 'flex', gap: 'var(--space-3)', flexWrap: 'wrap' }}>
-              <button className="btn btn-primary" onClick={handleExport}>
-                <Icon name="download" size={16} />
-                Export JSON Backup
-              </button>
-
-              <button className="btn btn-secondary" onClick={() => void handleImport()}>
-                <Icon name="upload" size={16} />
-                Import JSON File
-              </button>
+        <section className="preference-backup">
+          <h2>Data Backup & Restore</h2>
+          {importStatus && (
+            <StatusBanner urgent={importStatus.tone === 'error'} className={`alert ${importStatus.tone === 'success' ? 'alert-success' : 'alert-error'}`}>
+              {importStatus.text}
+            </StatusBanner>
+          )}
+          <div className="preference-row">
+            <div>
+              <h3>Save a copy</h3>
+              <p>Includes orders, people, roasters and settings. Keep the file private.</p>
+              {settings.lastExportDate && <p>Last export · {formatDateShort(settings.lastExportDate.split('T')[0])}</p>}
             </div>
+            <button className="btn btn-primary" onClick={handleExport}>
+              <Icon name="download" size={16} /> Export JSON Backup
+            </button>
           </div>
-        </Section>
+          <div className="preference-row">
+            <div><h3>Restore from a file</h3><p>Choose a Splits backup up to 5 MB.</p></div>
+            <button className="btn btn-secondary" onClick={() => void handleImport()}>
+              <Icon name="upload" size={16} /> Import JSON File
+            </button>
+          </div>
+        </section>
       )}
 
       {/* Remove Member Confirm Modal */}
@@ -419,42 +361,6 @@ export function SettingsPage() {
           onCancel={() => setRemoveTarget(null)}
         />
       )}
-    </div>
-  );
-}
-
-// ─── Section wrapper ──────────────────────────────────────────
-
-function Section({ title, children, action }: { title: string; children: React.ReactNode; action?: React.ReactNode }) {
-  return (
-    <div className="card card-padded" style={{ marginBottom: 'var(--space-4)' }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 'var(--space-4)' }}>
-        <h2 className="section-label" style={{ marginBottom: 0 }}>{title}</h2>
-        {action}
-      </div>
-      {children}
-    </div>
-  );
-}
-
-// ─── Theme swatch ─────────────────────────────────────────────
-
-function ThemeSwatch({ themeId }: { themeId: Theme }) {
-  const palettes: Record<Theme, { bg: string; accent: string }> = {
-    emerald: { bg: '#F4F7F2', accent: '#1B5E40' },
-    yinmn:   { bg: '#EEF0F7', accent: '#2E4DAA' },
-  };
-  const p = palettes[themeId];
-  return (
-    <div style={{
-      width: 36, height: 24, borderRadius: 5, overflow: 'hidden',
-      border: '1px solid var(--color-border)', flexShrink: 0,
-      background: p.bg, position: 'relative',
-    }}>
-      <div style={{
-        position: 'absolute', right: 0, top: 0, bottom: 0,
-        width: '35%', background: p.accent,
-      }} />
     </div>
   );
 }

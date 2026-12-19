@@ -140,6 +140,18 @@ describe('yearInCoffee - Lane D metric calculations & audit fixes', () => {
     expect(summary.gramsTaken).toBe(250);
   });
 
+  it('weights cost per 250g by actual grams and respects the selected year', () => {
+    const { entries } = getCountedOrders([makeOrder({ orderDate: '2025-01-02' })], 'person-1', {}, roasters);
+    const first = entries[0];
+    if (!first) throw new Error('Missing order');
+    const small = { ...first, personCalc: { totalGrams: 100, totalFinal: 80.75 } };
+    const large = { ...first, order: { ...first.order, id: 'other', orderDate: '2026-02-01' },
+      personCalc: { totalGrams: 400, totalFinal: 200.25 } };
+    expect(summarisePeriod([large, small])).toMatchObject({ totalShareZar: 281, costPer250g: 140.5 });
+    expect(summarisePeriod([large, small], { year: '2025' })).toMatchObject({ totalShareZar: 80.75, costPer250g: 201.875 });
+    expect(summarisePeriod([]).costPer250g).toBeNull();
+  });
+
   it('3. Old orders without bag detail round up grams / bag size', () => {
     const legacyOrder = makeOrder({
       id: 'order-legacy',

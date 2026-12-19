@@ -57,6 +57,9 @@ export interface StyleOfYear {
 }
 
 export interface PeriodSummary {
+  totalShareZar: number;
+  costPer250g: number | null;
+  roastersByWeight: CameBackToRoaster[];
   kgTaken: number;
   gramsTaken: number;
   ordersCount: number;
@@ -434,6 +437,7 @@ export function summarisePeriod(
   }
 
   const ordersCount = filteredEntries.length;
+  let totalShareZar = 0;
   let gramsTaken = 0;
   let bagsSharedIn = 0;
   let unassignedRoasterOrderCount = 0;
@@ -461,6 +465,7 @@ export function summarisePeriod(
   const monthlyOrders = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
 
   for (const entry of filteredEntries) {
+    totalShareZar += entry.personCalc.totalFinal;
     gramsTaken += entry.personCalc.totalGrams;
     bagsSharedIn += entry.bagsSharedIn;
 
@@ -563,8 +568,7 @@ export function summarisePeriod(
         }
       : null;
 
-  const cameBackTo: CameBackToRoaster[] = sortedRoasters
-    .filter((r) => r.orderCount >= 2)
+  const roastersByWeight: CameBackToRoaster[] = sortedRoasters
     .map((r) => ({
       id: r.canonical.id,
       name: r.canonical.name,
@@ -653,6 +657,9 @@ export function summarisePeriod(
     filteredEntries.length > 0 ? (filteredEntries[filteredEntries.length - 1] ?? null) : null;
 
   return {
+    totalShareZar,
+    costPer250g: gramsTaken > 0 ? totalShareZar * 250 / gramsTaken : null,
+    roastersByWeight,
     kgTaken: Number((gramsTaken / 1000).toFixed(3)),
     gramsTaken,
     ordersCount,
@@ -661,7 +668,7 @@ export function summarisePeriod(
     coffeesTried: coffeesMap.size,
     favouriteRoaster,
     runnerUpRoaster,
-    cameBackTo,
+    cameBackTo: roastersByWeight.filter(r => r.orderCount >= 2),
     monthlyOrders,
     busiestMonth,
     newRoasters,

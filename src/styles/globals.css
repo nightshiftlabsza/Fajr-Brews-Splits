@@ -1401,9 +1401,6 @@ input[type=number]::-webkit-outer-spin-button {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .stats-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 
 @media (max-width: 768px) {
@@ -1499,75 +1496,6 @@ input[type=number]::-webkit-outer-spin-button {
     padding-left: max(var(--space-4), env(safe-area-inset-left, 0px));
     padding-right: max(var(--space-4), env(safe-area-inset-right, 0px));
   }
-}
-
-/* ── Settings ────────────────────────────────────────────── */
-
-.settings-tab-bar {
-  display: flex;
-  gap: var(--space-2);
-  margin-bottom: var(--space-6);
-}
-
-.settings-account-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: var(--space-4);
-}
-
-.settings-theme-group {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  margin-bottom: var(--space-5);
-}
-
-.settings-theme-option {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  padding: var(--space-4);
-  border: 1.5px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  background: transparent;
-  transition: border-color var(--transition-fast), background var(--transition-fast);
-}
-
-.settings-theme-option.is-selected {
-  border-color: var(--color-accent);
-  background: var(--color-accent-light);
-}
-
-.settings-mode-group {
-  display: flex;
-  gap: var(--space-2);
-}
-
-.settings-invite-form {
-  display: flex;
-  gap: var(--space-2);
-  margin-bottom: var(--space-4);
-  flex-wrap: wrap;
-}
-
-.settings-member-list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.settings-member-card {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: var(--space-3);
-  background: var(--color-surface-raised);
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--color-border);
-  gap: var(--space-3);
 }
 
 /* ── History / Past Orders ───────────────────────────────── */
@@ -1837,41 +1765,7 @@ input[type=number]::-webkit-outer-spin-button {
   white-space: nowrap;
 }
 
-/* ── Settings Sub-Tabs ───────────────────────────────────── */
-
-.settings-tab-bar {
-  display: flex;
-  gap: var(--space-2);
-  margin-bottom: var(--space-6);
-  flex-wrap: wrap;
-  border-bottom: 1px solid var(--color-border);
-  padding-bottom: var(--space-3);
-}
-
-.settings-tab-btn {
-  padding: 8px 16px;
-  border-radius: var(--radius-md);
-  font-size: var(--text-md);
-  font-weight: 600;
-  cursor: pointer;
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--color-text-secondary);
-  transition: background-color var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
-}
-
-.settings-tab-btn:hover {
-  background: var(--color-surface-raised);
-  color: var(--color-text-primary);
-}
-
-.settings-tab-btn.is-active {
-  background: var(--color-accent-light);
-  color: var(--color-accent);
-  border-color: color-mix(in srgb, var(--color-accent) 24%, var(--color-border));
-}
-
-.settings-theme-option:has(input:focus-visible) {
+.preference-themes label:has(input:focus-visible) {
   outline: var(--focus-ring);
   outline-offset: 2px;
 }
@@ -2561,25 +2455,19 @@ button:not(.sr-only), [role="button"], a[href], input:not(.sr-only), select, tex
 button, label, h1, h2, h3, .alert { overflow-wrap: anywhere; }
 .dropdown-item[aria-pressed="true"]::after { content: '✓'; margin-inline-start: auto; }
 .nav-desktop-tab[aria-current], .nav-bottom-tab[aria-current],
-.settings-tab-btn[aria-pressed="true"], .auth-tab[aria-pressed="true"] {
+.auth-tab[aria-pressed="true"] {
   text-decoration: underline;
   text-underline-offset: 0.25em;
 }
 @media (max-width: 40rem) {
-  .settings-mode-group, .settings-invite-form, .fb-modal-actions { flex-wrap: wrap; }
+  .fb-modal-actions { flex-wrap: wrap; }
   .grid-2, .lot-specs-grid { grid-template-columns: minmax(0, 1fr); }
   .field, .input, .select, .textarea { max-width: 100%; min-width: 0; }
   .btn { white-space: normal; }
 }
 
-.settings-account-row > div, .settings-theme-option, .settings-theme-option > div {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
 @media (max-width: 767px) {
   .app-main { padding-bottom: calc(8rem + env(safe-area-inset-bottom)); }
-  .settings-theme-option { flex-wrap: wrap; }
-  .settings-theme-option > div { flex-basis: 8rem; }
 }
 
 .fb-picker-clear-btn, .fb-person-picker-clear-search-btn, .fb-person-picker-link-btn {

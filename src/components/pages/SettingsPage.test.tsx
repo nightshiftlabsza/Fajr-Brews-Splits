@@ -108,6 +108,16 @@ describe('SettingsPage sub-tabs and management', () => {
     expect(container.textContent).toContain('member@example.com');
   });
 
+  it('lets the organiser retry a failed members request', async () => {
+    mockStoreState.fetchWorkspaceMembers.mockRejectedValueOnce(new Error('Offline'));
+    await act(async () => root.render(<SettingsPage />));
+    const button = (label: string) => Array.from(container.querySelectorAll('button')).find(b => b.textContent?.includes(label));
+    await act(async () => button('Workspace Members')?.click());
+    expect(container.textContent).toContain('Could not load members');
+    await act(async () => button('Retry')?.click());
+    expect(container.textContent).toContain('Regular Member');
+  });
+
   it('switches to Backup & Restore sub-tab and triggers JSON export', async () => {
     act(() => {
       root.render(<SettingsPage />);

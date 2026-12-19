@@ -169,7 +169,7 @@ export function PeoplePage({ embedded = false }: PeoplePageProps = {}) {
           <input
           className="input"
           type="search"
-          placeholder="Search by name, phone, or email…"
+          placeholder={embedded ? "Search people" : "Search by name, phone, or email…"}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           style={{ flex: '1 1 12rem' }}

@@ -33,7 +33,7 @@ export function MonthlyChart({ monthlyOrders, busiestMonth }: MonthlyChartProps)
       <div className="stats-monthly-header">
         <div>
           <div className="stats-card-eyebrow" style={{ marginBottom: 0 }}>
-            Monthly rhythm
+            Orders by month
           </div>
         </div>
         {busiestMonthName && (
@@ -67,7 +67,7 @@ export function MonthlyChart({ monthlyOrders, busiestMonth }: MonthlyChartProps)
         {monthlyOrders.map((count, index) => {
           const isBusiest = busiestMonth === index + 1;
           const isSelected = selectedMonthIndex === index;
-          const heightPercent = count > 0 ? Math.max((count / maxOrders) * 100, 15) : 0;
+          const heightPercent = count > 0 ? (count / maxOrders) * 100 : 0;
           const monthName = MONTH_NAMES[index] ?? '';
           const letter = MONTH_LETTERS[index] ?? '';
 
@@ -90,7 +90,7 @@ export function MonthlyChart({ monthlyOrders, busiestMonth }: MonthlyChartProps)
               <div className="stats-month-bar-wrap">
                 {count > 0 ? (
                   <div
-                    className="stats-month-bar"
+                    className="stats-month-bar" data-count={count}
                     style={{ height: `${heightPercent}%` }}
                   />
                 ) : (
