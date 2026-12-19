@@ -54,6 +54,7 @@ type StoreTestConfig = {
   linkResolution?: QueryResult;
   people?: QueryResult | Promise<QueryResult>;
   orders?: QueryResult;
+  sharedOrders?: QueryResult;
   roasters?: QueryResult;
   userSettings?: QueryResult;
   roasterInsert?: QueryResult;
@@ -165,13 +166,14 @@ function createSupabaseMock(config: StoreTestConfig) {
 
   return {
     auth: {
-      signUp: vi.fn(),
       getSession: config.getSession
         ? vi.fn().mockImplementation(config.getSession)
         : vi.fn().mockResolvedValue({ data: { session: config.session ?? null } }),
+      signUp: vi.fn().mockResolvedValue({ data: { session: null }, error: null }),
       signOut: vi.fn().mockResolvedValue({ error: null }),
     },
     rpc: vi.fn().mockImplementation((name: string) => {
+      if (name === 'get_my_shared_orders') return Promise.resolve(config.sharedOrders);
       if (name === 'resolve_my_person_link') {
         return Promise.resolve(linkResolution);
       }
@@ -524,7 +526,50 @@ describe('appStore.initialize', () => {
   });
 });
 
+describe('shared planning orders', () => {
+  it('keeps the split invite through email confirmation without passing unrelated URL parameters', async () => {
+    const { useAppStore, supabase } = await loadStore();
+    const original = window.location.href;
+    try {
+      window.history.replaceState({}, '', '/?joinOrder=split&invite=token&extra=ignored');
+      await useAppStore.getState().signUp('friend@example.com', 'test-only', 'Friend');
+      const redirect = new URL(supabase.auth.signUp.mock.calls[0][0].options.emailRedirectTo);
+      expect(redirect.search).toBe('?joinOrder=split&invite=token');
+    } finally {
+      window.history.replaceState({}, '', original);
+    }
+  });
+
+  it('opens a joined split without workspace membership and sends only the edited fields', async () => {
+    const { useAppStore, supabase } = await loadStore({
+      session: { user: { id: 'friend-5', email: 'friend@example.com' } },
+      linkResolution: { data: { status: 'linked', linkedPersonId: 'p5' }, error: null },
+      sharedOrders: {
+        data: [{
+          id: 'split', workspace_id: 'workspace-1', name: 'Coffee', order_date: '2026-12-19',
+          status: 'planning', shared_plan: true, lots: [], fees: [], payments: {}, goods_total_zar: 0,
+          payer_bank: { bankName: 'FNB' }, payer_id: 'p5',
+          split_people: [{ id: 'p5', workspace_id: 'workspace-1', name: 'Friend' }],
+        }],
+        error: null,
+      },
+    });
+    await useAppStore.getState().joinOrder('split', 'invite');
+    expect(supabase.rpc).toHaveBeenCalledWith('accept_split_invite', { p_order_id: 'split', p_invite: 'invite' });
+    expect(useAppStore.getState()).toMatchObject({
+      accessStatus: 'participant', currentOrderId: 'split',
+      orders: [{ sharedPlan: true, payerBank: { bankName: 'FNB' } }],
+      people: [{ id: 'p5' }],
+    });
+    await useAppStore.getState().updateOrder('split', { name: 'Friends coffee' });
+    expect(supabase.rpc).toHaveBeenCalledWith('edit_shared_plan', {
+      p_order_id: 'split', p_patch: { name: 'Friends coffee' }, p_previous: {},
+    });
+  });
+});
+
 describe('appStore.updateOrder integrity', () => {
+
   it('waits for the server and saves only the coffee plan against the version shown', async () => {
     const { useAppStore, supabase } = await loadStore();
     const plan = { ...makeStoreOrder({ isArchived: false }), participantView: true };

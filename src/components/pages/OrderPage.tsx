@@ -44,6 +44,8 @@ export function OrderPage({ onNavigateToHistory }: Props) {
     updateOrder,
     setCurrentOrderId,
     linkedPersonId,
+    getSplitInvite,
+    accessStatus,
   } = useAppStore(
     useShallow((s) => ({
       orders: s.orders,
@@ -58,10 +60,13 @@ export function OrderPage({ onNavigateToHistory }: Props) {
       updateOrder: s.updateOrder,
       setCurrentOrderId: s.setCurrentOrderId,
       linkedPersonId: s.linkedPersonId,
+      getSplitInvite: s.getSplitInvite,
+      accessStatus: s.accessStatus,
     }))
   );
 
-  const activeOrders = useMemo(() => getActiveOrders(orders), [orders]);
+  const guest = accessStatus === 'participant';
+  const activeOrders = useMemo(() => getActiveOrders(guest ? orders.filter(order => order.sharedPlan) : orders), [orders, guest]);
 
   const [activeOrderId, setActiveOrderId] = useState<string | null>(() => {
     if (currentOrderId && activeOrders.some((o) => o.id === currentOrderId)) {
@@ -70,6 +75,7 @@ export function OrderPage({ onNavigateToHistory }: Props) {
     return activeOrders[0]?.id || null;
   });
 
+  const [browsingList, setBrowsingList] = useState(false);
   const [activeSection, setActiveSection] = useState<OrderSection>('coffees');
   const [orderSections, setOrderSections] = useState<Record<string, OrderSection>>({});
   const [actionsMenuOpen, setActionsMenuOpen] = useState(false);
@@ -132,6 +138,10 @@ export function OrderPage({ onNavigateToHistory }: Props) {
     };
 
     scrollActiveTab();
+    if (activeSection === 'setup') {
+      nav.closest('.setup-page')?.querySelector('.order-tab-chip.is-active')
+        ?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+    }
 
     if (typeof ResizeObserver !== 'undefined') {
       const ro = new ResizeObserver(() => {
@@ -148,6 +158,14 @@ export function OrderPage({ onNavigateToHistory }: Props) {
     const isCurrentActive = Boolean(currentOrderId && activeOrders.some((o) => o.id === currentOrderId));
     const isActiveOrderValid = Boolean(activeOrderId && activeOrders.some((o) => o.id === activeOrderId));
 
+    if (browsingList) {
+      if (isCurrentActive) {
+        setBrowsingList(false);
+        setActiveOrderId(currentOrderId);
+      }
+      return;
+    }
+
     if (!isActiveOrderValid) {
       const nextId = isCurrentActive ? currentOrderId : (activeOrders[0]?.id ?? null);
       setActiveOrderId(nextId);
@@ -157,7 +175,7 @@ export function OrderPage({ onNavigateToHistory }: Props) {
     } else if (isCurrentActive && currentOrderId !== activeOrderId) {
       setActiveOrderId(currentOrderId);
     }
-  }, [currentOrderId, activeOrders, activeOrderId, setCurrentOrderId]);
+  }, [currentOrderId, activeOrders, activeOrderId, browsingList, setCurrentOrderId]);
 
   // Click outside to close actions menu
   useEffect(() => {
@@ -205,22 +223,46 @@ export function OrderPage({ onNavigateToHistory }: Props) {
     } else if ((activeSection === 'invoices' || activeSection === 'summary') && (nextOrder?.lots.length ?? 0) === 0) {
       setActiveSection('coffees');
     }
+    setBrowsingList(false);
     setActiveOrderId(orderId);
     setCurrentOrderId(orderId);
+    if (typeof window !== 'undefined' && window.history?.pushState) {
+      window.history.pushState({ orderId }, '', window.location.pathname);
+    }
   }
+
+  function showOrderList() {
+    setBrowsingList(true);
+    setActiveOrderId(null);
+    setCurrentOrderId(null);
+  }
+
+  // The phone's own back button goes to the list of orders instead of leaving the app
+  useEffect(() => {
+    window.addEventListener('popstate', showOrderList);
+    return () => window.removeEventListener('popstate', showOrderList);
+  }, [setCurrentOrderId]);
 
   async function handleNewOrder() {
     setCreating(true);
     setCreateError(null);
     try {
+      const defaultPayerId = (linkedPersonId && people.some((p) => p.id === linkedPersonId))
+        ? linkedPersonId
+        : (people[0]?.id ?? null);
+      const previousPayerOrder = defaultPayerId
+        ? orders.find((o) => o.payerId === defaultPayerId && (o.payerBank?.bankName || o.payerBank?.accountNumber))
+        : undefined;
+      const defaultBank = previousPayerOrder?.payerBank ?? { bankName: '', accountNumber: '', beneficiary: '' };
+
       const order = await createOrder({
         name: 'New Coffee Order',
         orderDate: todayISO(),
         status: 'planning',
         roasterId: null,
         roasterSnapshot: null,
-        payerId: null,
-        payerBank: { bankName: '', accountNumber: '', beneficiary: '' },
+        payerId: defaultPayerId,
+        payerBank: defaultBank,
         referenceTemplate: 'FAJR-{ORDER}-{NAME}',
         goodsTotalZar: 0,
         lots: [],
@@ -285,17 +327,18 @@ export function OrderPage({ onNavigateToHistory }: Props) {
     }
   }
 
-  function handleShareLink(order: Order) {
+  async function handleShareLink(order: Order) {
     setActionsMenuOpen(false);
-    const joinUrl = `${window.location.origin}${window.location.pathname}?joinOrder=${order.id}`;
-    if (navigator.clipboard?.writeText) {
-      navigator.clipboard.writeText(joinUrl).then(() => {
-        setShareCopySuccess(true);
-        setTimeout(() => setShareCopySuccess(false), 2500);
-      }).catch(() => {
-        setShareCopySuccess(true);
-        setTimeout(() => setShareCopySuccess(false), 2500);
-      });
+    setCreateError(null);
+    try {
+      const url = new URL(window.location.pathname, window.location.origin);
+      url.searchParams.set('joinOrder', order.id);
+      url.searchParams.set('invite', await getSplitInvite(order.id));
+      await navigator.clipboard.writeText(url.href);
+      setShareCopySuccess(true);
+      setTimeout(() => setShareCopySuccess(false), 2500);
+    } catch {
+      setCreateError('Could not copy the invite. Check that the order is open and clipboard access is allowed.');
     }
   }
 
@@ -310,7 +353,7 @@ export function OrderPage({ onNavigateToHistory }: Props) {
   }
 
   // ── Render Empty State ──
-  if (activeOrders.length === 0 || !currentOrder) {
+  if (activeOrders.length === 0) {
     return (
       <div className="page-container">
         <div className="empty-state" style={{ margin: 'var(--space-8) 0', padding: 'var(--space-8)' }}>
@@ -329,16 +372,93 @@ export function OrderPage({ onNavigateToHistory }: Props) {
     );
   }
 
+  // ── Render Active Orders Selection View (when not viewing a specific order) ──
+  if (!currentOrder) {
+    return (
+      <div className="page-container">
+        <div className="order-picker-header" style={{ marginBottom: 'var(--space-5)' }}>
+          <h1 style={{ fontSize: 'var(--text-2xl)', fontWeight: 700, margin: '0 0 var(--space-2)' }}>
+            Active Orders
+          </h1>
+          <p style={{ color: 'var(--color-text-secondary)', margin: 0, fontSize: 'var(--text-sm)' }}>
+            Choose an order to edit, or start a new one.
+          </p>
+        </div>
+
+        <div className="active-orders-grid" style={{ display: 'grid', gap: 'var(--space-3)', marginBottom: 'var(--space-6)' }}>
+          {activeOrders.map((order) => {
+            const roaster = resolveOrderRoaster(order, roasters);
+            const status = normalizeOrderStatus(order.status, order.isArchived);
+            return (
+              <button
+                key={order.id}
+                type="button"
+                className="card card-padded"
+                style={{ textAlign: 'left', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}
+                onClick={() => void handleSelectOrder(order.id)}
+              >
+                <div>
+                  <div style={{ fontWeight: 600, fontSize: 'var(--text-base)', color: 'var(--color-text-primary)' }}>
+                    {order.name || 'Untitled Order'}
+                  </div>
+                  <div style={{ fontSize: 'var(--text-sm)', color: 'var(--color-text-muted)', marginTop: 'var(--space-1)' }}>
+                    {formatDateShort(order.orderDate)} · {roaster?.name || 'Roaster unspecified'}
+                  </div>
+                </div>
+                <div style={{ textAlign: 'right' }}>
+                  <div className="num-cell" style={{ fontWeight: 700, fontSize: 'var(--text-base)' }}>
+                    {formatZAR(order.goodsTotalZar)}
+                  </div>
+                  <span className={`order-tab-status status-${status}`} style={{ marginTop: 'var(--space-1)', display: 'inline-block' }}>
+                    {status === 'planning' ? 'Planning' : status === 'locked' ? 'Locked' : 'Completed'}
+                  </span>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+
+        {!guest && (
+          <button className="btn btn-primary" onClick={() => void handleNewOrder()} disabled={creating}>
+            {creating ? <span className="spinner" style={{ width: 16, height: 16 }} /> : '+ Start a Coffee Order'}
+          </button>
+        )}
+      </div>
+    );
+  }
+
   const isWorkspaceManager = memberRole === 'owner' || memberRole === 'admin';
-  const isOwner = !currentOrder.participantView && (!currentOrder.ownerId || currentOrder.ownerId === user?.id || isWorkspaceManager);
-  const sharedPlan = currentOrder.participantView && currentOrder.status === 'planning';
+  const isOwner = currentOrder.sharedPlan === undefined &&
+    (!currentOrder.ownerId || currentOrder.ownerId === user?.id || isWorkspaceManager);
   const resolvedRoaster = resolveOrderRoaster(currentOrder, roasters);
   const orderResult = calculate(currentOrder, personNames);
   const currentStatus = normalizeOrderStatus(currentOrder.status, currentOrder.isArchived);
 
+  const setup = activeSection === 'setup';
+  const backButton = (
+    <button
+      type="button"
+      className="btn btn-ghost btn-icon mobile-only"
+      onClick={() => {
+        if (window.history.state?.orderId) {
+          window.history.back();
+        } else {
+          showOrderList();
+        }
+      }}
+      aria-label="Back to orders list"
+      title="Leave order"
+    >
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M19 12H5M12 19l-7-7 7-7" />
+      </svg>
+    </button>
+  );
+
   return (
-    <div className="page-container active-order-container">
+    <div className={`page-container active-order-container${setup ? ' setup-page' : ''}`}>
       {/* ── 1. ACTIVE ORDERS WORKSPACE TABS ── */}
+      {setup && backButton}
       <div className="active-orders-bar">
         <div className="active-orders-strip" role="tablist" aria-label="Active Coffee Orders">
           {activeOrders.map((order) => {
@@ -375,58 +495,55 @@ export function OrderPage({ onNavigateToHistory }: Props) {
             );
           })}
 
-          <button
-            type="button"
-            className="order-tab-chip order-tab-new"
-            onClick={() => void handleNewOrder()}
-            disabled={creating}
-            title="Create a new active coffee order"
-          >
-            {creating ? <span className="spinner" style={{ width: 14, height: 14 }} /> : '+ New Order'}
-          </button>
+          {!guest && (
+            <button
+              type="button"
+              className="order-tab-chip order-tab-new"
+              onClick={() => void handleNewOrder()}
+              disabled={creating}
+              title="Create a new active coffee order"
+            >
+              {creating ? <span className="spinner" style={{ width: 14, height: 14 }} /> : '+ New Order'}
+            </button>
+          )}
         </div>
       </div>
 
+      {refreshFailed && <div className="alert alert-warning" role="alert">Reconnecting. The coffee list may be out of date.</div>}
       {deleteError && <div className="alert alert-error" role="alert" style={{ marginBottom: 'var(--space-4)' }}>{deleteError}</div>}
       {createError && <div className="alert alert-warning" style={{ marginBottom: 'var(--space-4)' }}>{createError}</div>}
       {shareCopySuccess && (
         <div className="alert alert-success" style={{ marginBottom: 'var(--space-4)' }}>
-          Join link copied to clipboard! Share it with anyone who wants to view or join this order.
+          Link copied. Friends who sign in with this link can edit the split and see the bank details.
         </div>
       )}
 
       {/* ── 2. ORDER HEADER & STATUS ── */}
       <div className="fb-order-header">
         <div className="fb-order-header-lead">
-          <button
-            type="button"
-            className="btn btn-ghost btn-icon mobile-only"
-            onClick={() => setCurrentOrderId(null)}
-            aria-label="Back to orders list"
-            title="Leave order"
-          >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M19 12H5M12 19l-7-7 7-7" />
-            </svg>
-          </button>
-          {resolvedRoaster && (
-            <RoasterAvatar name={resolvedRoaster.name} logoUrl={resolvedRoaster.logoUrl} size={36} />
+          {!setup && backButton}
+          {setup ? <h1>Order setup</h1> : (
+            <>
+              {resolvedRoaster && (
+                <RoasterAvatar name={resolvedRoaster.name} logoUrl={resolvedRoaster.logoUrl} size={36} />
+              )}
+              <div className="fb-order-header-info">
+                <div className="fb-order-header-title-line">
+                  <h1 className="fb-order-header-title order-header-title">{currentOrder.name}</h1>
+                  <span className="fb-order-header-status">
+                    {currentStatus === 'planning' ? 'Planning' : currentStatus === 'locked' ? 'Locked' : 'Completed'}
+                  </span>
+                </div>
+                <div className="fb-order-header-meta">
+                  <span>{formatDateShort(currentOrder.orderDate)}</span>
+                  <span className="fb-order-header-dot">·</span>
+                  <span>{resolvedRoaster?.name || 'Roaster unspecified'}</span>
+                  <span className="fb-order-header-dot">·</span>
+                  <span>Payer: {currentOrder.payerId ? (personNames[currentOrder.payerId] || 'Unknown') : 'Not set'}</span>
+                </div>
+              </div>
+            </>
           )}
-          <div className="fb-order-header-info">
-            <div className="fb-order-header-title-line">
-              <h1 className="fb-order-header-title order-header-title">{currentOrder.name}</h1>
-              <span className="fb-order-header-status">
-                {currentStatus === 'planning' ? 'Planning' : currentStatus === 'locked' ? 'Locked' : 'Completed'}
-              </span>
-            </div>
-            <div className="fb-order-header-meta">
-              <span>{formatDateShort(currentOrder.orderDate)}</span>
-              <span className="fb-order-header-dot">·</span>
-              <span>{resolvedRoaster?.name || 'Roaster unspecified'}</span>
-              <span className="fb-order-header-dot">·</span>
-              <span>Payer: {currentOrder.payerId ? (personNames[currentOrder.payerId] || 'Unknown') : 'Not set'}</span>
-            </div>
-          </div>
         </div>
 
         <div className="order-header-actions" ref={menuRef}>
@@ -437,7 +554,7 @@ export function OrderPage({ onNavigateToHistory }: Props) {
             aria-haspopup="true"
             aria-expanded={actionsMenuOpen}
           >
-            <Icon name="gear" size={14} />
+            {!setup && <Icon name="gear" size={14} />}
             <span>Order actions</span>
             <Icon name={actionsMenuOpen ? 'chevron-up' : 'chevron-down'} size={12} />
           </button>
@@ -485,18 +602,21 @@ export function OrderPage({ onNavigateToHistory }: Props) {
               <button
                 type="button"
                 className="dropdown-item"
-                onClick={() => handleShareLink(currentOrder)}
+                disabled={currentStatus !== 'planning'}
+                onClick={() => void handleShareLink(currentOrder)}
               >
                 <Icon name="copy" size={14} /> Copy join link
               </button>
 
-              <button
-                type="button"
-                className="dropdown-item"
-                onClick={() => void handleDuplicate(currentOrder)}
-              >
-                <Icon name="duplicate" size={14} /> Duplicate order
-              </button>
+              {!guest && (
+                <button
+                  type="button"
+                  className="dropdown-item"
+                  onClick={() => void handleDuplicate(currentOrder)}
+                >
+                  <Icon name="duplicate" size={14} /> Duplicate order
+                </button>
+              )}
 
               {isOwner && (
                 <>
@@ -533,34 +653,34 @@ export function OrderPage({ onNavigateToHistory }: Props) {
       </div>
 
       {/* ── 3. STEP TABS COMPONENT ── */}
-      {refreshFailed && <div className="alert alert-warning" role="alert">Reconnecting. The coffee list may be out of date.</div>}
-      {!sharedPlan && <StepTabs
+      <StepTabs
         ref={sectionNavRef}
         currentStep={activeSection}
         order={currentOrder}
         onSelectStep={(step) => void handleSectionChange(step)}
-      />}
+      />
 
       {/* ── 4. ACTIVE SECTION VIEW ── */}
       <div className="order-section-stage">
-        {!sharedPlan && activeSection === 'setup' && (
+        {activeSection === 'setup' && (
           <OrderSetup
             key={currentOrder.id}
             order={currentOrder}
+            onContinue={() => void handleSectionChange('coffees')}
             registerCommit={(commit) => { commitStepRef.current = commit; }}
           />
         )}
 
-        {(sharedPlan || activeSection === 'coffees') && (
+        {activeSection === 'coffees' && (
           <CoffeeLotsSection
             key={currentOrder.id}
             order={currentOrder}
             registerCommit={(commit) => { commitStepRef.current = commit; }}
-            onContinue={sharedPlan ? undefined : () => void handleSectionChange('goods')}
+            onContinue={() => void handleSectionChange('goods')}
           />
         )}
 
-        {!sharedPlan && activeSection === 'goods' && (
+        {activeSection === 'goods' && (
           <GoodsAndFees
             key={currentOrder.id}
             order={currentOrder}
@@ -568,7 +688,7 @@ export function OrderPage({ onNavigateToHistory }: Props) {
           />
         )}
 
-        {!sharedPlan && activeSection === 'summary' && (
+        {activeSection === 'summary' && (
           <OrderSummary
             key={currentOrder.id}
             order={currentOrder}
@@ -577,7 +697,7 @@ export function OrderPage({ onNavigateToHistory }: Props) {
           />
         )}
 
-        {!sharedPlan && activeSection === 'invoices' && (
+        {activeSection === 'invoices' && (
           <div key={currentOrder.id} style={{ marginTop: 'var(--space-4)' }}>
             {orderResult.isValid ? (
               <SettlementPacks

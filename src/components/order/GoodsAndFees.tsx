@@ -44,14 +44,15 @@ interface Props {
 }
 
 export function GoodsAndFees({ order, registerCommit, onOrderChange }: Props) {
-  const { people, updateOrder } = useAppStore(
+  const { people, updateOrder, linkedPersonId } = useAppStore(
     useShallow((s) => ({
       people: s.people,
+      linkedPersonId: s.linkedPersonId,
       updateOrder: s.updateOrder,
     }))
   );
   const patchOrder = onOrderChange ?? ((patch: Partial<Order>) => updateOrder(order.id, patch));
-  const isLocked = !onOrderChange && isOrderLocked(order);
+  const isLocked = !onOrderChange && (isOrderLocked(order) || order.sharedPlan === false);
 
   const [goodsInput, setGoodsInput] = useState(order.goodsTotalZar > 0 ? String(order.goodsTotalZar) : '');
   const [editingFeeId, setEditingFeeId] = useState<string | 'new' | null>(null);
@@ -311,7 +312,7 @@ export function GoodsAndFees({ order, registerCommit, onOrderChange }: Props) {
                     onChange={(e) => setFeePersonId(e.target.value)}
                   >
                     <option value="">Choose person...</option>
-                    {people.map((person) => (
+                    {people.filter(person => !order.sharedPlan || person.id === linkedPersonId).map((person) => (
                       <option key={person.id} value={person.id}>
                         {person.name}
                       </option>
@@ -337,7 +338,7 @@ export function GoodsAndFees({ order, registerCommit, onOrderChange }: Props) {
         {/* Existing Fees List */}
         {order.fees.length === 0 ? (
           <p className="fees-empty-text">
-            No additional fees added yet. If there are customs, shipping, or courier costs, click "+ Add fee".
+            No shipping, customs, or bank fees added yet.
           </p>
         ) : (
           <div className="table-responsive">

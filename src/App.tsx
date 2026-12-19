@@ -108,6 +108,7 @@ export default function App() {
     snapshotSavedAt,
     user,
     accessStatus,
+    hasSharedPlan,
     linkResolution,
     dismissLinkResolution,
     confirmPersonLink,
@@ -120,6 +121,7 @@ export default function App() {
       snapshotSavedAt: s.snapshotSavedAt,
       user: s.user,
       accessStatus: s.accessStatus,
+      hasSharedPlan: s.orders.some(order => order.sharedPlan),
       linkResolution: s.linkResolution,
       dismissLinkResolution: s.dismissLinkResolution,
       confirmPersonLink: s.confirmPersonLink,
@@ -133,6 +135,7 @@ export default function App() {
     typeof window !== 'undefined' ? parseAuthHashError(window.location.hash) : null
   ));
   const [currentPath, setCurrentPath] = useState(getCurrentPath);
+  const [joinError, setJoinError] = useState<string | null>(null);
   const [linkError, setLinkError] = useState<string | null>(null);
   const previousTabRef = useRef<AppTab>('order');
   const tabScrollPositionsRef = useRef<Record<AppTab, number>>({
@@ -228,27 +231,29 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (!user || typeof window === 'undefined') return;
+    if (!user || !isInitialized || authMode === 'recovery' || typeof window === 'undefined') return;
     const params = new URLSearchParams(window.location.search);
     const joinOrderId = params.get('joinOrder');
     if (joinOrderId) {
-      void useAppStore.getState().joinOrder(joinOrderId).then(() => {
+      setJoinError(null);
+      void useAppStore.getState().joinOrder(joinOrderId, params.get('invite') || undefined).then(() => {
         const nextParams = new URLSearchParams(window.location.search);
         nextParams.delete('joinOrder');
+        nextParams.delete('invite');
         const search = nextParams.toString() ? `?${nextParams.toString()}` : '';
         window.history.replaceState({}, document.title, `${window.location.pathname}${search}${window.location.hash}`);
         setCurrentTab('order');
-      }).catch((err) => {
-        console.error('Failed to join order:', err);
+      }).catch(() => {
+        setJoinError('Could not join this order. Ask your friend for a fresh link to an open order.');
       });
     }
-  }, [user]);
+  }, [user?.id, isInitialized, authMode]);
 
   useEffect(() => {
-    if (accessStatus === 'participant' && (currentTab === 'order' || currentTab === 'people')) {
+    if (accessStatus === 'participant' && ((!hasSharedPlan && currentTab === 'order') || currentTab === 'people')) {
       setCurrentTab('my-stats');
     }
-  }, [accessStatus, currentTab]);
+  }, [accessStatus, currentTab, hasSharedPlan]);
 
   useEffect(() => {
     if (typeof window === 'undefined') {
@@ -362,7 +367,7 @@ export default function App() {
 
   // Logged in but not linked to any accessible records yet
   if (accessStatus === 'none') {
-    return <PendingAccess />;
+    return <>{joinError && <p className="alert alert-error" role="alert">{joinError}</p>}<PendingAccess /></>;
   }
 
   const participantOnly = accessStatus === 'participant';
@@ -374,6 +379,7 @@ export default function App() {
         currentTab={currentTab}
         onTabChange={setCurrentTab}
         participantOnly={participantOnly}
+        hasSharedPlan={hasSharedPlan}
       />
       {isSyncing && (
         <div
@@ -430,6 +436,8 @@ export default function App() {
       )}
 
       <main className="app-main">
+        {joinError && <p className="alert alert-error" role="alert">{joinError}</p>}
+        {hasSharedPlan && error && !snapshotSavedAt && <p className="alert alert-error" role="alert">{error}</p>}
         {linkResolution.status === 'auto-linked' && linkResolution.person && (
           <div className="page-container" style={{ paddingBottom: 0 }}>
             <div className="alert alert-success" style={{ marginBottom: 'var(--space-4)' }}>
@@ -501,7 +509,7 @@ export default function App() {
           </div>
         )}
 
-        {!participantOnly && (
+        {(!participantOnly || hasSharedPlan) && (
           <section className={`app-page ${currentTab === 'order' ? 'is-active' : ''}`} aria-hidden={currentTab !== 'order'}>
             <OrderPage onNavigateToHistory={() => setCurrentTab('history')} />
           </section>

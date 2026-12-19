@@ -97,7 +97,8 @@ describe('OrderSetup roaster flow', () => {
       root.render(<OrderSetup order={makeOrder()} />);
     });
 
-    const options = Array.from(container.querySelectorAll('option')).map((option) => option.textContent?.trim());
+    act(() => container.querySelector<HTMLInputElement>('#roaster-search')?.click());
+    const options = Array.from(container.querySelectorAll('[role="option"]')).map((option) => option.textContent?.trim());
     expect(options).toContain('Father Coffee');
   });
 
@@ -106,12 +107,11 @@ describe('OrderSetup roaster flow', () => {
       root.render(<OrderSetup order={makeOrder()} />);
     });
 
-    const addButton = Array.from(container.querySelectorAll('button')).find((button) => button.textContent?.trim() === 'Add roaster');
+    act(() => container.querySelector<HTMLInputElement>('#roaster-search')?.click());
+    const addButton = Array.from(container.querySelectorAll<HTMLElement>('[role="option"]'))
+      .find(option => option.textContent?.trim() === 'Add roaster');
     expect(addButton).toBeTruthy();
-
-    act(() => {
-      addButton!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    });
+    act(() => addButton?.click());
 
     const input = container.querySelector('#create-roaster-name') as HTMLInputElement | null;
     expect(input).toBeTruthy();
@@ -134,6 +134,7 @@ describe('OrderSetup roaster flow', () => {
       name: 'Rosetta',
       logoFile: null,
     });
+    expect(mockStoreState.updateOrder).toHaveBeenCalledTimes(1);
     expect(mockStoreState.updateOrder).toHaveBeenCalledWith('order-1', {
       roasterId: 'roaster-2',
       roasterSnapshot: {
@@ -149,8 +150,7 @@ describe('OrderSetup roaster flow', () => {
       root.render(<OrderSetup order={makeOrder()} />);
     });
 
-    expect(container.textContent).toContain('Finalized order visibility');
-    expect(container.textContent).toContain('No extra PIN is needed to view them.');
+    expect(container.textContent).toContain('Friends in this split can see where to pay. They can edit while the order is open.');
     expect(container.textContent).not.toContain('Order PIN');
     expect(container.textContent).not.toContain('Enable PIN protection');
   });
@@ -166,9 +166,76 @@ describe('OrderSetup roaster flow', () => {
     expect(container.textContent).toContain('Roaster saving is not available yet because the database migration has not been applied.');
     expect(container.textContent).not.toContain("Could not find the table 'public.roasters' in the schema cache");
 
-    const addButton = Array.from(container.querySelectorAll('button')).find((button) => button.textContent?.trim() === 'Add roaster');
-    expect(addButton).toBeTruthy();
-    expect(addButton?.getAttribute('disabled')).not.toBeNull();
+    const picker = container.querySelector<HTMLInputElement>('#roaster-search');
+    expect(picker?.disabled).toBe(true);
+    act(() => picker?.click());
+    expect(container.querySelector('[role="listbox"]')).toBeNull();
+    expect(container.textContent).not.toContain('Add roaster');
+  });
+
+  it('keeps empty bank details closed and masks even short accounts', () => {
+    act(() => root.render(<OrderSetup order={makeOrder()} />));
+    const toggle = container.querySelector<HTMLButtonElement>('.setup-bank-toggle');
+    expect(toggle?.getAttribute('aria-expanded')).toBe('false');
+    expect(toggle?.textContent).toContain('Add');
+    expect(container.querySelector('#payer-account-number')).toBeNull();
+    const bank = { bankName: 'FNB', accountNumber: '123456789', beneficiary: 'Amina' };
+    act(() => root.render(<OrderSetup order={makeOrder({ payerBank: bank })} />));
+    expect(toggle?.textContent).toContain('FNB •••• 6789');
+    expect(toggle?.textContent).not.toContain(bank.accountNumber);
+    act(() => root.render(<OrderSetup order={makeOrder({ payerBank: { ...bank, accountNumber: '1234' } })} />));
+    expect(toggle?.textContent).not.toContain('1234');
+    act(() => toggle?.click());
+    expect(container.querySelector<HTMLInputElement>('#payer-account-number')?.value).toBe('1234');
+  });
+
+  it('keeps an empty date local and asks for a date before continuing', () => {
+    const next = vi.fn();
+    act(() => root.render(<OrderSetup order={makeOrder()} onContinue={next} />));
+    const date = container.querySelector<HTMLInputElement>('#order-date');
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(date, '');
+      date?.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    act(() => container.querySelector<HTMLButtonElement>('.setup-footer button')?.click());
+    expect(next).not.toHaveBeenCalled();
+    expect(date?.getAttribute('aria-invalid')).toBe('true');
+    expect(mockStoreState.updateOrder).not.toHaveBeenCalled();
+  });
+
+  it('keeps history navigation separate and blocks incomplete active orders', () => {
+    const next = vi.fn();
+    const order = makeOrder({ name: '' });
+    act(() => root.render(<OrderSetup order={order} onContinue={next} />));
+    act(() => container.querySelector<HTMLButtonElement>('.setup-footer button')?.click());
+    expect(next).not.toHaveBeenCalled();
+    expect(document.activeElement?.id).toBe('order-name');
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain('Order name is required.');
+    act(() => root.render(<OrderSetup order={makeOrder()} onContinue={next} />));
+    act(() => container.querySelector<HTMLButtonElement>('.setup-footer button')?.click());
+    expect(next).toHaveBeenCalledOnce();
+    act(() => root.render(<OrderSetup order={makeOrder({ isArchived: true })} onOrderChange={vi.fn()} />));
+    expect(container.querySelector('.setup-footer button')).toBeNull();
+    expect(container.querySelector<HTMLInputElement>('#order-name')?.disabled).toBe(false);
+  });
+
+  it('selects by keyboard and disables search on locked orders', () => {
+    act(() => root.render(<OrderSetup order={makeOrder()} />));
+    const input = container.querySelector<HTMLInputElement>('#roaster-search');
+    const press = (key: string) => act(() => {
+      input?.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+    });
+    act(() => input?.focus());
+    press('ArrowDown');
+    expect(input?.getAttribute('aria-activedescendant')).toBeTruthy();
+    press('Escape');
+    expect(mockStoreState.updateOrder).not.toHaveBeenCalled();
+    press('ArrowDown');
+    press('Enter');
+    expect(mockStoreState.updateOrder).toHaveBeenCalledWith('order-1', expect.objectContaining({ roasterId: 'roaster-1' }));
+    act(() => root.render(<OrderSetup order={{ ...makeOrder(), status: 'locked' }} />));
+    expect(input?.disabled).toBe(true);
+    expect(container.querySelector<HTMLSelectElement>('#payer')?.disabled).toBe(true);
   });
 
   it('preserves debounced name save timer across unrelated parent re-renders', () => {

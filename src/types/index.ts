@@ -124,7 +124,6 @@ export interface PayerBank {
 export type OrderStatus = 'planning' | 'locked' | 'completed' | 'archived';
 
 export interface Order {
-  participantView?: boolean;
   id: string;
   workspaceId: string;
   name: string;
@@ -142,6 +141,8 @@ export interface Order {
   payments: Record<string, PaymentRecord>; // personId → PaymentRecord
   isArchived: boolean;       // kept in sync with status === 'archived'
   listCurrency?: string | null; // Roaster catalog currency (ISO 4217, e.g. 'EUR')
+  participantView?: boolean;
+  sharedPlan?: boolean; // Defined only on participant projections.
   ownerId?: string;
   createdBy?: string;
   createdAt: string;
@@ -175,6 +176,8 @@ export interface DbOrder {
   payments: Record<string, PaymentRecord>;
   is_archived: boolean;
   list_currency?: string | null;
+  shared_plan?: boolean;
+  split_people?: DbPerson[] | null;
   owner_id?: string | null;
   created_by: string | null;
   created_at: string;

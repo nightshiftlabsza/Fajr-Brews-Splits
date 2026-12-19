@@ -137,7 +137,7 @@ export function CoffeeLotsSection({ order, onOrderChange, onContinue, registerCo
 
   const coffeeErrors = useMemo(() => validateCoffeeStep(order), [order]);
   const isAllocationComplete = order.lots.length > 0 && coffeeErrors.length === 0;
-  const isLocked = !onOrderChange && isOrderLocked(order);
+  const isLocked = !onOrderChange && (isOrderLocked(order) || order.sharedPlan === false);
   const estimate = linkedPersonId && !isOrderLocked(order)
     ? personalCoffeeEstimate(order.lots, linkedPersonId)
     : null;
@@ -575,15 +575,19 @@ export function CoffeeLotsSection({ order, onOrderChange, onContinue, registerCo
             return (
               <div key={lot.id} className="fb-coffee-group" id={`coffee-${lot.id}`}>
                 <div className="coffee-line">
-                  <button type="button" className="coffee-toggle" aria-expanded={open}
-                    onClick={() => toggleLot(lot.id)}>
-                    <span className="coffee-info">
-                      <strong>{lot.name || 'Unnamed coffee'}</strong>
-                      <span className="coffee-meta">
-                        <span>{bags.length} × {lot.gramsPerBag % 1000 === 0 ? formatGrams(lot.gramsPerBag) : `${lot.gramsPerBag} g`} · {formatListPrice(lot.foreignPricePerBag, order.listCurrency)}{multiple && ' / bag'}</span>
-                        {!open && names.length > 0 && <span className="coffee-people">{names.join(', ')}</span>}
-                      </span>
+                  <button type="button" className="coffee-info"
+                    aria-label={isLocked ? undefined : `Edit ${lot.name || 'unnamed coffee'}`}
+                    aria-expanded={isLocked ? open : undefined}
+                    onClick={() => isLocked ? toggleLot(lot.id) : openEdit(lot)}>
+                    <strong>{lot.name || 'Unnamed coffee'}</strong>
+                    <span className="coffee-meta">
+                      <span>{bags.length} × {lot.gramsPerBag % 1000 === 0 ? formatGrams(lot.gramsPerBag) : `${lot.gramsPerBag} g`} · {formatListPrice(lot.foreignPricePerBag, order.listCurrency)}{multiple && ' / bag'}</span>
+                      {!open && names.length > 0 && <span className="coffee-people">{names.join(', ')}</span>}
                     </span>
+                  </button>
+                  <button type="button" className="coffee-toggle" aria-expanded={open}
+                    aria-label={`${open ? 'Hide' : 'Show'} split for ${lot.name}`}
+                    onClick={() => toggleLot(lot.id)}>
                     {(complete || isLocked || (open && label !== 'Assign people')) && (
                       <span className={complete ? 'coffee-status' : 'coffee-warning'}>
                         {complete && <Icon name="check" size={16} />} {label}

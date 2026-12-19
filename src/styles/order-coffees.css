@@ -34,7 +34,7 @@
 
 .coffee-line, .coffee-options, .coffee-details { position: relative; }
 
-.coffee-toggle, .coffee-fix, .coffee-options button, .coffee-options summary {
+.coffee-info, .coffee-toggle, .coffee-fix, .coffee-options button, .coffee-options summary {
   border: 0;
   background: none;
   color: var(--color-text-secondary);
@@ -46,17 +46,18 @@
 }
 
 .coffee-toggle {
-  flex: 1;
-  min-width: 0;
-  padding: var(--space-3) 0;
-  font-variant-numeric: tabular-nums;
+  min-width: 44px;
+  justify-content: flex-end;
 }
 
 .coffee-info {
   display: grid;
   gap: 2px;
-  margin-right: auto;
   overflow-wrap: anywhere;
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-3) 0;
+  font-variant-numeric: tabular-nums;
 }
 
 .coffee-meta {
@@ -94,12 +95,12 @@
 
 .coffee-fix {
   position: absolute;
-  right: 84px;
+  right: 104px;
   text-decoration: underline;
   text-underline-offset: 4px;
 }
 
-.coffee-line:has(.coffee-fix) .coffee-info { padding-right: 210px; min-width: 0; }
+.coffee-line:has(.coffee-fix) .coffee-info { padding-right: 184px; min-width: 0; }
 
 .coffee-options summary {
   display: grid;
@@ -156,7 +157,7 @@
 .lot-section-footer-hint { color: var(--color-warning-text); }
 
 @media (hover: hover) and (pointer: fine) {
-  .coffee-toggle:hover strong { color: var(--color-accent); }
+  .coffee-info:hover strong { color: var(--color-accent); }
   .coffee-options :is(summary, button):hover { background: var(--color-surface-raised); }
 }
 
@@ -167,19 +168,14 @@
 
 @media (max-width: 767px) {
   .wizard-panel.coffee-basket { padding: var(--space-3); }
-  .coffee-line { align-items: flex-start; gap: 0; }
-  .coffee-options { margin-top: var(--space-1); }
-  .coffee-toggle {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 20px;
-    gap: var(--space-1);
-  }
+  .coffee-line { display: grid; grid-template-columns: minmax(0, 1fr) 44px; gap: 0; }
+  .coffee-options { grid-column: 2; grid-row: 1; align-self: start; margin-top: var(--space-1); }
+  .coffee-info { padding-bottom: 0; }
+  .coffee-toggle { grid-column: 1 / -1; justify-content: space-between; }
   .coffee-meta { flex-direction: column; }
-  .coffee-info { grid-column: 1 / -1; }
-  .coffee-toggle > svg { grid-column: 2; grid-row: 2; }
-  .coffee-line:has(.coffee-fix) .coffee-info { padding: 0; }
-  .coffee-line:has(.coffee-fix) .coffee-toggle { grid-template-rows: auto 44px; padding-bottom: 0; }
-  .coffee-fix { bottom: 0; right: auto; left: 0; }
+  .coffee-line:has(.coffee-fix) .coffee-info { padding-right: 0; }
+  .coffee-line:has(.coffee-fix) .coffee-toggle { grid-column: 2; justify-content: center; }
+  .coffee-fix { position: static; grid-column: 1; grid-row: 2; }
   .coffee-details:has(.coffee-bag + .coffee-bag) .coffee-add-bag {
     position: static;
     margin-bottom: var(--space-2);

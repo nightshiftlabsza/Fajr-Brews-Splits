@@ -8,7 +8,6 @@ import {
   type KeyboardEvent,
 } from 'react';
 import {
-  CURRENCIES,
   getAllCurrencies,
   getCurrency,
   getSuggestedCurrencies,
@@ -32,6 +31,7 @@ export function RoasterCurrencyField({
   disabled = false,
   id: externalId,
 }: RoasterCurrencyFieldProps) {
+  const explanation = "This only labels the roaster's prices. It does not change any amounts.";
   const generatedId = useId();
   const fieldId = externalId || generatedId;
   const containerRef = useRef<HTMLDivElement>(null);
@@ -136,9 +136,12 @@ export function RoasterCurrencyField({
   );
 
   return (
-    <div className="roaster-currency-field" ref={containerRef}>
+    <div className="roaster-currency-field" ref={containerRef}
+      onBlur={event => {
+        if (!isMobile && event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setIsOpen(false);
+      }}>
       <label htmlFor={fieldId} className="roaster-currency-label">
-        Roaster's currency
+        Currency
       </label>
 
       <button
@@ -149,6 +152,8 @@ export function RoasterCurrencyField({
         onClick={() => !disabled && setIsOpen((prev) => !prev)}
         onKeyDown={handleTriggerKeyDown}
         disabled={disabled}
+        aria-describedby={`${fieldId}-help`}
+        title={selectedCurrency?.name}
         aria-haspopup="dialog"
         aria-expanded={isOpen}
       >
@@ -159,20 +164,20 @@ export function RoasterCurrencyField({
                 {selectedCurrency.symbol}
               </span>
               <span className="roaster-currency-trigger-text">
-                {selectedCurrency.name} ({selectedCurrency.code})
+                <span className="sr-only">{selectedCurrency.name} (</span>{selectedCurrency.code}<span className="sr-only">)</span>
               </span>
             </>
           ) : (
             <span className="roaster-currency-trigger-text roaster-currency-trigger-placeholder">
-              {value ? `${value} (unrecognized)` : 'Choose currency...'}
+              {value ? `${value} (unrecognized)` : <>Choose<span className="sr-only"> currency...</span></>}
             </span>
           )}
         </div>
         <Icon name="chevron-down" size={16} />
       </button>
 
-      <div className="roaster-currency-help">
-        This only labels the roaster's prices. It does not change any amounts.
+      <div id={`${fieldId}-help`} className="roaster-currency-help sr-only">
+        {explanation}
       </div>
 
       {isOpen && (
@@ -184,7 +189,7 @@ export function RoasterCurrencyField({
               triggerRef.current?.focus();
             }}
             title="Roaster's currency"
-            description="This only labels the roaster's prices. It does not change any amounts."
+            description={explanation}
             fullHeight
           >
             <div className="roaster-currency-sheet-content">
@@ -193,6 +198,7 @@ export function RoasterCurrencyField({
           </Sheet>
         ) : (
           <div className="roaster-currency-popover" role="dialog" aria-modal="false">
+            <p className="roaster-currency-help">{explanation}</p>
             {renderPicker()}
           </div>
         )

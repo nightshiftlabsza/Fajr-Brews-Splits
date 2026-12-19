@@ -1,7 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { Order, Roaster, RoasterFeatureStatus, RoasterSnapshot } from '../../types';
 import { isValidRoasterLogoFile, normalizeRoasterName } from '../../lib/roasters';
-import { RoasterAvatar } from './RoasterAvatar';
+import { Icon } from '../ui/Icon';
 
 const MAX_LOGO_SIZE_BYTES = 5 * 1024 * 1024;
 
@@ -28,6 +28,10 @@ export function RoasterPicker({
   onSelectRoaster,
   onCreateRoaster,
 }: RoasterPickerProps) {
+  const input = useRef<HTMLInputElement>(null);
+  const listId = useId();
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(-1);
   const [search, setSearch] = useState('');
   const [createOpen, setCreateOpen] = useState(false);
   const [createName, setCreateName] = useState('');
@@ -50,7 +54,7 @@ export function RoasterPicker({
   const inlineWarning = featureStatus === 'unavailable'
     ? (featureMessage ?? 'Roasters are unavailable until the Supabase roaster migration is applied.')
     : (!canManageRoasters && featureStatus === 'unsupported-for-user')
-      ? 'Only workspace members can create or manage saved roasters.'
+      ? 'The organiser can change the roaster.'
       : featureMessage ?? '';
 
   const roasterUsage = useMemo(() => {
@@ -93,10 +97,49 @@ export function RoasterPicker({
     return roasters.find((roaster) => normalizeRoasterName(roaster.name) === normalizedCreateName) ?? null;
   }, [createName, roasters]);
 
-  function handleSelectChange(nextRoasterId: string) {
-    const roaster = roasters.find((candidate) => candidate.id === nextRoasterId) ?? null;
-    onSelectRoaster(roaster);
+  const choices = visibleRoasters.map(roaster => ({
+    label: roaster.name,
+    id: roaster.id,
+    choose: () => onSelectRoaster(roaster),
+  }));
+  if (creationAvailable && !roasters.some(r => normalizeRoasterName(r.name) === normalizeRoasterName(search))) {
+    choices.push({
+      id: 'create',
+      label: search.trim() ? `Add “${search.trim()}”` : 'Add roaster',
+      choose: () => {
+        setCreateName(search.trim());
+        setCreateOpen(true);
+      },
+    });
   }
+  if (selectedRoasterDisplay && !search) {
+    choices.push({ id: 'clear', label: 'Remove selection', choose: () => onSelectRoaster(null) });
+  }
+
+  function close() {
+    setOpen(false);
+    setSearch('');
+    setActive(-1);
+  }
+
+  function choose(index: number) {
+    choices[index]?.choose();
+    close();
+  }
+
+  function finishCreate() {
+    setCreateOpen(false);
+    setCreateError('');
+    setCreateLogoFile(null);
+    window.requestAnimationFrame?.(() => input.current?.focus());
+  }
+
+  useEffect(() => {
+    if (!open && input.current === document.activeElement) input.current?.select();
+    if (open && active >= 0) {
+      document.getElementById(`${listId}-${active}`)?.scrollIntoView?.({ block: 'nearest' });
+    }
+  }, [active, open, listId]);
 
   function handleLogoChange(file: File | null) {
     if (!file) {
@@ -105,6 +148,7 @@ export function RoasterPicker({
       return;
     }
 
+    setCreateLogoFile(null);
     if (!isValidRoasterLogoFile(file)) {
       setCreateError('Logo must be a PNG, JPG, or WEBP file.');
       return;
@@ -135,14 +179,11 @@ export function RoasterPicker({
     setCreateError('');
 
     try {
-      const roaster = await onCreateRoaster({
+      await onCreateRoaster({
         name: trimmedName,
         logoFile: createLogoFile,
       });
-      onSelectRoaster(roaster);
-      setCreateName('');
-      setCreateLogoFile(null);
-      setCreateOpen(false);
+      finishCreate();
     } catch (error) {
       setCreateError(error instanceof Error ? error.message : 'Failed to save the roaster.');
     } finally {
@@ -150,139 +191,103 @@ export function RoasterPicker({
     }
   }
 
+  if (createOpen && creationAvailable) {
+    return (
+      <div className="roaster-create-panel" onKeyDown={event => {
+        if (event.key === 'Escape' && !submitting) finishCreate();
+      }}>
+        <div className="field">
+          <label className="field-label" htmlFor="create-roaster-name">Roaster name</label>
+          <input id="create-roaster-name" className="input" autoFocus value={createName}
+            disabled={submitting}
+            onChange={event => setCreateName(event.target.value)}
+            onKeyDown={event => {
+              if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+                event.preventDefault();
+                void handleCreateRoaster();
+              }
+            }} />
+        </div>
+        <div className="field">
+          <label className="field-label" htmlFor="create-roaster-logo">Logo (optional)</label>
+          <input id="create-roaster-logo" type="file" disabled={submitting}
+            accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp"
+            onChange={event => handleLogoChange(event.target.files?.[0] ?? null)} />
+          <span>PNG, JPG or WEBP up to 5 MB</span>
+        </div>
+        {createError && <p className="setup-error" role="alert">{createError}</p>}
+        <div className="wizard-inline-actions">
+          {duplicateMatch ? (
+            <button type="button" className="btn btn-secondary" disabled={submitting}
+              onClick={() => { onSelectRoaster(duplicateMatch); finishCreate(); }}>
+              Use existing
+            </button>
+          ) : (
+            <button type="button" className="btn btn-secondary" disabled={submitting}
+              onClick={() => void handleCreateRoaster()}>
+              {submitting ? 'Saving…' : 'Save roaster'}
+            </button>
+          )}
+          <button type="button" className="btn btn-ghost" disabled={submitting} onClick={finishCreate}>Cancel</button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="field">
       <label className="field-label" htmlFor="roaster-search">Roaster</label>
-
-      <div className="roaster-picker-shell">
-        <div className="roaster-picker-controls">
-          <input
-            id="roaster-search"
-            className="input"
-            type="search"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search saved roasters"
-          />
-          <select
-            className="select"
-            value={selectedRoasterId ?? ''}
-            onChange={(event) => handleSelectChange(event.target.value)}
-            aria-label="Select roaster"
-            disabled={pickerDisabled}
-          >
-            <option value="">No roaster selected</option>
-            {visibleRoasters.map((roaster) => (
-              <option key={roaster.id} value={roaster.id}>
-                {roaster.name}
-              </option>
+      <div className="roaster-combo">
+        <input id="roaster-search" ref={input} className="input" role="combobox"
+          autoComplete="off" aria-autocomplete="list" aria-expanded={open}
+          aria-controls={open ? listId : undefined}
+          aria-activedescendant={open && choices[active] ? `${listId}-${active}` : undefined}
+          disabled={pickerDisabled} title={selectedRoasterDisplay?.name}
+          placeholder={pickerDisabled ? 'No roaster selected' : open ? 'Search roasters' : 'Select roaster'}
+          value={open ? search : selectedRoasterDisplay?.name ?? ''}
+          onClick={() => setOpen(true)}
+          onBlur={close}
+          onChange={event => {
+            setSearch(event.target.value);
+            setActive(-1);
+            setOpen(true);
+          }}
+          onFocus={event => event.target.select()}
+          onKeyDown={event => {
+            if (event.nativeEvent.isComposing) return;
+            if (event.key === 'Escape' && open) {
+              event.stopPropagation();
+              close();
+            } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+              event.preventDefault();
+              setOpen(true);
+              const last = choices.length - 1;
+              setActive(event.key === 'ArrowDown' ? (active >= last ? 0 : active + 1) : (active <= 0 ? last : active - 1));
+            } else if (event.key === 'Enter') {
+              event.preventDefault();
+              if (!open) setOpen(true);
+              else choose(active < 0 ? 0 : active);
+            }
+          }} />
+        <Icon name="chevron-down" size={16} />
+        {open && (
+          <div className="roaster-options" id={listId} role="listbox" aria-label="Roasters">
+            {!visibleRoasters.length && <p role="status">{search ? 'No matching roasters' : 'No saved roasters'}</p>}
+            {choices.map((choice, index) => (
+              <div key={choice.id} id={`${listId}-${index}`} role="option"
+                aria-selected={choice.id === selectedRoasterId}
+                className={index === active ? 'is-active' : ''}
+                onMouseDown={event => event.preventDefault()}
+                onClick={() => choose(index)}>
+                {choice.id === 'create' && <Icon name="plus" size={16} />}
+                {choice.label}
+                {choice.id === selectedRoasterId && <Icon name="check" size={16} />}
+              </div>
             ))}
-          </select>
-          {canManageRoasters && (
-            <button
-              className="btn btn-secondary btn-sm"
-              type="button"
-              onClick={() => setCreateOpen((current) => !current)}
-              disabled={!creationAvailable}
-            >
-              {createOpen ? 'Close' : 'Add roaster'}
-            </button>
-          )}
-        </div>
-
-        {selectedRoasterDisplay && (
-          <div className="roaster-selected-card">
-            <RoasterAvatar
-              name={selectedRoasterDisplay.name}
-              logoUrl={selectedRoasterDisplay.logoUrl}
-              size={40}
-            />
-            <div>
-              <div className="roaster-selected-name">{selectedRoasterDisplay.name}</div>
-              <div className="field-hint">
-                {selectedRoaster
-                  ? 'This roaster will be saved on the order separately from the order name.'
-                  : 'This order still keeps its saved roaster details even while live roasters are unavailable.'}
-              </div>
-            </div>
-          </div>
-        )}
-
-        {inlineWarning && <div className="alert alert-warning">{inlineWarning}</div>}
-
-        {createOpen && (
-          <div className="roaster-create-panel">
-            <div className="wizard-card-grid">
-              <div className="field">
-                <label className="field-label" htmlFor="create-roaster-name">Roaster name</label>
-                <input
-                  id="create-roaster-name"
-                  className="input"
-                  type="text"
-                  value={createName}
-                  onChange={(event) => setCreateName(event.target.value)}
-                  placeholder="e.g. Father Coffee"
-                />
-              </div>
-              <div className="field">
-                <label className="field-label" htmlFor="create-roaster-logo">Roaster logo</label>
-                <input
-                  id="create-roaster-logo"
-                  className="input"
-                  type="file"
-                  accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp"
-                  onChange={(event) => handleLogoChange(event.target.files?.[0] ?? null)}
-                />
-                <span className="field-hint">
-                  Optional. PNG, JPG, or WEBP up to 5MB.
-                </span>
-              </div>
-            </div>
-
-            {createLogoFile && (
-              <div className="roaster-create-file">
-                Logo ready: <strong>{createLogoFile.name}</strong>
-              </div>
-            )}
-
-            {duplicateMatch && (
-              <div className="roaster-duplicate-note">
-                <span className="field-hint">
-                  A saved roaster named <strong>{duplicateMatch.name}</strong> already exists.
-                </span>
-                <button
-                  className="btn btn-ghost btn-sm"
-                  type="button"
-                  onClick={() => {
-                    onSelectRoaster(duplicateMatch);
-                    setCreateOpen(false);
-                    setCreateError('');
-                  }}
-                >
-                  Use existing
-                </button>
-              </div>
-            )}
-
-            {createError && <div className="alert alert-warning">{createError}</div>}
-
-            <div className="wizard-inline-actions">
-              <button
-                className="btn btn-primary"
-                type="button"
-                onClick={() => void handleCreateRoaster()}
-                disabled={submitting || !creationAvailable}
-              >
-                {submitting ? <span className="spinner" style={{ width: 14, height: 14 }} /> : 'Save roaster'}
-              </button>
-            </div>
           </div>
         )}
       </div>
-
-      <span className="field-hint">
-        Reuse a saved roaster or add a new one here so future orders can pick it again instantly.
-      </span>
+      {inlineWarning && <div className="alert alert-warning">{inlineWarning}</div>}
     </div>
   );
 }

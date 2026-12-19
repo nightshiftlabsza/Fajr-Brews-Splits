@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '../../store/appStore';
-import type { Order, PayerBank, Person, Roaster } from '../../types';
+import type { Order, PayerBank, Roaster } from '../../types';
 import { todayISO } from '../../lib/formatters';
 import { dedupePeopleById } from '../../lib/storeState';
 import { createRoasterSnapshot } from '../../lib/roasters';
-import { normalizeFeeAllocationType } from '../../lib/invoiceFormatter';
+import { validateSetupStep } from '../../lib/orderWizard';
+import '../../styles/setup.css';
 import { isOrderLocked } from '../../lib/orderLifecycle';
 import { RoasterPicker } from '../roaster/RoasterPicker';
 import { RoasterCurrencyField } from './RoasterCurrencyField';
@@ -13,6 +14,7 @@ import { Icon } from '../ui/Icon';
 
 interface Props {
   order: Order;
+  onContinue?: () => void;
   registerCommit?: (commit: (() => Promise<void>) | null) => void;
   onOrderChange?: (patch: Partial<Order>) => void | Promise<void>;
 }
@@ -44,43 +46,7 @@ function isBankFilled(bank?: Partial<PayerBank> | null): boolean {
   );
 }
 
-function getIncludedPeople(order: Order, people: Person[]): Person[] {
-  const personIds = new Set<string>();
-
-  for (const lot of order.lots) {
-    if (Array.isArray(lot.bags) && lot.bags.length > 0) {
-      for (const bag of lot.bags) {
-        for (const buyer of bag.buyers) {
-          if (buyer.personId && buyer.grams > 0) {
-            personIds.add(buyer.personId);
-          }
-        }
-      }
-    } else if (Array.isArray(lot.shares)) {
-      for (const share of lot.shares) {
-        if (share.personId && share.shareGrams > 0) {
-          personIds.add(share.personId);
-        }
-      }
-    }
-  }
-
-  for (const fee of order.fees ?? []) {
-    if (normalizeFeeAllocationType(fee.allocationType) === 'specific_person' && fee.personId) {
-      personIds.add(fee.personId);
-    }
-  }
-
-  if (order.payerId) {
-    personIds.add(order.payerId);
-  }
-
-  return Array.from(personIds)
-    .map((personId) => people.find((person) => person.id === personId) ?? null)
-    .filter((person): person is Person => person !== null);
-}
-
-export function OrderSetup({ order, registerCommit, onOrderChange }: Props) {
+export function OrderSetup({ order, onContinue, onOrderChange }: Props) {
   const {
     people,
     roasters,
@@ -111,18 +77,18 @@ export function OrderSetup({ order, registerCommit, onOrderChange }: Props) {
     [onOrderChange, updateOrder, order.id]
   );
 
-  const isLocked = !onOrderChange && isOrderLocked(order);
-  const isOwner = onOrderChange ? true : (!order.ownerId || order.ownerId === user?.id || memberRole === 'owner' || memberRole === 'admin');
-  const isReadOnly = isLocked || !isOwner;
+  const isOwner = !order.ownerId || order.ownerId === user?.id || memberRole === 'owner' || memberRole === 'admin';
+  const isReadOnly = !onOrderChange && (isOrderLocked(order) || !(order.sharedPlan ?? isOwner));
 
   const [name, setName] = useState(order.name);
-  const [orderDate, setOrderDate] = useState(order.orderDate || todayISO());
+  const [orderDate, setOrderDate] = useState(order.orderDate ?? todayISO());
   const [selectedRoasterId, setSelectedRoasterId] = useState(order.roasterId || '');
   const [payerId, setPayerId] = useState(order.payerId || '');
   const [bank, setBank] = useState<PayerBank>(normalizeBank(order.payerBank));
   
-  // Collapsed when filled, open when empty
-  const [bankOpen, setBankOpen] = useState(!isBankFilled(order.payerBank));
+  const [bankOpen, setBankOpen] = useState(false);
+  const [showErrors, setShowErrors] = useState(false);
+  const [showRounding, setShowRounding] = useState(false);
 
   const [isNameDirty, setIsNameDirty] = useState(false);
   const [isDateDirty, setIsDateDirty] = useState(false);
@@ -133,18 +99,19 @@ export function OrderSetup({ order, registerCommit, onOrderChange }: Props) {
   const hydrationRef = useRef(true);
   const bankHydrationRef = useRef(true);
 
-  const includedPeople = useMemo(() => getIncludedPeople(order, people), [order, people]);
   const canonicalPeople = useMemo(() => dedupePeopleById(people), [people]);
 
   useEffect(() => {
     hydrationRef.current = true;
     bankHydrationRef.current = true;
     setName(order.name);
-    setOrderDate(order.orderDate || todayISO());
+    setOrderDate(order.orderDate ?? todayISO());
     setSelectedRoasterId(order.roasterId || '');
     setPayerId(order.payerId || '');
     setBank(normalizeBank(order.payerBank));
-    setBankOpen(!isBankFilled(order.payerBank));
+    setBankOpen(false);
+    setShowErrors(false);
+    setShowRounding(false);
     setIsNameDirty(false);
     setIsDateDirty(false);
     setIsRoasterDirty(false);
@@ -160,7 +127,7 @@ export function OrderSetup({ order, registerCommit, onOrderChange }: Props) {
 
   useEffect(() => {
     if (!isDateDirty) {
-      setOrderDate(order.orderDate || todayISO());
+      setOrderDate(order.orderDate ?? todayISO());
     }
   }, [order.orderDate, isDateDirty]);
 
@@ -280,250 +247,201 @@ export function OrderSetup({ order, registerCommit, onOrderChange }: Props) {
     return roaster;
   }
 
-  const bankSummary = useMemo(() => {
-    if (bank.bankName && bank.accountNumber) {
-      const lastDigits = bank.accountNumber.slice(-4);
-      return `${bank.bankName}, ending ${lastDigits}`;
-    }
-    if (bank.bankName) return bank.bankName;
-    return 'Optional';
-  }, [bank.bankName, bank.accountNumber]);
+  const hasBank = isBankFilled(bank);
+  const account = bank.accountNumber.replace(/\s/g, '');
+  const bankSummary = [
+    bank.bankName.trim(),
+    account && (account.length > 4 ? `•••• ${account.slice(-4)}` : '••••'),
+  ].filter(Boolean).join(' ') || (hasBank ? 'Partly filled' : 'Optional');
+  const errors = validateSetupStep({ ...order, name, orderDate, payerId });
+  const invalid = showErrors && errors.length > 0;
 
   return (
-    <div className="wizard-step-stack">
-      {/* ── 1. Order Basics & Payer on Top ── */}
-      <section className="wizard-panel fb-ruled-panel">
-        <div className="wizard-card-header">
-          <div>
-            <h3 className="wizard-card-title">Setup details</h3>
-          </div>
-        </div>
-
-        <div className="wizard-card-grid">
-          <div className="field">
-            <label className="field-label" htmlFor="order-name">Order name</label>
-            <input
-              id="order-name"
-              className="input"
-              type="text"
-              value={name}
-              onChange={(event) => {
-                if (!isReadOnly) {
-                  setIsNameDirty(true);
-                  setName(event.target.value);
-                }
-              }}
-              onBlur={flushNameSave}
-              placeholder="e.g. March Import 2026"
-              disabled={isReadOnly}
-            />
-          </div>
-
-          <div className="field">
-            <label className="field-label" htmlFor="order-date">Order date</label>
-            <input
-              id="order-date"
-              className="input"
-              type="date"
-              value={orderDate}
-              onChange={(event) => {
-                if (!isReadOnly) {
-                  setIsDateDirty(true);
-                  setOrderDate(event.target.value);
-                  void patchOrder({ orderDate: event.target.value });
-                  setIsDateDirty(false);
-                }
-              }}
-              disabled={isReadOnly}
-            />
-          </div>
-        </div>
-
-        {/* Roaster Picker & Roaster Currency Slot */}
-        <div className="fb-ruled-grid-2" style={{ alignItems: 'flex-start' }}>
-          <div>
-            <RoasterPicker
-              orders={orders}
-              roasters={roasters}
-              selectedRoasterId={selectedRoasterId || null}
-              selectedRoasterSnapshot={order.roasterSnapshot}
-              featureStatus={roasterFeatureStatus}
-              featureMessage={roasterFeatureMessage}
-              canManageRoasters={!isReadOnly && accessStatus === 'member'}
-              onSelectRoaster={handleRoasterSelect}
-              onCreateRoaster={handleCreateRoaster}
-            />
-          </div>
-
-          <div style={{ marginTop: 'var(--space-1)' }}>
-            <RoasterCurrencyField
-              value={order.listCurrency ?? null}
-              onChange={(curr) => void patchOrder({ listCurrency: curr })}
-              disabled={isReadOnly}
-            />
-          </div>
-        </div>
-
-        {/* Payer Selection & Rounding One-Liner */}
-        <div className="field" style={{ marginTop: 'var(--space-3)' }}>
-          <label className="field-label" htmlFor="payer">Payer</label>
-          <select
-            id="payer"
-            className="select"
-            value={payerId}
-            onChange={(event) => handlePayerChange(event.target.value)}
+    <div className="setup-form">
+      <div className="setup-fields">
+        <div className="field">
+          <label className="field-label" htmlFor="order-name">Order name</label>
+          <input
+            id="order-name"
+            aria-invalid={invalid && !name.trim()}
+            className="input"
+            type="text"
+            value={name}
+            onChange={(event) => {
+              if (!isReadOnly) {
+                setIsNameDirty(true);
+                setName(event.target.value);
+              }
+            }}
+            onBlur={flushNameSave}
+            placeholder="e.g. March import"
             disabled={isReadOnly}
-          >
-            <option value="">Select payer</option>
-            {canonicalPeople.map((person) => (
-              <option key={person.id} value={person.id}>
-                {person.name}
-              </option>
-            ))}
-          </select>
+          />
+        </div>
 
-          <span className="field-hint" style={{ marginTop: 'var(--space-1)', display: 'block' }}>
-            Non-payers round down to cents; the payer absorbs the remainder so totals balance exactly.
-          </span>
+        <div className="field">
+          <label className="field-label" htmlFor="order-date">Order date</label>
+          <input
+            id="order-date"
+            aria-invalid={invalid && !orderDate}
+            className="input"
+            type="date"
+            value={orderDate}
+            onChange={(event) => {
+              if (!isReadOnly) {
+                setIsDateDirty(true);
+                setOrderDate(event.target.value);
+                if (!event.target.value) {
+                  setShowErrors(true);
+                  return;
+                }
+                void patchOrder({ orderDate: event.target.value });
+                setIsDateDirty(false);
+              }
+            }}
+            disabled={isReadOnly}
+          />
+        </div>
 
-          <details className="fb-details-block">
-            <summary className="fb-details-summary">
-              <Icon name="info" size={12} />
-              <span>How this works</span>
-            </summary>
-            <div className="fb-details-content">
-              Each member's share is rounded down to two decimal places (nearest cent). Any leftover fractions of a cent are added to the payer's share, ensuring the collected money matches the invoice total to the exact cent without shortfall.
+        <div className="setup-roaster">
+          <RoasterPicker
+            orders={orders}
+            roasters={roasters}
+            selectedRoasterId={selectedRoasterId || null}
+            selectedRoasterSnapshot={order.roasterSnapshot}
+            featureStatus={roasterFeatureStatus}
+            featureMessage={roasterFeatureMessage}
+            canManageRoasters={!isReadOnly && accessStatus === 'member'}
+            onSelectRoaster={handleRoasterSelect}
+            onCreateRoaster={handleCreateRoaster}
+          />
+        </div>
+
+        <div className="setup-currency">
+          <RoasterCurrencyField
+            value={order.listCurrency ?? null}
+            onChange={(curr) => void patchOrder({ listCurrency: curr })}
+            disabled={isReadOnly}
+          />
+        </div>
+
+        <div className="field setup-payer">
+          <div className="setup-payer-label">
+            <label className="field-label" htmlFor="payer">Paid by</label>
+            <button type="button" aria-label="How rounding works" aria-expanded={showRounding}
+              onClick={() => setShowRounding(!showRounding)}>
+              <Icon name="info" size={16} />
+            </button>
+          </div>
+          <div className="setup-payer-control">
+            <select
+              id="payer"
+              aria-invalid={invalid && !payerId}
+              className="select"
+              title={canonicalPeople.find((person) => person.id === payerId)?.name}
+              value={payerId}
+              onChange={(event) => handlePayerChange(event.target.value)}
+              disabled={isReadOnly}
+            >
+              <option value="">Select payer</option>
+              {canonicalPeople.map((person) => (
+                <option key={person.id} value={person.id}>
+                  {person.name}
+                </option>
+              ))}
+            </select>
+            <Icon name="chevron-down" size={16} />
+          </div>
+          {showRounding && (
+            <p>Everyone else’s share rounds down to the cent. The payer covers the remaining cents.</p>
+          )}
+        </div>
+      </div>
+
+      <section className="setup-bank">
+        <button type="button" className="setup-bank-toggle" aria-expanded={bankOpen}
+          onClick={() => setBankOpen(!bankOpen)} disabled={isReadOnly && !hasBank}>
+          <strong>Bank details</strong>
+          <span>{bankOpen ? 'For repayments' : bankSummary}</span>
+          {(!isReadOnly || hasBank) && (
+            <span className="setup-bank-action">
+              {bankOpen ? 'Close' : isReadOnly ? 'View' : hasBank ? 'Edit' : 'Add'}
+              <Icon name={bankOpen ? 'chevron-up' : hasBank ? 'chevron-down' : 'plus'} size={16} />
+            </span>
+          )}
+        </button>
+        {bankOpen && (
+          <div className="setup-bank-fields">
+            <div className="field">
+              <label className="field-label" htmlFor="payer-bank-name">Bank name</label>
+              <input
+                id="payer-bank-name"
+                className="input"
+                value={bank.bankName}
+                onChange={(event) => handleBankChange('bankName', event.target.value)}
+                onBlur={flushBankSave}
+                placeholder="e.g. FNB"
+                disabled={isReadOnly}
+              />
             </div>
-          </details>
-        </div>
-      </section>
+            <div className="field">
+              <label className="field-label" htmlFor="payer-account-number">Account number</label>
+              <input
+                id="payer-account-number"
+                className="input"
+                value={bank.accountNumber}
+                onChange={(event) => handleBankChange('accountNumber', event.target.value)}
+                onBlur={flushBankSave}
+                placeholder="e.g. 62xxxxxxxxx"
+                disabled={isReadOnly}
+              />
+            </div>
 
-      {/* ── 2. Bank Details Collapsible (Collapsed when filled) ── */}
-      <CollapsiblePanel
-        open={bankOpen}
-        onToggle={() => setBankOpen((current) => !current)}
-        title="Bank details"
-        summary={bankSummary}
-      >
-        <div className="wizard-card-grid">
-          <div className="field">
-            <label className="field-label" htmlFor="payer-bank-name">Bank name</label>
-            <input
-              id="payer-bank-name"
-              className="input"
-              value={bank.bankName}
-              onChange={(event) => handleBankChange('bankName', event.target.value)}
-              onBlur={flushBankSave}
-              placeholder="e.g. FNB"
-              disabled={isReadOnly}
-            />
-          </div>
-          <div className="field">
-            <label className="field-label" htmlFor="payer-account-number">Account number</label>
-            <input
-              id="payer-account-number"
-              className="input"
-              value={bank.accountNumber}
-              onChange={(event) => handleBankChange('accountNumber', event.target.value)}
-              onBlur={flushBankSave}
-              placeholder="e.g. 62xxxxxxxxx"
-              disabled={isReadOnly}
-            />
-          </div>
-        </div>
-        <div className="wizard-card-grid">
-          <div className="field">
-            <label className="field-label" htmlFor="payer-beneficiary">Beneficiary</label>
-            <input
-              id="payer-beneficiary"
-              className="input"
-              value={bank.beneficiary}
-              onChange={(event) => handleBankChange('beneficiary', event.target.value)}
-              onBlur={flushBankSave}
-              placeholder="Account holder name"
-              disabled={isReadOnly}
-            />
-          </div>
-          <div className="field">
-            <label className="field-label" htmlFor="payer-branch-code">Branch code</label>
-            <input
-              id="payer-branch-code"
-              className="input"
-              value={bank.branch || ''}
-              onChange={(event) => handleBankChange('branch', event.target.value)}
-              onBlur={flushBankSave}
-              placeholder="Optional"
-              disabled={isReadOnly}
-            />
-          </div>
-        </div>
-      </CollapsiblePanel>
-
-      {/* ── 3. Finalized Order Visibility & One-Liner ── */}
-      <section className="wizard-panel fb-ruled-panel">
-        <div className="wizard-card-header">
-          <div>
-            <div className="wizard-card-title">Finalized order visibility</div>
-          </div>
-        </div>
-        <p className="wizard-card-copy">
-          Only members and people in this order can view details. No extra PIN is needed to view them.
-        </p>
-
-        <div className="wizard-inline-note">
-          <strong>Included in this order:</strong> buyers with grams in this order, plus the payer.
-        </div>
-
-        {includedPeople.length > 0 ? (
-          <div className="wizard-protection-list">
-            {includedPeople.map((person) => (
-              <span key={person.id} className="wizard-badge wizard-badge-muted">
-                {person.name}
-              </span>
-            ))}
-          </div>
-        ) : (
-          <div className="wizard-inline-empty">
-            <span>No one is included yet.</span>
-            <span className="field-hint">Assign buyers or choose a payer first, then protection will follow.</span>
+            <div className="field">
+              <label className="field-label" htmlFor="payer-beneficiary">Beneficiary</label>
+              <input
+                id="payer-beneficiary"
+                className="input"
+                value={bank.beneficiary}
+                onChange={(event) => handleBankChange('beneficiary', event.target.value)}
+                onBlur={flushBankSave}
+                placeholder="Full name"
+                disabled={isReadOnly}
+              />
+            </div>
+            <div className="field">
+              <label className="field-label" htmlFor="payer-branch-code">Branch code</label>
+              <input
+                id="payer-branch-code"
+                className="input"
+                value={bank.branch || ''}
+                onChange={(event) => handleBankChange('branch', event.target.value)}
+                onBlur={flushBankSave}
+                placeholder="Optional"
+                disabled={isReadOnly}
+              />
+            </div>
           </div>
         )}
-
-        <details className="fb-details-block">
-          <summary className="fb-details-summary">
-            <Icon name="info" size={12} />
-            <span>How this works</span>
-          </summary>
-          <div className="fb-details-content">
-            Finalized orders are visible to workspace members and the people included in this order. Participant visibility is matched using saved email first, then phone, then a confirmed profile match. People without a linked app account will still appear in the order, but will confirm their profile before the archive becomes visible.
-          </div>
-        </details>
       </section>
+
+      {invalid && <p className="setup-error" role="alert">{errors.join(' ')}</p>}
+      <div className="setup-footer">
+        <p>Friends in this split can see where to pay. They can edit while the order is open.</p>
+        {onContinue && (
+          <button type="button" className="btn btn-primary" disabled={isReadOnly && errors.length > 0}
+            onClick={() => {
+              if (errors.length) {
+                setShowErrors(true);
+                document.getElementById(!name.trim() ? 'order-name' : !orderDate ? 'order-date' : 'payer')?.focus();
+              } else {
+                onContinue();
+              }
+            }}>
+            Continue to Coffees &amp; Bags <Icon name="arrow-right" size={17} />
+          </button>
+        )}
+      </div>
     </div>
-  );
-}
-
-interface CollapsiblePanelProps {
-  open: boolean;
-  onToggle: () => void;
-  title: string;
-  summary: string;
-  children: React.ReactNode;
-}
-
-function CollapsiblePanel({ open, onToggle, title, summary, children }: CollapsiblePanelProps) {
-  return (
-    <section className="wizard-panel wizard-collapsible fb-ruled-panel">
-      <button className="wizard-collapsible-trigger fb-bank-summary-bar" onClick={onToggle} type="button">
-        <div>
-          <div className="wizard-card-title">{title}</div>
-          <div className="wizard-collapsible-summary fb-bank-summary-text">{summary}</div>
-        </div>
-        <span className="wizard-chevron">
-          <Icon name={open ? 'chevron-up' : 'chevron-down'} size={14} />
-        </span>
-      </button>
-      {open && <div className="wizard-collapsible-body" style={{ marginTop: 'var(--space-3)' }}>{children}</div>}
-    </section>
   );
 }

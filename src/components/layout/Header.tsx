@@ -8,6 +8,7 @@ interface HeaderProps {
   currentTab: AppTab;
   onTabChange: (tab: AppTab) => void;
   participantOnly?: boolean;
+  hasSharedPlan?: boolean;
 }
 
 const FULL_TABS: { id: AppTab; label: string }[] = [
@@ -23,14 +24,16 @@ const PARTICIPANT_TABS: { id: AppTab; label: string }[] = [
   { id: 'settings', label: 'Settings' },
 ];
 
-export function Header({ currentTab, onTabChange, participantOnly = false }: HeaderProps) {
+export function Header({ currentTab, onTabChange, participantOnly = false, hasSharedPlan }: HeaderProps) {
   const { user, signOut } = useAppStore(
     useShallow((s) => ({
       user: s.user,
       signOut: s.signOut,
     }))
   );
-  const tabs = participantOnly ? PARTICIPANT_TABS : FULL_TABS;
+  const tabs = participantOnly
+    ? (hasSharedPlan ? [FULL_TABS[0], ...PARTICIPANT_TABS] : PARTICIPANT_TABS)
+    : FULL_TABS;
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
   const userInitials = useMemo(() => {
@@ -93,7 +96,7 @@ export function Header({ currentTab, onTabChange, participantOnly = false }: Hea
                 <div className="nav-user-menu-label">Signed in as</div>
                 <div className="nav-user-menu-email">{user?.email}</div>
                 <button type="button" className="nav-user-menu-action" onClick={() => void handleSignOut()}>
-                  Logout
+                  Sign out
                 </button>
               </div>
             )}
@@ -357,10 +360,10 @@ export function Header({ currentTab, onTabChange, participantOnly = false }: Hea
         }
 
         .nav-bottom-label {
-          font-size: 0.72rem;
-          font-weight: 700;
-          letter-spacing: 0.12em;
-          text-transform: uppercase;
+          font-size: var(--text-xs);
+          font-weight: 600;
+          letter-spacing: normal;
+          text-transform: none;
           color: var(--color-text-muted);
         }
 

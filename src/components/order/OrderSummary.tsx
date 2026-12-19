@@ -21,7 +21,7 @@ interface Props {
 }
 
 export function OrderSummary({ order, onJumpToStep, onFinalize }: Props) {
-  const { people, roasters, orders, updateOrder, setCurrentOrderId, flushOrderWrites, user, memberRole } = useAppStore(
+  const { people, roasters, orders, updateOrder, setCurrentOrderId, flushOrderWrites, user, memberRole, linkedPersonId } = useAppStore(
     useShallow((s) => ({
       people: s.people,
       roasters: s.roasters,
@@ -31,6 +31,7 @@ export function OrderSummary({ order, onJumpToStep, onFinalize }: Props) {
       flushOrderWrites: s.flushOrderWrites,
       user: s.user,
       memberRole: s.memberRole,
+      linkedPersonId: s.linkedPersonId,
     }))
   );
   const [finalizing, setFinalizing] = useState(false);
@@ -99,7 +100,8 @@ export function OrderSummary({ order, onJumpToStep, onFinalize }: Props) {
   const orderStatus = getOrderStatus(order, result);
   const savingPastOrder = order.isArchived;
   const isWorkspaceManager = memberRole === 'owner' || memberRole === 'admin';
-  const isOwner = !order.ownerId || order.ownerId === user?.id || isWorkspaceManager;
+  const isOwner = order.sharedPlan === undefined &&
+    (!order.ownerId || order.ownerId === user?.id || isWorkspaceManager);
 
   return (
     <div className="order-cockpit">
@@ -136,18 +138,11 @@ export function OrderSummary({ order, onJumpToStep, onFinalize }: Props) {
             result={result}
             title="Who owes what"
             onPaymentChange={updatePayment}
+            visiblePersonIds={isOwner ? undefined : linkedPersonId ? [linkedPersonId] : []}
             paymentEditingEnabled={isOwner}
           />
 
-          <details className="fb-cost-accordion">
-            <summary className="fb-cost-accordion-summary">
-              <span>How the cost was worked out</span>
-              <Icon name="chevron-down" size={16} />
-            </summary>
-            <div className="fb-cost-accordion-body">
-              <CoffeeCostSummary result={result} />
-            </div>
-          </details>
+          <CoffeeCostSummary result={result} />
           {isOwner && <RoasterExport order={order} />}
         </div>
 
@@ -187,7 +182,7 @@ export function OrderSummary({ order, onJumpToStep, onFinalize }: Props) {
 
             <div className="divider cockpit-divider" />
 
-            <div className="cockpit-actions">
+            {isOwner && <div className="cockpit-actions">
               <button
                 type="button"
                 className="btn btn-primary btn-lg w-full"
@@ -205,10 +200,10 @@ export function OrderSummary({ order, onJumpToStep, onFinalize }: Props) {
                 ) : savingPastOrder ? (
                   'Save changes'
                 ) : (
-                  'Move to past orders'
+                  'Complete order'
                 )}
               </button>
-            </div>
+            </div>}
 
             {finalizeError && (
               <div className="alert alert-error alert-error-margin" role="alert">
@@ -220,7 +215,7 @@ export function OrderSummary({ order, onJumpToStep, onFinalize }: Props) {
       </div>
 
       {/* Mobile Sticky Action Bar */}
-      <div className="summary-sticky-bar" role="region" aria-label="Finalize order">
+      {isOwner && <div className="summary-sticky-bar" role="region" aria-label="Finalize order">
         <span className="sr-only">Finalize order</span>
         {finalizeError && (
           <div className="alert alert-error summary-sticky-alert" role="alert">
@@ -228,7 +223,7 @@ export function OrderSummary({ order, onJumpToStep, onFinalize }: Props) {
           </div>
         )}
         <div className="summary-sticky-status-group">
-          <span className="summary-sticky-status-label">{savingPastOrder ? 'Past order' : 'Finalize order'}</span>
+          <span className="summary-sticky-status-label">{savingPastOrder ? 'Past order' : 'Complete order'}</span>
           <span className="summary-sticky-status-dot">·</span>
           <strong className="summary-sticky-status-total num-cell">{formatZAR(result.totalOrderZar)}</strong>
         </div>
@@ -251,19 +246,19 @@ export function OrderSummary({ order, onJumpToStep, onFinalize }: Props) {
             ) : savingPastOrder ? (
               'Save changes'
             ) : (
-              'Move to past orders'
+              'Complete order'
             )}
           </button>
         </div>
-      </div>
+      </div>}
 
       {/* Move to Past Orders Confirmation Modal */}
       {confirmArchiveOpen && (
         <ConfirmModal
           isOpen={true}
-          title={`Move "${order.name}" to past orders?`}
-          description="This order will leave the active list and live under Past orders. You can still inspect it, print invoices, or duplicate it anytime from Past orders."
-          confirmText="Move to past orders"
+          title={`Complete "${order.name}"?`}
+          description="This order will be finalized and moved to Past orders. You can still inspect it, print invoices, or duplicate it anytime."
+          confirmText="Complete order"
           cancelText="Cancel"
           variant="warning"
           isLoading={finalizing}

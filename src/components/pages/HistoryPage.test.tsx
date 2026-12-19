@@ -316,7 +316,7 @@ describe('HistoryPage', () => {
     });
 
     clickButtonByText(container, 'Edit order');
-    clickButtonByText(container, 'Pastel Hour');
+    act(() => container.querySelector<HTMLButtonElement>('[aria-label="Show split for Pastel Hour"]')?.click());
     clickButtonByText(container, 'Edit split');
     clickExactButtonByText(container, 'Add person');
 
@@ -382,7 +382,7 @@ describe('HistoryPage', () => {
     });
 
     clickButtonByText(container, 'Edit order');
-    clickButtonByText(container, 'Kenya AA');
+    act(() => container.querySelector<HTMLButtonElement>('[aria-label="Show split for Kenya AA"]')?.click());
     clickExactButtonByText(container, 'Add bag');
 
     clickButtonByText(container, 'Same as Bag 1');

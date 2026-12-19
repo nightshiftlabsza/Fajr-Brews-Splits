@@ -138,6 +138,8 @@ function mapOrder(row: DbOrder, existingOrder?: Order | null): Order {
     payments,
     isArchived: status === 'archived',
     listCurrency: row.list_currency || undefined,
+    participantView: row.shared_plan !== undefined,
+    sharedPlan: row.shared_plan,
     ownerId: row.owner_id ?? row.created_by ?? undefined,
     createdBy: row.created_by ?? undefined,
     createdAt: row.created_at,
@@ -220,7 +222,8 @@ interface AppStore {
   updateOrderStatus: (id: string, status: OrderStatus) => Promise<void>;
   archiveOrder: (id: string) => Promise<void>;
   deleteOrder: (id: string) => Promise<void>;
-  joinOrder: (orderId: string) => Promise<void>;
+  getSplitInvite: (orderId: string) => Promise<string>;
+  joinOrder: (orderId: string, invite?: string) => Promise<void>;
   leaveOrder: (orderId: string) => Promise<void>;
   setCurrentOrderId: (id: string | null) => void;
   setOrderWizardStep: (orderId: string, step: OrderWizardStep) => void;
@@ -742,7 +745,6 @@ export const useAppStore = create<AppStore>((set, get) => ({
 
       let peopleRows: DbPerson[] | null = [];
       let orderRows: DbOrder[] | null = [];
-      const participantIds = new Set<string>();
       let roasters: Roaster[] = [];
       let roasterFeatureStatus: RoasterFeatureStatus = memberRow
         ? 'empty'
@@ -776,7 +778,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
             : null;
 
         const participantOrdersQuery = linkedPersonId && !canFetchAllOrders
-          ? supabase.rpc('my_coffee_orders')
+          ? supabase.rpc('get_my_shared_orders')
           : null;
 
         const roastersQuery = memberRow
@@ -820,14 +822,20 @@ export const useAppStore = create<AppStore>((set, get) => ({
         }
 
         if (participantOrdersResult) {
-          const { data: scopedOrderRows, error: scopedOrderError } = participantOrdersResult;
+          const { data: scopedOrderRows, error: scopedOrderError } = participantOrdersResult.error?.code === 'PGRST202'
+            ? await supabase.rpc('get_my_participant_orders')
+            : participantOrdersResult;
           if (scopedOrderError) {
             throw new Error(getErrorMessage(scopedOrderError));
           }
 
           for (const row of (scopedOrderRows as DbOrder[] | null) ?? []) {
-            participantIds.add(row.id);
-            fetchedOrdersById.set(row.id, row);
+            if (row.workspace_id !== WORKSPACE_ID) continue;
+            fetchedOrdersById.set(row.id, { ...row, shared_plan: row.shared_plan === true });
+            if (row.split_people) {
+              const known = new Set(peopleRows?.map(person => person.id));
+              peopleRows = [...(peopleRows ?? []), ...row.split_people.filter(person => !known.has(person.id))];
+            }
           }
         }
 
@@ -849,8 +857,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
       }
 
       const people = sortPeopleByName(dedupePeopleById((peopleRows ?? []).map(mapPerson)));
-      const orders = (orderRows ?? []).map((row) =>
-        participantIds.has(row.id) ? { ...mapOrder(row), participantView: true } : mapOrder(row));
+      const orders = (orderRows ?? []).map((row) => mapOrder(row));
 
       // Apply saved theme + mode to DOM
       const currentTheme = get().settings.theme;
@@ -932,10 +939,19 @@ export const useAppStore = create<AppStore>((set, get) => ({
 
   signUp: async (email, password, fullName, phone) => {
     try {
+      const params = new URLSearchParams(window.location.search);
+      const joinOrder = params.get('joinOrder');
+      const invite = params.get('invite');
+      const redirect = new URL(APP_URL);
+      if (joinOrder && invite) {
+        redirect.searchParams.set('joinOrder', joinOrder);
+        redirect.searchParams.set('invite', invite);
+      }
       const { data, error } = await supabase.auth.signUp({
         email: normalizeEmail(email),
         password,
         options: {
+          ...(joinOrder && invite && { emailRedirectTo: redirect.href }),
           data: {
             full_name: fullName.trim(),
             ...(normalizePhone(phone) ? { phone: normalizePhone(phone) } : {}),
@@ -1333,10 +1349,10 @@ export const useAppStore = create<AppStore>((set, get) => ({
   refreshParticipantPlans: async () => {
     const before = get();
     if (!before.linkedPersonId || !before.user || before.isSyncing) return;
-    const { data, error } = await supabase.rpc('my_coffee_orders', { p_active_only: true });
+    const { data, error } = await supabase.rpc('get_my_shared_orders');
     if (error || !Array.isArray(data)) throw new Error('Unable to refresh the coffee plan.');
-    if (get().user?.id !== before.user.id || get().orders !== before.orders) return;
-    const plans = new Map((data as DbOrder[]).map(row => [row.id, row]));
+    if (get().user?.id !== before.user.id || get().orders !== before.orders || orderWriteChains.size > 0) return;
+    const plans = new Map((data as DbOrder[]).filter(row => row.workspace_id === WORKSPACE_ID && !row.is_archived).map(row => [row.id, row]));
     const orders = before.orders.filter(order => !order.participantView || order.isArchived || plans.has(order.id));
     let changed = orders.length !== before.orders.length;
     for (const row of plans.values()) {
@@ -1347,6 +1363,8 @@ export const useAppStore = create<AppStore>((set, get) => ({
       else orders[index] = plan;
       changed = true;
     }
+    const people = dedupePeopleById([...get().people, ...Array.from(plans.values()).flatMap(row => (row.split_people ?? []).map(mapPerson))]);
+    if (people.length !== get().people.length) set({ people: sortPeopleByName(people) });
     if (changed) set({ orders });
   },
 
@@ -1383,7 +1401,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
       }
       return;
     }
-    if (targetOrder.participantView) throw new Error('Only the organiser can change order settings.');
+    if (targetOrder.participantView && (!targetOrder.sharedPlan || data.payments !== undefined || data.status !== undefined || data.isArchived !== undefined || data.ownerId !== undefined)) throw new Error('Only the organiser can change order settings.');
 
     const mergedOrder = syncOrderStatusFlags(mergeOrderPatch(targetOrder, data));
     if (targetOrder.isArchived && mergedOrder.status !== 'archived') {
@@ -1433,6 +1451,19 @@ export const useAppStore = create<AppStore>((set, get) => ({
     const nextChain = previousChain
       .catch(() => undefined)
       .then(async () => {
+        if (targetOrder.sharedPlan !== undefined) {
+          if (!targetOrder.sharedPlan || targetOrder.status !== 'planning') throw new Error('This order is closed.');
+          const { error } = await supabase.rpc('edit_shared_plan', {
+            p_order_id: id,
+            p_patch: dbData,
+            p_previous: {
+              ...(data.lots !== undefined && { lots: targetOrder.lots }),
+              ...(data.fees !== undefined && { fees: targetOrder.fees }),
+            },
+          });
+          if (error) throw new Error(error.message);
+          return;
+        }
         let { error } = await supabase.from('orders').update(dbData).eq('id', id);
         if (error && isListCurrencyColumnMissingError(error) && 'list_currency' in dbData) {
           delete dbData.list_currency;
@@ -1488,12 +1519,22 @@ export const useAppStore = create<AppStore>((set, get) => ({
     }
   },
 
-  joinOrder: async (orderId) => {
+  getSplitInvite: async (orderId) => {
+    const { data, error } = await supabase.rpc('get_split_invite', { p_order_id: orderId });
+    if (error || !data) throw new Error('Could not create a link. Check that the order is open.');
+    return data;
+  },
+
+  joinOrder: async (orderId, invite) => {
     const pendingRefresh = maybeWaitForFreshData();
     if (pendingRefresh) await pendingRefresh;
-    const { error } = await supabase.rpc('join_planned_order', { p_order_id: orderId });
+    const { error } = invite
+      ? await supabase.rpc('accept_split_invite', { p_order_id: orderId, p_invite: invite })
+      : await supabase.rpc('join_planned_order', { p_order_id: orderId });
     if (error) throw new Error(error.message);
     await get().initialize({ silent: true });
+    if (!get().orders.some(order => order.id === orderId)) throw new Error('Refresh to open the shared order.');
+    get().setCurrentOrderId(orderId);
   },
 
   leaveOrder: async (orderId) => {

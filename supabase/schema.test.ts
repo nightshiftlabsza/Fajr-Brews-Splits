@@ -100,3 +100,24 @@ describe('supabase schema access rules', () => {
     expect(rpcDefinition).toContain('po.list_currency');
   });
 });
+
+describe('shared split permissions', () => {
+  const sql = readFileSync(resolve(process.cwd(), 'supabase/migrations/20261219_split_editing.sql'), 'utf8');
+  it('mirrors the migration and scopes invite acceptance to one open split', () => {
+    expect(schema.replaceAll('\r\n', '\n')).toContain(sql.trim().replaceAll('\r\n', '\n'));
+    expect(sql).toContain('id = p_order_id AND split_invite = p_invite');
+    expect(sql).toContain("status = 'planning' AND NOT is_archived FOR UPDATE");
+    expect(sql).toContain('AND NOT op.joined_split');
+    expect(sql).not.toContain('INSERT INTO public.workspace_members');
+    expect(sql).toContain('FROM PUBLIC, anon');
+  });
+
+  it('keeps payment records outside the shared write path and preserves private fees', () => {
+    const edit = sql.slice(sql.indexOf('FUNCTION public.edit_shared_plan'));
+    expect(edit).toContain('op.order_id = p_order_id AND op.user_id = auth.uid()');
+    expect(edit).toContain("p_patch - ARRAY['name','order_date'");
+    expect(edit).not.toContain('payments');
+    expect(edit).toContain('next_order.fees || hidden_fees');
+    expect(edit).toContain("o.lots IS DISTINCT FROM p_previous->'lots'");
+  });
+});

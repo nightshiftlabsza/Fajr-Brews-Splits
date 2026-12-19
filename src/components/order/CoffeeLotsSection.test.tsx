@@ -174,6 +174,44 @@ describe('CoffeeLotsSection', () => {
     expect(status?.querySelector('strong')).toBeNull();
   });
 
+  it.each(['.coffee-info strong', '.coffee-meta'])('opens price and weight directly from %s', (selector) => {
+    const lot = makeLot({ name: 'Kenya AA', foreignPricePerBag: 68, gramsPerBag: 200 });
+    act(() => root.render(<CoffeeLotsHarness initialOrder={makeOrder([lot])} />));
+    act(() => container.querySelector<HTMLElement>(selector)?.click());
+    expect(container.querySelector<HTMLInputElement>('#coffee-price-input')?.value).toBe('68');
+    expect(container.querySelector<HTMLInputElement>('#coffee-grams-input')?.value).toBe('200');
+  });
+
+  it('shows only the linked member’s planning estimate and updates it before rand costs are known', () => {
+    const order = { ...makeOrder([makeLot()]), listCurrency: 'AED' };
+    const render = (current: Order) => act(() => root.render(<CoffeeLotsSection order={current} />));
+    render(order);
+    expect(container.textContent).not.toContain('Your coffee estimate');
+    mockStoreState.linkedPersonId = 'person-1';
+    render(order);
+    expect(container.textContent).toContain('Your coffee estimate: AED 18.50');
+    render({ ...order, lots: [makeLot({ bags: [{ id: 'split', splitMode: 'custom', buyers: [
+      { id: 'a', personId: 'person-1', grams: 100 },
+      { id: 'b', personId: 'person-2', grams: 150 },
+    ] }] })] });
+    expect(container.textContent).toContain('Your coffee estimate: AED 7.40');
+    render({ ...order, status: 'locked' });
+    expect(container.textContent).not.toContain('Your coffee estimate');
+  });
+
+  it('labels missing currency and distinguishes a partial estimate from a pending one', () => {
+    mockStoreState.linkedPersonId = 'person-1';
+    const unfinished = makeLot({ id: 'unfinished', foreignPricePerBag: 0 });
+    act(() => root.render(<CoffeeLotsSection order={makeOrder([makeLot(), unfinished])} />));
+    const status = container.querySelector('.coffee-estimate');
+    expect(status?.textContent).toContain('Your coffee estimate: 18.50');
+    expect(status?.textContent).toContain('Currency not set');
+    expect(status?.textContent).toContain('Excludes unfinished bags and fees');
+    act(() => root.render(<CoffeeLotsSection order={makeOrder([unfinished])} />));
+    expect(status?.textContent).toContain('waiting for complete prices and splits');
+    expect(status?.querySelector('strong')).toBeNull();
+  });
+
   it('renders coffee lots with inline allocation', () => {
     act(() => {
       root.render(<CoffeeLotsHarness initialOrder={makeOrder([
