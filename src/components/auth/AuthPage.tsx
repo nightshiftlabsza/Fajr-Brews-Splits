@@ -25,6 +25,7 @@ interface AuthPageProps {
   onNavigateToSignIn?: () => void;
   initialError?: string;
   initialNotice?: string;
+  onTitleChange?: (title: string) => void;
 }
 
 export function AuthPage({
@@ -33,6 +34,7 @@ export function AuthPage({
   onNavigateToSignIn,
   initialError = '',
   initialNotice = '',
+  onTitleChange,
 }: AuthPageProps) {
   const { signIn, signUp, requestPasswordReset, updatePassword } = useAppStore(
     useShallow((s) => ({
@@ -59,6 +61,14 @@ export function AuthPage({
     setPassword('');
     setConfirmPassword('');
   }, [initialMode, initialError, initialNotice]);
+
+  useEffect(() => {
+    const titles = {
+      login: 'Sign in', signup: 'Create account', success: 'Account created',
+      forgot: 'Request password reset', recovery: 'Reset password',
+    };
+    onTitleChange?.(titles[mode]);
+  }, [mode, onTitleChange]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();

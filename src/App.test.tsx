@@ -157,6 +157,18 @@ describe('App loading shell', () => {
     vi.unstubAllGlobals();
   });
 
+  it('updates the shell title when switching between authentication forms', async () => {
+    const { AuthPage } = await vi.importActual<typeof import('./components/auth/AuthPage')>('./components/auth/AuthPage');
+    const onTitleChange = vi.fn();
+    await act(async () => root.render(<AuthPage onTitleChange={onTitleChange} />));
+    expect(onTitleChange).toHaveBeenLastCalledWith('Sign in');
+    for (const [label, title] of [['Create one', 'Create account'], ['Sign in', 'Sign in'], ['Forgot password?', 'Request password reset']]) {
+      const button = Array.from(container.querySelectorAll('button')).find(b => b.textContent === label);
+      await act(async () => button?.click());
+      expect(onTitleChange).toHaveBeenLastCalledWith(title);
+    }
+  });
+
   it('does not poll idle accounts, catches up on visibility and backs off until a change', async () => {
     vi.useFakeTimers();
     mockStoreState.linkedPersonId = 'p';

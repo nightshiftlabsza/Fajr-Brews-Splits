@@ -142,6 +142,7 @@ function AppView() {
     }))
   );
   const [currentTab, setCurrentTab] = useState<AppTab>('order');
+  const [authTitle, setAuthTitle] = useState('Sign in');
   const [authMode, setAuthMode] = useState<'default' | 'recovery'>(() => (
     typeof window !== 'undefined' && isRecoveryHash(window.location.hash) ? 'recovery' : 'default'
   ));
@@ -330,10 +331,10 @@ function AppView() {
     const titles = { order: 'Order', people: 'People', history: 'Past orders', 'my-stats': 'My Stats', settings: 'Settings' };
     const title = !isInitialized || accessStatus === 'checking' ? 'Loading'
       : authMode === 'recovery' || currentPath === RESET_PASSWORD_PATH ? 'Reset password'
-      : !user ? 'Sign in' : accessStatus === 'none' ? 'Pending access' : titles[currentTab];
+      : !user ? authTitle : accessStatus === 'none' ? 'Pending access' : titles[currentTab];
     announce(title);
     document.title = title + ' · Fajr Brews Splits';
-  }, [currentTab, user, authMode, accessStatus, currentPath, isInitialized]);
+  }, [currentTab, user, authMode, authTitle, accessStatus, currentPath, isInitialized]);
 
   useEffect(() => {
     if (user && authMode !== 'recovery' && currentPath === RESET_PASSWORD_PATH) {
@@ -422,7 +423,7 @@ function AppView() {
 
   // Not logged in
   if (!user) {
-    return <main id="main" tabIndex={-1}><AuthPage initialError={authError || undefined} /></main>;
+    return <main id="main" tabIndex={-1}><AuthPage onTitleChange={setAuthTitle} initialError={authError || undefined} /></main>;
   }
 
   // Logged in but not linked to any accessible records yet
