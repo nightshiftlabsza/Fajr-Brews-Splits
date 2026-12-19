@@ -1,4 +1,5 @@
-import { useMemo, useState, useRef, type KeyboardEvent } from 'react';
+import { StatusBanner } from '../ui/StatusBanner';
+import { useId, useMemo, useState, useRef, type KeyboardEvent } from 'react';
 import type { Bag, BagSplitMode, Person } from '../../types';
 import {
   computeCustomSplit,
@@ -45,6 +46,7 @@ export function BagAssignPanel({
     return map;
   });
 
+  const searchInputId = useId();
   const [searchQuery, setSearchQuery] = useState('');
   const listRef = useRef<HTMLDivElement>(null);
 
@@ -168,14 +170,16 @@ export function BagAssignPanel({
       onCancel();
       return;
     }
-    if (e.key === 'Enter' && doneAllowed) {
+    const target = e.target as HTMLElement;
+    if (e.key === 'Enter' && doneAllowed && !target.closest('button, a, input, select, textarea')) {
       e.preventDefault();
       handleDone();
       return;
     }
+    if (!target.matches('input[type="checkbox"]')) return;
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
-      const rows = listRef.current?.querySelectorAll<HTMLElement>('.fb-assign-person-row');
+      const rows = listRef.current?.querySelectorAll<HTMLElement>('.fb-assign-person-lead input[type="checkbox"]');
       if (!rows || rows.length === 0) return;
       const active = document.activeElement as HTMLElement | null;
       let currentIndex = -1;
@@ -216,7 +220,8 @@ export function BagAssignPanel({
           <span className="fb-assign-search-icon" aria-hidden="true">
             <Icon name="search" size={14} />
           </span>
-          <input
+          <label htmlFor={searchInputId} className="sr-only">Search people</label>
+          <input id={searchInputId}
             type="search"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
@@ -255,9 +260,9 @@ export function BagAssignPanel({
       </div>
 
       {decimalNotice && (
-        <div className="alert alert-info" style={{ padding: '6px 12px', fontSize: 'var(--text-xs)', marginBottom: 'var(--space-2)' }}>
+        <StatusBanner className="alert alert-info" style={{ padding: '6px 12px', fontSize: 'var(--text-xs)', marginBottom: 'var(--space-2)' }}>
           {decimalNotice}
-        </div>
+        </StatusBanner>
       )}
 
       {/* 64px compact person checklist */}
@@ -276,24 +281,16 @@ export function BagAssignPanel({
           return (
             <div
               key={person.id}
-              tabIndex={0}
               className={`fb-assign-person-row ${isSelected ? 'is-selected' : ''}`}
-              onClick={() => handleTogglePerson(person.id)}
-              onKeyDown={(e) => {
-                if (e.key === ' ') {
-                  e.preventDefault();
-                  handleTogglePerson(person.id);
-                }
-              }}
-              role="checkbox"
-              aria-checked={isSelected}
-              aria-label={displayName}
+              onClick={event => { if (event.target === event.currentTarget) handleTogglePerson(person.id); }}
             >
-              <div className="fb-assign-person-lead">
+              <label className="fb-assign-person-lead">
+                <input type="checkbox" className="sr-only" checked={isSelected} aria-label={displayName}
+                  onChange={() => handleTogglePerson(person.id)} />
                 <span className="fb-assign-checkbox" aria-hidden="true">
                   {isSelected && <Icon name="check" size={12} />}
                 </span>
-                <div className="fb-assign-person-info">
+                <span className="fb-assign-person-info">
                   <span className="fb-assign-person-name">{displayName}</span>
                   {isSelected && isCustomMode && !isFixed && (
                     <span className="fb-assign-person-sub">shares the rest</span>
@@ -301,8 +298,8 @@ export function BagAssignPanel({
                   {(!isSelected || !isCustomMode || isFixed) && person.note && (
                     <span className="fb-assign-person-sub">{person.note}</span>
                   )}
-                </div>
-              </div>
+                </span>
+              </label>
 
               {isSelected && (
                 <div

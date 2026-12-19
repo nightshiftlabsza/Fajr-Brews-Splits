@@ -154,3 +154,12 @@ describe('startupSnapshot', () => {
     expect(storage.getItem(STARTUP_SNAPSHOT_STORAGE_KEY)).toBeNull();
   });
 });
+
+it('caps archived history while retaining every active order', () => {
+  const storage = createInMemoryStorage();
+  const orders = Array.from({ length: 15 }, (_, i) => ({ id: String(i), isArchived: i < 13 })) as StartupSnapshot['orders'];
+  saveStartupSnapshot(storage, makeValidSnapshot({ orders }));
+  const result = readStartupSnapshot(storage);
+  expect(result?.orders).toHaveLength(12);
+  expect(result?.orders.slice(-2)).toEqual(orders.slice(-2));
+});

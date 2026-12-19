@@ -37,14 +37,14 @@ describe('ConfirmModal accessibility and focus trapping', () => {
       );
     });
 
-    const backdrop = container.querySelector('.fb-modal-backdrop');
+    const backdrop = document.querySelector('.fb-modal-backdrop');
     expect(backdrop).toBeTruthy();
     expect(backdrop?.getAttribute('role')).toBe('dialog');
     expect(backdrop?.getAttribute('aria-modal')).toBe('true');
     expect(backdrop?.getAttribute('aria-labelledby')).toBe('fb-modal-title');
     expect(backdrop?.getAttribute('aria-describedby')).toBe('fb-modal-description');
-    expect(container.querySelector('#fb-modal-title')?.textContent).toBe('Delete Confirmation');
-    expect(container.querySelector('#fb-modal-description')?.textContent).toBe('Are you sure you want to delete this item?');
+    expect(document.querySelector('#fb-modal-title')?.textContent).toBe('Delete Confirmation');
+    expect(document.querySelector('#fb-modal-description')?.textContent).toBe('Are you sure you want to delete this item?');
   });
 
   it('does not render when isOpen is false', () => {
@@ -60,7 +60,7 @@ describe('ConfirmModal accessibility and focus trapping', () => {
       );
     });
 
-    expect(container.querySelector('.fb-modal-backdrop')).toBeNull();
+    expect(document.querySelector('.fb-modal-backdrop')).toBeNull();
   });
 
   it('calls onCancel when Escape key is pressed', () => {
@@ -98,13 +98,13 @@ describe('ConfirmModal accessibility and focus trapping', () => {
       );
     });
 
-    const card = container.querySelector('.fb-modal-card');
+    const card = document.querySelector('.fb-modal-card');
     act(() => {
       card?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });
     expect(handleCancel).not.toHaveBeenCalled();
 
-    const backdrop = container.querySelector('.fb-modal-backdrop');
+    const backdrop = document.querySelector('.fb-modal-backdrop');
     act(() => {
       backdrop?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });
@@ -131,7 +131,7 @@ describe('ConfirmModal accessibility and focus trapping', () => {
       vi.advanceTimersByTime(100);
     });
 
-    const buttons = container.querySelectorAll<HTMLButtonElement>('.fb-modal-actions button');
+    const buttons = document.querySelectorAll<HTMLButtonElement>('.fb-modal-actions button');
     const cancelBtn = buttons[0];
     const confirmBtn = buttons[1];
 
@@ -171,7 +171,7 @@ describe('ConfirmModal accessibility and focus trapping', () => {
       );
     });
 
-    const confirmBtn = container.querySelectorAll<HTMLButtonElement>('.fb-modal-actions button')[1];
+    const confirmBtn = document.querySelectorAll<HTMLButtonElement>('.fb-modal-actions button')[1];
     expect(confirmBtn.className).toContain('btn btn-warning');
 
     act(() => {
@@ -186,7 +186,7 @@ describe('ConfirmModal accessibility and focus trapping', () => {
         />,
       );
     });
-    const dangerConfirmBtn = container.querySelectorAll<HTMLButtonElement>('.fb-modal-actions button')[1];
+    const dangerConfirmBtn = document.querySelectorAll<HTMLButtonElement>('.fb-modal-actions button')[1];
     expect(dangerConfirmBtn.className).toContain('btn btn-danger');
   });
 });

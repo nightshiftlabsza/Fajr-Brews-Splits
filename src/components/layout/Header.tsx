@@ -36,6 +36,17 @@ export function Header({ currentTab, onTabChange, participantOnly = false, hasSh
     : FULL_TABS;
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!menuOpen) return;
+    function escape(event: KeyboardEvent) {
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      setMenuOpen(false);
+      menuRef.current?.querySelector('button')?.focus();
+    }
+    document.addEventListener('keydown', escape);
+    return () => document.removeEventListener('keydown', escape);
+  }, [menuOpen]);
+
   const userInitials = useMemo(() => {
     const email = user?.email?.trim();
     if (!email) return 'FB';
@@ -66,10 +77,11 @@ export function Header({ currentTab, onTabChange, participantOnly = false, hasSh
         <div className="nav-top-inner">
           <SplitsLockup />
 
-          <nav className="nav-desktop-tabs">
+          <nav className="nav-desktop-tabs" aria-label="Primary navigation">
             {tabs.map((tab) => (
               <button
                 key={tab.id}
+                aria-current={currentTab === tab.id ? 'page' : undefined}
                 className={`nav-desktop-tab ${currentTab === tab.id ? 'active' : ''}`}
                 onClick={() => onTabChange(tab.id)}
               >
@@ -83,7 +95,7 @@ export function Header({ currentTab, onTabChange, participantOnly = false, hasSh
               type="button"
               className={`nav-user-trigger ${menuOpen ? 'is-open' : ''}`}
               onClick={() => setMenuOpen((open) => !open)}
-              aria-haspopup="menu"
+              aria-controls={menuOpen ? 'account-options' : undefined}
               aria-expanded={menuOpen}
             >
               <span className="nav-user-avatar" aria-hidden="true">{userInitials}</span>
@@ -92,7 +104,7 @@ export function Header({ currentTab, onTabChange, participantOnly = false, hasSh
             </button>
 
             {menuOpen && (
-              <div className="nav-user-menu" role="menu">
+              <div className="nav-user-menu" id="account-options">
                 <div className="nav-user-menu-label">Signed in as</div>
                 <div className="nav-user-menu-email">{user?.email}</div>
                 <button type="button" className="nav-user-menu-action" onClick={() => void handleSignOut()}>
@@ -365,6 +377,15 @@ export function Header({ currentTab, onTabChange, participantOnly = false, hasSh
           letter-spacing: normal;
           text-transform: none;
           color: var(--color-text-muted);
+        }
+
+        @media (max-width: 767px) {
+          .nav-bottom {
+            flex-wrap: wrap;
+            border-radius: var(--radius-lg);
+          }
+          .nav-bottom-tab { flex: 1 1 4.5em; padding-inline: 2px; font-size: var(--text-xs); }
+          .nav-bottom-label { overflow-wrap: normal; }
         }
 
         .nav-bottom-tab.active .nav-bottom-label {

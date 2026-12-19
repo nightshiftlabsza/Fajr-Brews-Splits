@@ -46,6 +46,8 @@ export function saveStartupSnapshot(storage: StartupSnapshotStorage, snapshot: S
   }
 
   try {
+    const archived = new Set(snapshot.orders.filter(order => order.isArchived || order.status === 'archived')
+      .sort((a, b) => (b.orderDate ?? '').localeCompare(a.orderDate ?? '')).slice(0, 10));
     const payload: StartupSnapshot = {
       version: STARTUP_SNAPSHOT_VERSION,
       savedAt: snapshot.savedAt,
@@ -55,7 +57,7 @@ export function saveStartupSnapshot(storage: StartupSnapshotStorage, snapshot: S
       memberRole: snapshot.memberRole,
       linkedPersonId: snapshot.linkedPersonId,
       people: snapshot.people,
-      orders: snapshot.orders,
+      orders: snapshot.orders.filter(order => (!order.isArchived && order.status !== 'archived') || archived.has(order)),
       roasters: snapshot.roasters,
       roasterFeatureStatus: snapshot.roasterFeatureStatus,
       settings: snapshot.settings,

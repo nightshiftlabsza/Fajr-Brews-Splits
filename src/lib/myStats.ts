@@ -36,6 +36,7 @@ export {
   countBagsSharedIn,
   getCountedOrders,
   getCountedYears,
+  yearsFromEntries,
   summarisePeriod,
   compareSamePeriod,
 } from './yearInCoffee';

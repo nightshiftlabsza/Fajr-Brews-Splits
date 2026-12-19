@@ -3,7 +3,7 @@ import type { Order, Roaster } from '../../types';
 import {
   compareSamePeriod,
   getCountedOrders,
-  getCountedYears,
+  yearsFromEntries,
   getLocalTodayString,
   summarisePeriod,
 } from '../../lib/yearInCoffee';
@@ -12,6 +12,7 @@ import { MonthlyChart } from './MonthlyChart';
 import { YearPicker } from './YearPicker';
 
 interface YearInCoffeeProps {
+  counted?: ReturnType<typeof getCountedOrders>;
   orders: Order[];
   personId: string | null;
   personNames: Record<string, string>;
@@ -36,6 +37,7 @@ const MONTH_NAMES = [
 ];
 
 export function YearInCoffee({
+  counted,
   orders,
   personId,
   personNames,
@@ -47,13 +49,13 @@ export function YearInCoffee({
   const currentCalendarYear = today.split('-')[0] ?? '';
 
   const { entries: allCountedOrders, skippedCount } = useMemo(
-    () => getCountedOrders(orders, personId, personNames, roasters),
-    [orders, personId, personNames, roasters],
+    () => counted ?? getCountedOrders(orders, personId, personNames, roasters),
+    [counted, orders, personId, personNames, roasters],
   );
 
   const availableYears = useMemo(
-    () => getCountedYears(orders, personId, personNames, roasters),
-    [orders, personId, personNames, roasters],
+    () => yearsFromEntries(allCountedOrders),
+    [allCountedOrders],
   );
 
   const [selectedYear, setSelectedYear] = useState<string>(() => {
@@ -91,7 +93,9 @@ export function YearInCoffee({
     setActiveChapter(chapterId);
     const el = document.getElementById(chapterId);
     if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      el.tabIndex = -1;
+      el.focus({ preventScroll: true });
+      el.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
     }
   };
 
@@ -138,9 +142,9 @@ export function YearInCoffee({
             ← Back to your coffee
           </button>
           <div className="stats-card" style={{ textAlign: 'center', padding: 'var(--space-10) var(--space-4)' }}>
-            <h2 className="stats-title" style={{ marginBottom: 'var(--space-2)' }}>
+            <h1 className="stats-title" style={{ marginBottom: 'var(--space-2)' }}>
               No orders for {selectedYear} yet
-            </h2>
+            </h1>
             <p className="stats-subtitle" style={{ marginBottom: 'var(--space-6)' }}>
               Once an order is done, your coffee journal for this year will appear here.
             </p>
@@ -222,6 +226,7 @@ export function YearInCoffee({
               <button
                 type="button"
                 className={`yic-chapter-btn ${activeChapter === 'chapter-1' ? 'is-active' : ''}`}
+                aria-current={activeChapter === 'chapter-1' ? 'step' : undefined}
                 onClick={() => scrollToChapter('chapter-1')}
               >
                 <span>01 Your year</span>
@@ -232,6 +237,7 @@ export function YearInCoffee({
                 <button
                   type="button"
                   className={`yic-chapter-btn ${activeChapter === 'chapter-2' ? 'is-active' : ''}`}
+                  aria-current={activeChapter === 'chapter-2' ? 'step' : undefined}
                   onClick={() => scrollToChapter('chapter-2')}
                 >
                   <span>02 Favourite roaster</span>
@@ -243,6 +249,7 @@ export function YearInCoffee({
                 <button
                   type="button"
                   className={`yic-chapter-btn ${activeChapter === 'chapter-3' ? 'is-active' : ''}`}
+                  aria-current={activeChapter === 'chapter-3' ? 'step' : undefined}
                   onClick={() => scrollToChapter('chapter-3')}
                 >
                   <span>03 Coffees you tried</span>
@@ -254,6 +261,7 @@ export function YearInCoffee({
                 <button
                   type="button"
                   className={`yic-chapter-btn ${activeChapter === 'chapter-4' ? 'is-active' : ''}`}
+                  aria-current={activeChapter === 'chapter-4' ? 'step' : undefined}
                   onClick={() => scrollToChapter('chapter-4')}
                 >
                   <span>04 Your months</span>
@@ -265,6 +273,7 @@ export function YearInCoffee({
                 <button
                   type="button"
                   className={`yic-chapter-btn ${activeChapter === 'chapter-5' ? 'is-active' : ''}`}
+                  aria-current={activeChapter === 'chapter-5' ? 'step' : undefined}
                   onClick={() => scrollToChapter('chapter-5')}
                 >
                   <span>05 Milestones</span>
@@ -276,7 +285,7 @@ export function YearInCoffee({
         </aside>
 
         {/* Right Column (Chapters Scroll) */}
-        <main className="yic-phone-scroll">
+        <div className="yic-phone-scroll">
           {/* Chapter 1: Your Year */}
           <section id="chapter-1" className="yic-chapter-section" tabIndex={-1}>
             <div className="yic-chapter-num">01 · Your year</div>
@@ -320,9 +329,9 @@ export function YearInCoffee({
                   size={56}
                 />
                 <div>
-                  <h3 style={{ margin: 0, fontSize: 'var(--text-xl)', color: 'var(--color-text-primary)' }}>
+                  <h2 style={{ margin: 0, fontSize: 'var(--text-xl)', color: 'var(--color-text-primary)' }}>
                     {summary.favouriteRoaster.name}
-                  </h3>
+                  </h2>
                   <div style={{ fontSize: 'var(--text-sm)', color: 'var(--color-text-muted)', marginTop: 2 }}>
                     Most coffee taken
                   </div>
@@ -358,9 +367,9 @@ export function YearInCoffee({
           {summary.topCoffees.length > 0 && !isOneOrderYear && (
             <section id="chapter-3" className="yic-chapter-section" tabIndex={-1}>
               <div className="yic-chapter-num">03 · Coffees you tried</div>
-              <h3 style={{ margin: '0 0 var(--space-1) 0', fontSize: 'var(--text-xl)', color: 'var(--color-text-primary)' }}>
+              <h2 style={{ margin: '0 0 var(--space-1) 0', fontSize: 'var(--text-xl)', color: 'var(--color-text-primary)' }}>
                 Ranked by coffee taken
-              </h3>
+              </h2>
               <p style={{ margin: '0 0 var(--space-4) 0', fontSize: 'var(--text-sm)', color: 'var(--color-text-muted)' }}>
                 Coffees you took from orders you were part of
               </p>
@@ -411,9 +420,9 @@ export function YearInCoffee({
           {hasMilestones && (
             <section id="chapter-5" className="yic-chapter-section" tabIndex={-1}>
               <div className="yic-chapter-num">05 · Milestones</div>
-              <h3 style={{ margin: '0 0 var(--space-4) 0', fontSize: 'var(--text-xl)', color: 'var(--color-text-primary)' }}>
+              <h2 style={{ margin: '0 0 var(--space-4) 0', fontSize: 'var(--text-xl)', color: 'var(--color-text-primary)' }}>
                 Moments from your year
-              </h3>
+              </h2>
 
               <div className="stats-rank-list">
                 {firstOrderMilestone && (
@@ -467,14 +476,15 @@ export function YearInCoffee({
               Back to your coffee
             </button>
           </section>
-        </main>
+        </div>
       </div>
 
       {/* Phone Progress Dots */}
-      <div className="yic-dots-indicator" aria-label="Chapter progress">
+      <nav className="yic-dots-indicator" aria-label="Chapter progress">
         <button
           type="button"
           className={`yic-dot-btn ${activeChapter === 'chapter-1' ? 'is-active' : ''}`}
+          aria-current={activeChapter === 'chapter-1' ? 'step' : undefined}
           onClick={() => scrollToChapter('chapter-1')}
           aria-label="Chapter 1: Your year"
         >
@@ -484,6 +494,7 @@ export function YearInCoffee({
           <button
             type="button"
             className={`yic-dot-btn ${activeChapter === 'chapter-2' ? 'is-active' : ''}`}
+            aria-current={activeChapter === 'chapter-2' ? 'step' : undefined}
             onClick={() => scrollToChapter('chapter-2')}
             aria-label="Chapter 2: Favourite roaster"
           >
@@ -494,6 +505,7 @@ export function YearInCoffee({
           <button
             type="button"
             className={`yic-dot-btn ${activeChapter === 'chapter-3' ? 'is-active' : ''}`}
+            aria-current={activeChapter === 'chapter-3' ? 'step' : undefined}
             onClick={() => scrollToChapter('chapter-3')}
             aria-label="Chapter 3: Coffees you tried"
           >
@@ -504,6 +516,7 @@ export function YearInCoffee({
           <button
             type="button"
             className={`yic-dot-btn ${activeChapter === 'chapter-4' ? 'is-active' : ''}`}
+            aria-current={activeChapter === 'chapter-4' ? 'step' : undefined}
             onClick={() => scrollToChapter('chapter-4')}
             aria-label="Chapter 4: Your months"
           >
@@ -514,13 +527,14 @@ export function YearInCoffee({
           <button
             type="button"
             className={`yic-dot-btn ${activeChapter === 'chapter-5' ? 'is-active' : ''}`}
+            aria-current={activeChapter === 'chapter-5' ? 'step' : undefined}
             onClick={() => scrollToChapter('chapter-5')}
             aria-label="Chapter 5: Milestones"
           >
             <div className="yic-dot-circle" />
           </button>
         )}
-      </div>
+      </nav>
     </div>
   );
 }

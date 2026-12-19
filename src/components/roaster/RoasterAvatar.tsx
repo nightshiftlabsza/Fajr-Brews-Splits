@@ -29,6 +29,7 @@ export function RoasterAvatar({
     <span
       className={`roaster-avatar ${className}`.trim()}
       style={{ width: size, height: size }}
+      role="img"
       aria-label={alt ?? (name ? `${name} logo` : 'Roaster placeholder')}
     >
       {showImage ? (

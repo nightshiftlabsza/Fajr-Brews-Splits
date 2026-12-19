@@ -12,7 +12,7 @@ html:has(.order-workspace) { scrollbar-gutter: stable; }
 .order-workspace > .mobile-only {
   display: inline-flex;
   width: 44px;
-  height: 44px;
+  min-height: 44px;
   padding: 0;
   margin-left: calc(-1 * var(--space-3));
 }
@@ -64,7 +64,7 @@ html:has(.order-workspace) { scrollbar-gutter: stable; }
   padding: 0;
   margin: var(--space-3) 0 var(--space-2);
   flex-direction: row;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   align-items: center;
 }
 
@@ -113,7 +113,7 @@ html:has(.order-workspace) { scrollbar-gutter: stable; }
 
 :is(.setup-form, .order-entry) :is(.field-label, .roaster-currency-label) {
   font-size: var(--text-md);
-  line-height: 20px;
+  line-height: 1.4;
   letter-spacing: normal;
   font-weight: 600;
   color: var(--color-text-primary);
@@ -121,7 +121,7 @@ html:has(.order-workspace) { scrollbar-gutter: stable; }
 
 :is(.setup-form, .order-entry) :is(.input, .select, .roaster-currency-trigger) {
   min-width: 0;
-  height: 46px;
+  min-height: 46px;
   border-radius: var(--radius-sm);
   background-color: var(--color-surface);
   border-color: var(--color-border-strong);
@@ -132,7 +132,7 @@ html:has(.order-workspace) { scrollbar-gutter: stable; }
 
 .setup-form .input::placeholder { color: var(--color-text-secondary); opacity: 1; }
 :is(.setup-form, .order-entry) :is(button, input, select):focus-visible {
-  outline: 2px solid var(--color-border-focus);
+  outline: var(--focus-ring);
   outline-offset: 2px;
   box-shadow: none;
 }
@@ -167,7 +167,7 @@ html:has(.order-workspace) { scrollbar-gutter: stable; }
 .setup-form #order-date { font-variant-numeric: tabular-nums; }
 [data-mode=dark] .setup-form #order-date { color-scheme: dark; }
 .setup-currency .roaster-currency-symbol-badge { background: none; border: none; padding: 0; min-width: 0; }
-.setup-currency .roaster-currency-popover { width: 360px; left: auto; }
+.setup-currency .roaster-currency-popover { width: min(22.5rem, calc(100vw - 2rem)); left: auto; }
 .setup-currency .roaster-currency-help { font-size: var(--text-md); margin: var(--space-2); color: var(--color-text-secondary); }
 .setup-roaster, .setup-currency { min-width: 0; }
 .roaster-combo { position: relative; }
@@ -200,7 +200,7 @@ html:has(.order-workspace) { scrollbar-gutter: stable; }
 .roaster-options .is-active { background: var(--color-surface-hover); }
 .roaster-create-panel input { max-width: 100%; }
 
-.setup-payer-label { display: flex; align-items: center; height: 20px; }
+.setup-payer-label { display: flex; align-items: center; min-height: 20px; }
 .setup-bank-toggle, .setup-payer-label button {
   border: 0;
   background: none;
@@ -212,7 +212,7 @@ html:has(.order-workspace) { scrollbar-gutter: stable; }
   display: grid;
   place-items: center;
   width: 36px;
-  height: 34px;
+  min-height: 34px;
   color: var(--color-text-secondary);
 }
 
@@ -268,4 +268,12 @@ html:has(.order-workspace) { scrollbar-gutter: stable; }
   .order-workspace .fb-order-header { gap: 0; }
   .setup-roaster:has(.roaster-create-panel) + .setup-currency { grid-column: 1; grid-row: auto; }
   .setup-fields:has(.roaster-create-panel) .setup-payer { grid-row: auto; }
+}
+
+.order-workspace .fb-order-header-lead { flex: 1 1 10rem; }
+.order-workspace .order-tab-chip[aria-current] { text-decoration: underline; text-underline-offset: .25em; }
+@media (max-width: 480px) {
+  .order-workspace .active-orders-strip { min-width: 0; flex-wrap: wrap; }
+  .order-workspace .order-tab-chip { white-space: normal; max-width: 100%; }
+  .order-workspace .order-actions-dropdown { max-width: calc(100vw - 2rem); }
 }

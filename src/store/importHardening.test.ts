@@ -202,3 +202,33 @@ describe('importJSON hardening against hostile inputs', () => {
     expect(result.reasons).toEqual(expect.arrayContaining(['person missing name', 'roaster missing name']));
   });
 });
+
+it('batches unique names, retries rejected batches by row and remaps successful IDs', async () => {
+  const { useAppStore } = await import('./appStore');
+  const { supabase } = await import('../lib/supabase');
+  const upsert = vi.fn().mockResolvedValue({ error: null });
+  const insert = vi.fn((payload: Record<string, unknown> | Record<string, unknown>[]) => ({
+    select: () => Array.isArray(payload) ? { error: { message: 'bad row' } } : {
+      single: () => payload.name === 'Bad' ? { error: { message: 'bad row' } }
+        : { data: { ...payload, id: payload.id ?? 'new-person', created_at: '', updated_at: '' }, error: null },
+    },
+  }));
+  const from = vi.mocked(supabase.from);
+  const original = from.getMockImplementation();
+  from.mockReturnValue({ insert, upsert } as unknown as ReturnType<typeof supabase.from>);
+  try {
+    useAppStore.setState({ people: [], orders: [], archivesLoaded: true, user: { id: 'u', email: 'u@example.org' } });
+    const result = await useAppStore.getState().importJSON(JSON.stringify({
+      version: '2', settings: { theme: 'emerald', themeMode: 'dark' },
+      people: [{ name: 'Friend', id: 'old' }, { name: 'friend', id: 'alias' }, { name: 'Bad' }],
+      orders: [{ id: 'order-99', name: 'Order', payerId: 'alias', lots: [], payments: {}, fees: [] }],
+    }));
+    expect(upsert).toHaveBeenCalledOnce();
+    expect(insert.mock.calls[0][0]).toHaveLength(2);
+    expect(insert).toHaveBeenCalledTimes(4);
+    expect(result).toMatchObject({ importedCount: 3, skippedCount: 1 });
+    expect(useAppStore.getState().orders[0].payerId).toBe('new-person');
+  } finally {
+    if (original) from.mockImplementation(original);
+  }
+});

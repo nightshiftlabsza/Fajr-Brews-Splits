@@ -225,7 +225,7 @@ describe('MyStatsPage Redesign (Lane W & Lane P)', () => {
     expect(container.textContent).toContain('A look back at your year');
   });
 
-  it('switches to Year in Coffee view when recap banner is clicked and back to overview', () => {
+  it('switches to Year in Coffee view when recap banner is clicked and back to overview', async () => {
     mockStoreState.linkedPersonId = 'person-1';
     mockStoreState.orders = [
       makeOrder({ id: 'o-1', orderDate: '2026-02-10' }),
@@ -241,10 +241,11 @@ describe('MyStatsPage Redesign (Lane W & Lane P)', () => {
     const banner = container.querySelector('.stats-recap-banner') as HTMLButtonElement;
     expect(banner).toBeTruthy();
 
-    act(() => {
-      banner.click();
-    });
+    act(() => banner.click());
+    await act(async () => { await import('../stats/YearInCoffee'); });
 
+    expect(container.querySelector('nav[aria-label="Chapter progress"] [aria-current="step"]')).toBeTruthy();
+    expect(container.querySelector('main')).toBeNull();
     // Now in Year in Coffee recap view
     expect(container.textContent).toContain('What you took from the orders this year.');
     expect(container.textContent).toContain('01 · Your year');

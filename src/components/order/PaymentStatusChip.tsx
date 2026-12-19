@@ -105,8 +105,8 @@ export function PaymentStatusChip({
     return (
       <span
         className={`fb-status-chip ${currentConfig.toneClass} ${className}`.trim()}
-        aria-label={personName ? `Payment status for ${personName}: ${currentConfig.label}` : currentConfig.label}
       >
+        {personName && <span className="sr-only">Payment status for {personName}: </span>}
         <span className="fb-status-chip-icon" aria-hidden="true">
           <Icon name={currentConfig.iconName} size={12} />
         </span>

@@ -274,7 +274,7 @@ describe('OrderSummary', () => {
       await Promise.resolve();
     });
 
-    const modalConfirmBtn = Array.from(container.querySelectorAll<HTMLButtonElement>('.fb-modal-actions button')).find((b) =>
+    const modalConfirmBtn = Array.from(document.querySelectorAll<HTMLButtonElement>('.fb-modal-actions button')).find((b) =>
       b.textContent?.includes('Complete order')
     );
     expect(modalConfirmBtn).toBeTruthy();
@@ -402,7 +402,7 @@ describe('OrderSummary', () => {
       await Promise.resolve();
     });
 
-    const modalConfirmBtn = Array.from(container.querySelectorAll<HTMLButtonElement>('.fb-modal-actions button')).find((b) =>
+    const modalConfirmBtn = Array.from(document.querySelectorAll<HTMLButtonElement>('.fb-modal-actions button')).find((b) =>
       b.textContent?.includes('Complete order')
     );
     act(() => {

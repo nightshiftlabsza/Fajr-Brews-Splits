@@ -1,3 +1,84 @@
+.stats-favorite-card {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  background: color-mix(in srgb, var(--color-surface-raised) 72%, var(--color-surface));
+}
+
+.stats-favorite-name {
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.stats-page {
+  max-width: var(--content-max-width, 1200px);
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+.stats-metric-card {
+  display: flex;
+  flex-direction: column;
+  min-height: 150px;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.stats-filter-header {
+  align-items: flex-start;
+}
+
+.stats-filter-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.stats-filter-pill {
+  min-height: 40px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-raised);
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+}
+
+.stats-filter-pill.is-active {
+  background: var(--color-accent-light);
+  border-color: color-mix(in srgb, var(--color-accent) 36%, var(--color-border));
+  color: var(--color-accent);
+}
+
+.stats-custom-range {
+  margin-top: var(--space-4);
+}
+
+.stats-favorite-panel {
+  max-width: 520px;
+}
+
+@media (max-width: 900px) {
+  .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 768px) {
+  .stats-grid { grid-template-columns: 1fr; }
+  .stats-filter-header { align-items: stretch; }
+  .stats-filter-pill { min-height: 44px; flex: 1 1 calc(50% - var(--space-2)); }
+}
+
 /* ============================================================
    Stats & Year in Coffee Styles (Lane W & Lane P)
    Token-driven, calm editorial coffee journal look.
@@ -70,7 +151,7 @@
 }
 
 .stats-picker-trigger:focus-visible {
-  outline: 2px solid var(--color-border-focus);
+  outline: var(--focus-ring);
   outline-offset: 2px;
 }
 
@@ -271,7 +352,7 @@
 }
 
 .stats-month-col:focus-visible {
-  outline: 2px solid var(--color-border-focus);
+  outline: var(--focus-ring);
   border-radius: var(--radius-sm);
 }
 
@@ -356,7 +437,7 @@
 }
 
 .stats-recap-banner:focus-visible {
-  outline: 2px solid var(--color-border-focus);
+  outline: var(--focus-ring);
   outline-offset: 2px;
 }
 
@@ -374,7 +455,7 @@
 }
 
 .stats-recap-badge {
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-weight: 600;
   padding: 2px 8px;
   border-radius: var(--radius-full);

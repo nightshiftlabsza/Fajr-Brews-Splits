@@ -180,7 +180,7 @@ export function SearchablePicker<T>({
         aria-label={ariaLabel}
       >
         {flattenedList.length === 0 ? (
-          <div className="fb-picker-empty" role="status">
+          <div className="fb-picker-empty" role="option" aria-disabled="true" aria-selected="false">
             <p>{emptyMessage}</p>
           </div>
         ) : (
@@ -188,7 +188,7 @@ export function SearchablePicker<T>({
             {/* Suggested Group */}
             {suggestedList.length > 0 && (
               <div className="fb-picker-group" role="group" aria-label={suggestedLabel}>
-                <div className="fb-picker-group-heading">{suggestedLabel}</div>
+                <div className="fb-picker-group-heading" aria-hidden="true">{suggestedLabel}</div>
                 {suggestedList.map((item, localIdx) => {
                   const globalIdx = localIdx;
                   const itemId = getId(item);
@@ -221,7 +221,7 @@ export function SearchablePicker<T>({
                 role="group"
                 aria-label={suggestedList.length > 0 ? allLabel : undefined}
               >
-                {suggestedList.length > 0 && <div className="fb-picker-group-heading">{allLabel}</div>}
+                {suggestedList.length > 0 && <div className="fb-picker-group-heading" aria-hidden="true">{allLabel}</div>}
                 {allList.map((item, localIdx) => {
                   const globalIdx = suggestedList.length + localIdx;
                   const itemId = getId(item);

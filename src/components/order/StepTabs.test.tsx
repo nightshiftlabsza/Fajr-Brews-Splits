@@ -133,6 +133,8 @@ describe('StepTabs', () => {
 
     expect(onSelectStep).not.toHaveBeenCalled();
     expect(tooltip?.classList.contains('is-visible')).toBe(true);
+    act(() => { coffeesTab.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); });
+    expect(tooltip?.classList.contains('is-visible')).toBe(false);
 
     const announcement = container.querySelector('[role="status"]');
     expect(announcement?.textContent).toContain('Complete setup first');

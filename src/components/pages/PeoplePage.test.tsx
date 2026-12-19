@@ -121,7 +121,7 @@ describe('PeoplePage deletion guards (BUG-ORD-09 / BUG-EDGE-05)', () => {
     expect(errorAlert?.textContent).toContain('Cannot remove "Alice" because they are the designated payer for active order "March Collective Drop"');
 
     // Confirm modal should not be opened
-    expect(container.querySelector('.fb-modal-card')).toBeNull();
+    expect(document.querySelector('.fb-modal-card')).toBeNull();
     // deletePerson should not have been called
     expect(mockStoreState.deletePerson).not.toHaveBeenCalled();
   });
@@ -162,7 +162,7 @@ describe('PeoplePage deletion guards (BUG-ORD-09 / BUG-EDGE-05)', () => {
     expect(errorAlert?.textContent).toContain('Cannot remove "Bob" because they have assigned coffee bags in active order "April Batch"');
 
     // Confirm modal should not be opened
-    expect(container.querySelector('.fb-modal-card')).toBeNull();
+    expect(document.querySelector('.fb-modal-card')).toBeNull();
     // deletePerson should not have been called
     expect(mockStoreState.deletePerson).not.toHaveBeenCalled();
   });
@@ -216,7 +216,7 @@ describe('PeoplePage deletion guards (BUG-ORD-09 / BUG-EDGE-05)', () => {
     expect(errorAlert).toBeTruthy();
     expect(errorAlert?.textContent).toContain('Cannot remove "Charlie" because they have assigned coffee bags in active order "May Roaster Special"');
 
-    expect(container.querySelector('.fb-modal-card')).toBeNull();
+    expect(document.querySelector('.fb-modal-card')).toBeNull();
     expect(mockStoreState.deletePerson).not.toHaveBeenCalled();
   });
 
@@ -255,9 +255,9 @@ describe('PeoplePage deletion guards (BUG-ORD-09 / BUG-EDGE-05)', () => {
     expect(container.querySelector('.alert-error')).toBeNull();
 
     // Confirmation modal is shown
-    const modal = container.querySelector('.fb-modal-card');
+    const modal = document.querySelector('.fb-modal-card');
     expect(modal).toBeTruthy();
-    expect(container.querySelector('.fb-modal-title')?.textContent).toContain('Remove "Diana"?');
+    expect(document.querySelector('.fb-modal-title')?.textContent).toContain('Remove "Diana"?');
 
     // Confirm button inside modal
     const confirmButton = Array.from(modal?.querySelectorAll('button') ?? []).find(
@@ -308,8 +308,8 @@ describe('PeoplePage deletion guards (BUG-ORD-09 / BUG-EDGE-05)', () => {
     expect(container.querySelector('.alert-error')).toBeNull();
 
     // Modal is opened
-    expect(container.querySelector('.fb-modal-card')).toBeTruthy();
-    expect(container.querySelector('.fb-modal-title')?.textContent).toContain('Remove "Evan"?');
+    expect(document.querySelector('.fb-modal-card')).toBeTruthy();
+    expect(document.querySelector('.fb-modal-title')?.textContent).toContain('Remove "Evan"?');
   });
 
   it('renders people in people-list with initials avatar, You badge, and title tooltips', async () => {
@@ -412,12 +412,13 @@ describe('PeoplePage deletion guards (BUG-ORD-09 / BUG-EDGE-05)', () => {
     });
 
     // Modal dialog is opened
-    const modalBackdrop = container.querySelector('.fb-modal-backdrop');
+    const modalBackdrop = document.querySelector('.fb-modal-backdrop');
     expect(modalBackdrop).toBeTruthy();
     expect(modalBackdrop?.getAttribute('role')).toBe('dialog');
     expect(modalBackdrop?.getAttribute('aria-modal')).toBe('true');
-    expect(container.querySelector('.fb-modal-card')).toBeTruthy();
-    expect(container.textContent).toContain('New person');
+    expect(document.querySelector('.fb-modal-card')).toBeTruthy();
+    expect(modalBackdrop?.textContent).toContain('New person');
+    expect(container.hasAttribute('inert')).toBe(true);
   });
 });
 

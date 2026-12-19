@@ -124,7 +124,7 @@ export function YearPicker({
         onClick={() => setIsOpen((prev) => !prev)}
         aria-haspopup="dialog"
         aria-expanded={isOpen}
-        aria-label="Choose coffee statistics period"
+        aria-label={getTriggerLabel() + ', choose coffee statistics period'}
       >
         <span>{getTriggerLabel()}</span>
         <span aria-hidden="true">▾</span>
@@ -162,9 +162,9 @@ export function YearPicker({
             {isMobile && <div className="stats-sheet-drag-handle" aria-hidden="true" />}
 
             <div className="stats-sheet-header">
-              <h3 id={titleId} className="stats-sheet-title">
+              <h2 id={titleId} className="stats-sheet-title">
                 Choose a year
-              </h3>
+              </h2>
               <button
                 type="button"
                 className="stats-sheet-close-btn"
@@ -178,6 +178,7 @@ export function YearPicker({
             <div className="stats-sheet-body">
               <button
                 type="button"
+                aria-pressed={!selectedYear && selectedRange.preset === 'all'}
                 className={`stats-sheet-row ${!selectedYear && selectedRange.preset === 'all' ? 'is-active' : ''}`}
                 onClick={() => {
                   onSelectYear(null);
@@ -199,6 +200,7 @@ export function YearPicker({
                   <button
                     key={year}
                     type="button"
+                    aria-pressed={isSelected}
                     className={`stats-sheet-row ${isSelected ? 'is-active' : ''}`}
                     onClick={() => {
                       onSelectYear(year);
@@ -236,6 +238,7 @@ export function YearPicker({
                 <button
                   key={preset}
                   type="button"
+                  aria-pressed={selectedRange.preset === preset}
                   className={`stats-sheet-row ${selectedRange.preset === preset ? 'is-active' : ''}`}
                   onClick={() => {
                     onSelectRange({ preset });
@@ -251,6 +254,7 @@ export function YearPicker({
 
               <button
                 type="button"
+                aria-pressed={selectedRange.preset === 'custom'}
                 className={`stats-sheet-row ${selectedRange.preset === 'custom' ? 'is-active' : ''}`}
                 onClick={() => {
                   setShowCustomFields(true);
@@ -272,6 +276,8 @@ export function YearPicker({
                     <input
                       id="stats-custom-start"
                       type="date"
+                      aria-invalid={customValidation?.status === 'invalid'}
+                      aria-describedby={customValidation && customValidation.status !== 'valid' ? 'period-feedback' : undefined}
                       className="input"
                       style={{ width: '100%', minHeight: '44px' }}
                       value={selectedRange.startDate ?? ''}
@@ -291,6 +297,8 @@ export function YearPicker({
                     <input
                       id="stats-custom-end"
                       type="date"
+                      aria-invalid={customValidation?.status === 'invalid'}
+                      aria-describedby={customValidation && customValidation.status !== 'valid' ? 'period-feedback' : undefined}
                       className="input"
                       style={{ width: '100%', minHeight: '44px' }}
                       value={selectedRange.endDate ?? ''}
@@ -304,12 +312,12 @@ export function YearPicker({
                     />
                   </div>
                   {customValidation?.status === 'incomplete' && (
-                    <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-warning)', padding: '2px 0' }}>
+                    <div id="period-feedback" role="status" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-warning)', padding: '2px 0' }}>
                       Select both a start and end date.
                     </div>
                   )}
                   {customValidation?.status === 'invalid' && (
-                    <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-danger, #d32f2f)', padding: '2px 0' }}>
+                    <div id="period-feedback" role="alert" style={{ fontSize: 'var(--text-xs)', color: 'var(--color-unpaid)', padding: '2px 0' }}>
                       Start date must be on or before end date.
                     </div>
                   )}

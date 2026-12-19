@@ -1,25 +1,25 @@
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useLayoutEffect, useEffect, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from './store/appStore';
 import type { ThemeMode } from './types';
-import { AuthPage } from './components/auth/AuthPage';
-import { PendingAccess } from './components/auth/PendingAccess';
 import { Header } from './components/layout/Header';
-import { OrderPage } from './components/pages/OrderPage';
-import { PeoplePage } from './components/pages/PeoplePage';
-import { MyStatsPage } from './components/pages/MyStatsPage';
-import { HistoryPage } from './components/pages/HistoryPage';
-import { ResetPasswordPage } from './components/auth/ResetPasswordPage';
-import { SettingsPage } from './components/pages/SettingsPage';
 import { SplitsLockup } from './components/brand/SplitsLockup';
 import type { AppTab } from './types';
 import { HOME_PATH, RESET_PASSWORD_PATH } from './lib/appConfig';
 import { supabase } from './lib/supabase';
 
 import './styles/globals.css';
-import './styles/stats.css';
-import './styles/stats-phone.css';
-import './styles/print.css';
+import { StatusBanner } from './components/ui/StatusBanner';
+import { LiveAnnouncer, announce } from './components/ui/LiveAnnouncer';
+
+const AuthPage = lazy(() => import('./components/auth/AuthPage').then(m => ({ default: m.AuthPage })));
+const PendingAccess = lazy(() => import('./components/auth/PendingAccess').then(m => ({ default: m.PendingAccess })));
+const OrderPage = lazy(() => import('./components/pages/OrderPage').then(m => ({ default: m.OrderPage })));
+const PeoplePage = lazy(() => import('./components/pages/PeoplePage').then(m => ({ default: m.PeoplePage })));
+const MyStatsPage = lazy(() => import('./components/pages/MyStatsPage').then(m => ({ default: m.MyStatsPage })));
+const HistoryPage = lazy(() => import('./components/pages/HistoryPage').then(m => ({ default: m.HistoryPage })));
+const ResetPasswordPage = lazy(() => import('./components/auth/ResetPasswordPage').then(m => ({ default: m.ResetPasswordPage })));
+const SettingsPage = lazy(() => import('./components/pages/SettingsPage').then(m => ({ default: m.SettingsPage })));
 
 function isRecoveryHash(hash: string): boolean {
   return hash.includes('type=recovery');
@@ -100,6 +100,17 @@ export function formatSnapshotSavedAt(isoString: string): string {
 }
 
 export default function App() {
+  useEffect(() => { void import('./styles/print.css'); }, []);
+  return <>
+    <a href="#main" className="skip-link">Skip to main content</a>
+    <LiveAnnouncer />
+    <Suspense fallback={<main id="main" tabIndex={-1} role="main"><p role="status">Loading…</p></main>}>
+      <AppView />
+    </Suspense>
+  </>;
+}
+
+function AppView() {
   const {
     initialize,
     isInitialized,
@@ -108,6 +119,7 @@ export default function App() {
     snapshotSavedAt,
     user,
     accessStatus,
+    loadArchives, archivesLoaded, linkedPersonId, memberRole, refreshParticipantPlans,
     hasSharedPlan,
     linkResolution,
     dismissLinkResolution,
@@ -121,7 +133,9 @@ export default function App() {
       snapshotSavedAt: s.snapshotSavedAt,
       user: s.user,
       accessStatus: s.accessStatus,
-      hasSharedPlan: s.orders.some(order => order.sharedPlan),
+      loadArchives: s.loadArchives, archivesLoaded: s.archivesLoaded,
+      linkedPersonId: s.linkedPersonId, memberRole: s.memberRole, refreshParticipantPlans: s.refreshParticipantPlans,
+      hasSharedPlan: s.orders.some(order => order.sharedPlan && order.status === 'planning' && !order.isArchived),
       linkResolution: s.linkResolution,
       dismissLinkResolution: s.dismissLinkResolution,
       confirmPersonLink: s.confirmPersonLink,
@@ -137,7 +151,8 @@ export default function App() {
   const [currentPath, setCurrentPath] = useState(getCurrentPath);
   const [joinError, setJoinError] = useState<string | null>(null);
   const [linkError, setLinkError] = useState<string | null>(null);
-  const previousTabRef = useRef<AppTab>('order');
+  const [refreshFailed, setRefreshFailed] = useState(false);
+  const [archiveError, setArchiveError] = useState(false);
   const tabScrollPositionsRef = useRef<Record<AppTab, number>>({
     order: 0,
     people: 0,
@@ -255,26 +270,70 @@ export default function App() {
     }
   }, [accessStatus, currentTab, hasSharedPlan]);
 
-  useEffect(() => {
-    if (typeof window === 'undefined') {
-      return;
-    }
-
-    const previousTab = previousTabRef.current;
-    if (previousTab === currentTab) {
-      return;
-    }
-
-    tabScrollPositionsRef.current[previousTab] = window.scrollY;
-    previousTabRef.current = currentTab;
-
-    const nextScrollY = tabScrollPositionsRef.current[currentTab] ?? 0;
-    const frameId = window.requestAnimationFrame(() => {
-      window.scrollTo({ top: nextScrollY, behavior: 'auto' });
-    });
-
-    return () => window.cancelAnimationFrame(frameId);
+  useLayoutEffect(() => {
+    const positions = tabScrollPositionsRef.current;
+    const frame = window.requestAnimationFrame(() => window.scrollTo({ top: positions[currentTab], behavior: 'auto' }));
+    return () => {
+      window.cancelAnimationFrame(frame);
+      positions[currentTab] = window.scrollY;
+    };
   }, [currentTab]);
+
+  useEffect(() => {
+    if (!linkedPersonId || !user || memberRole === 'owner' || memberRole === 'admin') return;
+    let stopped = false;
+    let busy = false;
+    let delay = 4000;
+    let timer: number | undefined;
+    function schedule() {
+      if (!stopped && !document.hidden && hasSharedPlan && currentTab === 'order') {
+        timer = window.setTimeout(refresh, delay);
+      }
+    }
+    async function refresh() {
+      if (busy || stopped || document.hidden) return;
+      busy = true;
+      let changed = false;
+      try {
+        changed = await refreshParticipantPlans();
+        if (!stopped) setRefreshFailed(false);
+      } catch {
+        if (!stopped) setRefreshFailed(true);
+      }
+      busy = false;
+      delay = changed ? 4000 : Math.min(30000, delay * 2);
+      schedule();
+    }
+    function catchUp() {
+      window.clearTimeout(timer);
+      if (!document.hidden) void refresh();
+    }
+    schedule();
+    document.addEventListener('visibilitychange', catchUp);
+    return () => {
+      stopped = true;
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', catchUp);
+    };
+  }, [user, linkedPersonId, memberRole, currentTab, hasSharedPlan, refreshParticipantPlans]);
+
+  const needsHistory = currentTab === 'history' || currentTab === 'my-stats';
+  useEffect(() => {
+    setArchiveError(false);
+    if (!needsHistory || !user || isSyncing || archivesLoaded || !loadArchives) return;
+    let active = true;
+    void loadArchives().catch(() => { if (active) setArchiveError(true); });
+    return () => { active = false; };
+  }, [needsHistory, currentTab, user, isSyncing, archivesLoaded, loadArchives]);
+
+  useEffect(() => {
+    const titles = { order: 'Order', people: 'People', history: 'Past orders', 'my-stats': 'My Stats', settings: 'Settings' };
+    const title = !isInitialized || accessStatus === 'checking' ? 'Loading'
+      : authMode === 'recovery' || currentPath === RESET_PASSWORD_PATH ? 'Reset password'
+      : !user ? 'Sign in' : accessStatus === 'none' ? 'Pending access' : titles[currentTab];
+    announce(title);
+    document.title = title + ' · Fajr Brews Splits';
+  }, [currentTab, user, authMode, accessStatus, currentPath, isInitialized]);
 
   useEffect(() => {
     if (user && authMode !== 'recovery' && currentPath === RESET_PASSWORD_PATH) {
@@ -309,7 +368,7 @@ export default function App() {
   // Loading splash: keep visible while initializing store or resolving auth session
   if (!isInitialized || accessStatus === 'checking') {
     return (
-      <div style={{
+      <main id="main" tabIndex={-1} aria-label="Loading" style={{
         minHeight: '100vh',
         display: 'flex',
         flexDirection: 'column',
@@ -323,6 +382,7 @@ export default function App() {
         <div style={{ display: 'flex', justifyContent: 'center' }}>
           <SplitsLockup size="large" />
         </div>
+        <h1 className="sr-only">Loading workspace</h1>
         <div className="spinner" />
         {initTimeout && (
           <div style={{ marginTop: 'var(--space-3)', maxWidth: 320 }}>
@@ -341,13 +401,13 @@ export default function App() {
             </button>
           </div>
         )}
-      </div>
+      </main>
     );
   }
 
   if (authMode === 'recovery' || (!user && currentPath === RESET_PASSWORD_PATH)) {
     return (
-      <ResetPasswordPage
+      <main id="main" tabIndex={-1}><ResetPasswordPage
         onComplete={() => {
           setAuthMode('default');
           updatePath(HOME_PATH, { replace: true });
@@ -356,18 +416,18 @@ export default function App() {
           setAuthMode('default');
           updatePath(HOME_PATH, { replace: true });
         }}
-      />
+      /></main>
     );
   }
 
   // Not logged in
   if (!user) {
-    return <AuthPage initialError={authError || undefined} />;
+    return <main id="main" tabIndex={-1}><AuthPage initialError={authError || undefined} /></main>;
   }
 
   // Logged in but not linked to any accessible records yet
   if (accessStatus === 'none') {
-    return <>{joinError && <p className="alert alert-error" role="alert">{joinError}</p>}<PendingAccess /></>;
+    return <main id="main" tabIndex={-1}>{joinError && <StatusBanner urgent className="alert alert-error">{joinError}</StatusBanner>}<PendingAccess /></main>;
   }
 
   const participantOnly = accessStatus === 'participant';
@@ -435,12 +495,13 @@ export default function App() {
         </aside>
       )}
 
-      <main className="app-main">
-        {joinError && <p className="alert alert-error" role="alert">{joinError}</p>}
-        {hasSharedPlan && error && !snapshotSavedAt && <p className="alert alert-error" role="alert">{error}</p>}
+      <main className="app-main" id="main" tabIndex={-1}>
+        {joinError && <StatusBanner urgent className="alert alert-error">{joinError}</StatusBanner>}
+        {hasSharedPlan && refreshFailed && <StatusBanner urgent className="alert alert-warning">Reconnecting. The coffee list may be out of date.</StatusBanner>}
+        {hasSharedPlan && error && !snapshotSavedAt && <StatusBanner urgent className="alert alert-error">{error}</StatusBanner>}
         {linkResolution.status === 'auto-linked' && linkResolution.person && (
           <div className="page-container" style={{ paddingBottom: 0 }}>
-            <div className="alert alert-success" style={{ marginBottom: 'var(--space-4)' }}>
+            <div className="alert alert-success" role="status" style={{ marginBottom: 'var(--space-4)' }}>
               Your account is now linked to {linkResolution.person.name}. Orders you were already part of are now available.
               <button
                 className="btn btn-ghost btn-sm"
@@ -459,9 +520,9 @@ export default function App() {
             <div className="card card-padded alert-info" style={{ marginBottom: 'var(--space-4)' }}>
               <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 'var(--space-3)', flexWrap: 'wrap' }}>
                 <div>
-                  <h4 style={{ margin: 0, marginBottom: 'var(--space-1)', fontWeight: 700, color: 'var(--color-text-primary)' }}>
+                  <h2 style={{ margin: 0, marginBottom: 'var(--space-1)', fontWeight: 700, color: 'var(--color-text-primary)' }}>
                     Confirm your participant profile
-                  </h4>
+                  </h2>
                   <p style={{ margin: 0, fontSize: '0.875rem', color: 'var(--color-text-muted)' }}>
                     {linkResolution.status === 'needs-confirmation'
                       ? 'We found a possible match for your account in the workspace directory. Confirm to link your past orders and personal stats.'
@@ -481,7 +542,7 @@ export default function App() {
               </div>
 
               {linkError && (
-                <div className="alert alert-error" style={{ marginTop: 'var(--space-3)', marginBottom: 'var(--space-3)' }}>
+                <div className="alert alert-error" role="alert" style={{ marginTop: 'var(--space-3)', marginBottom: 'var(--space-3)' }}>
                   {linkError}
                 </div>
               )}
@@ -509,24 +570,19 @@ export default function App() {
           </div>
         )}
 
-        {(!participantOnly || hasSharedPlan) && (
-          <section className={`app-page ${currentTab === 'order' ? 'is-active' : ''}`} aria-hidden={currentTab !== 'order'}>
-            <OrderPage onNavigateToHistory={() => setCurrentTab('history')} />
-          </section>
-        )}
-        {!participantOnly && (
-          <section className={`app-page ${currentTab === 'people' ? 'is-active' : ''}`} aria-hidden={currentTab !== 'people'}>
-            <PeoplePage />
-          </section>
-        )}
-        <section className={`app-page ${currentTab === 'my-stats' ? 'is-active' : ''}`} aria-hidden={currentTab !== 'my-stats'}>
-          <MyStatsPage />
-        </section>
-        <section className={`app-page ${currentTab === 'history' ? 'is-active' : ''}`} aria-hidden={currentTab !== 'history'}>
-          <HistoryPage participantOnly={participantOnly} />
-        </section>
-        <section className={`app-page ${currentTab === 'settings' ? 'is-active' : ''}`} aria-hidden={currentTab !== 'settings'}>
-          <SettingsPage />
+        <section className="app-page">
+          {needsHistory && archivesLoaded === false && accessStatus === 'member' ? (
+            archiveError ? <p role="alert">Could not load past orders. <button onClick={() => {
+              setArchiveError(false);
+              void loadArchives().catch(() => setArchiveError(true));
+            }}>Retry</button></p> : <p role="status">Loading past orders…</p>
+          ) : <>
+            {currentTab === 'order' && (!participantOnly || hasSharedPlan) && <OrderPage onNavigateToHistory={() => setCurrentTab('history')} />}
+            {currentTab === 'people' && !participantOnly && <PeoplePage />}
+            {currentTab === 'my-stats' && <MyStatsPage />}
+            {currentTab === 'history' && <HistoryPage participantOnly={participantOnly} />}
+            {currentTab === 'settings' && <SettingsPage />}
+          </>}
         </section>
       </main>
     </div>

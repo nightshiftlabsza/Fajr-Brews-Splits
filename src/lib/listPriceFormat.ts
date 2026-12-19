@@ -1,5 +1,16 @@
 import { getCurrency } from '../data/currencies';
 
+const currencies = new Map<string, Intl.NumberFormat>();
+function currencyFormatter(currency: string) {
+  let formatter = currencies.get(currency);
+  if (!formatter) {
+    formatter = new Intl.NumberFormat('en', { style: 'currency', currency, currencyDisplay: 'narrowSymbol' });
+    if (currencies.size >= 32) currencies.clear();
+    currencies.set(currency, formatter);
+  }
+  return formatter;
+}
+
 /**
  * Formats a coffee's price per bag in the roaster's chosen currency.
  * This is used ONLY to label the roaster's catalog prices.
@@ -20,11 +31,7 @@ export function formatListPrice(price: number, currencyCode?: string | null): st
   }
 
   try {
-    const formatted = new Intl.NumberFormat('en', {
-      style: 'currency',
-      currency: cleanCode,
-      currencyDisplay: 'narrowSymbol',
-    }).format(price);
+    const formatted = currencyFormatter(cleanCode).format(price);
 
     // Normalize any non-breaking spaces or narrow non-breaking spaces from Intl
     return formatted.replace(/[\u00A0\u202F]/g, ' ');
@@ -46,11 +53,7 @@ export function getListCurrencySymbol(currencyCode?: string | null): string {
   if (known) return known.symbol;
 
   try {
-    const parts = new Intl.NumberFormat('en', {
-      style: 'currency',
-      currency: currencyCode.toUpperCase().trim(),
-      currencyDisplay: 'narrowSymbol',
-    }).formatToParts(0);
+    const parts = currencyFormatter(currencyCode.toUpperCase().trim()).formatToParts(0);
     const symbolPart = parts.find((p) => p.type === 'currency');
     return symbolPart ? symbolPart.value : currencyCode.toUpperCase().trim();
   } catch {

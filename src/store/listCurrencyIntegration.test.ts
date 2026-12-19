@@ -46,6 +46,7 @@ function makeMockSupabase(initialOrders: DbOrder[] = []) {
       eq: vi.fn().mockReturnThis(),
       or: vi.fn().mockReturnThis(),
       order: vi.fn().mockReturnThis(),
+      range: vi.fn().mockResolvedValue({ data: [], error: null }),
       maybeSingle: vi.fn().mockImplementation(() => Promise.resolve({ data: resolveDataFn(), error: null })),
       single: vi.fn().mockImplementation(() => Promise.resolve({ data: resolveDataFn(), error: null })),
       then: (onfulfilled: any, onrejected: any) =>

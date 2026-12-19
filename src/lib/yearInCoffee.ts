@@ -247,45 +247,45 @@ export function resolveCanonicalRoaster(
 }
 
 export function countBagsSharedIn(order: Order, personId: string): number {
-  let bagCount = 0;
+  return order.lots.reduce((total, lot) => total + countLotBags(lot, personId), 0);
+}
 
-  for (const lot of order.lots) {
-    if (lot.bags && lot.bags.length > 0) {
-      const matchingBags = lot.bags.filter((bag) =>
-        bag.buyers.some((buyer) => buyer.personId === personId && buyer.grams > 0),
-      );
-      bagCount += matchingBags.length;
-    } else if (lot.bagAllocations && lot.bagAllocations.length > 0) {
-      const distinctBags = new Set<string | number>();
-      for (const allocation of lot.bagAllocations) {
-        if (
-          allocation.participants.some(
-            (participant) => participant.personId === personId && participant.shareGrams > 0,
-          )
-        ) {
-          distinctBags.add(allocation.bagIndex ?? allocation.id);
-        }
-      }
-      bagCount += distinctBags.size;
-    } else if (lot.shares && lot.shares.some((share) => typeof share.bagIndex === 'number')) {
-      const distinctBags = new Set<number>();
-      for (const share of lot.shares) {
-        if (share.personId === personId && share.shareGrams > 0 && typeof share.bagIndex === 'number') {
-          distinctBags.add(share.bagIndex);
-        }
-      }
-      bagCount += distinctBags.size;
-    } else {
-      const personLotGrams = (lot.shares ?? []).reduce((sum, share) => {
-        return share.personId === personId ? sum + (share.shareGrams || 0) : sum;
-      }, 0);
-      if (personLotGrams > 0) {
-        const bagSize = lot.gramsPerBag || 250;
-        bagCount += Math.ceil(personLotGrams / bagSize);
+function countLotBags(lot: CoffeeLot, personId: string) {
+  let bagCount = 0;
+  if (lot.bags && lot.bags.length > 0) {
+    const matchingBags = lot.bags.filter((bag) =>
+      bag.buyers.some((buyer) => buyer.personId === personId && buyer.grams > 0),
+    );
+    bagCount += matchingBags.length;
+  } else if (lot.bagAllocations && lot.bagAllocations.length > 0) {
+    const distinctBags = new Set<string | number>();
+    for (const allocation of lot.bagAllocations) {
+      if (
+        allocation.participants.some(
+          (participant) => participant.personId === personId && participant.shareGrams > 0,
+        )
+      ) {
+        distinctBags.add(allocation.bagIndex ?? allocation.id);
       }
     }
+    bagCount += distinctBags.size;
+  } else if (lot.shares && lot.shares.some((share) => typeof share.bagIndex === 'number')) {
+    const distinctBags = new Set<number>();
+    for (const share of lot.shares) {
+      if (share.personId === personId && share.shareGrams > 0 && typeof share.bagIndex === 'number') {
+        distinctBags.add(share.bagIndex);
+      }
+    }
+    bagCount += distinctBags.size;
+  } else {
+    const personLotGrams = (lot.shares ?? []).reduce((sum, share) => {
+      return share.personId === personId ? sum + (share.shareGrams || 0) : sum;
+    }, 0);
+    if (personLotGrams > 0) {
+      const bagSize = lot.gramsPerBag || 250;
+      bagCount += Math.ceil(personLotGrams / bagSize);
+    }
   }
-
   return bagCount;
 }
 
@@ -320,104 +320,57 @@ export function getCountedOrders(
   const entries: CountedOrderEntry[] = [];
   let skippedCount = 0;
 
+  const byId = new Map<string, number>();
+  const byName = new Map<string, number>();
+  roasters.forEach((roaster, i) => {
+    const key = normalizeRoasterName(roaster.name);
+    if (!byId.has(roaster.id)) byId.set(roaster.id, i);
+    if (!byName.has(key)) byName.set(key, i);
+  });
+
   const eligibleOrders = orders.filter(
     (order) => order.status === 'completed' || order.status === 'archived' || order.isArchived,
   );
 
   for (const order of eligibleOrders) {
-    const rawGrams = order.lots.reduce((total, lot) => {
-      return total + getPersonGramsInLot(lot, personId);
-    }, 0);
-
-    if (rawGrams <= 0) {
-      continue;
+    const personLots: PersonLotGrams[] = [];
+    let bagsSharedIn = 0;
+    let rawGrams = 0;
+    let hasOtherBuyers = false;
+    for (const lot of order.lots) {
+      const grams = getPersonGramsInLot(lot, personId);
+      rawGrams += grams;
+      if (grams > 0) personLots.push({ name: lot.name.trim() || 'Coffee', grams });
+      bagsSharedIn += countLotBags(lot, personId);
+      hasOtherBuyers ||= Boolean(
+        lot.bags?.some(b => b.buyers.some(buyer => buyer.personId !== personId && buyer.grams > 0)) ||
+        lot.shares?.some(s => s.personId !== personId && s.shareGrams > 0));
     }
-
-    const calcResult = calculate(order, personNames);
-    if (calcResult.isValid) {
-      const personCalc = calcResult.personCalcs[personId];
-      if (personCalc && personCalc.totalGrams > 0) {
-        const roaster = resolveOrderRoaster(order, roasters);
-        const canonicalRoaster = resolveCanonicalRoaster(roaster, roasters);
-        const bagsSharedIn = countBagsSharedIn(order, personId);
-        const personLots: PersonLotGrams[] = [];
-        for (const lot of order.lots) {
-          const g = getPersonGramsInLot(lot, personId);
-          if (g > 0) {
-            personLots.push({
-              name: lot.name.trim() || 'Coffee',
-              grams: g,
-            });
-          }
-        }
-        const lotNames = personLots.map((p) => p.name);
-
-        entries.push({
-          order,
-          personCalc: {
-            totalGrams: personCalc.totalGrams,
-            totalFinal: personCalc.totalFinal,
-          },
-          roaster,
-          canonicalRoaster,
-          bagsSharedIn,
-          lotNames,
-          personLots,
-        });
-        continue;
-      }
-    }
-
-    const hasOtherBuyers = order.lots.some(
-      (lot) =>
-        lot.bags?.some((b) => b.buyers.some((buyer) => buyer.personId !== personId && buyer.grams > 0)) ||
-        lot.shares?.some((s) => s.personId !== personId && s.shareGrams > 0),
-    );
-
-    if (!hasOtherBuyers && rawGrams > 0) {
-      const projectedOrder: Order = {
+    if (rawGrams <= 0) continue;
+    const result = calculate(order, personNames);
+    let calc = result.isValid ? result.personCalcs[personId] : undefined;
+    if ((!calc || calc.totalGrams <= 0) && !hasOtherBuyers) {
+      const projected = calculate({
         ...order,
         payerId: order.payerId || personId,
-        lots: order.lots.map((lot) => ({
-          ...lot,
-          quantity: lot.bags && lot.bags.length > 0 ? lot.bags.length : 1,
-        })),
-      };
-      const projectedCalc = calculate(projectedOrder, personNames);
-      if (projectedCalc.isValid && projectedCalc.personCalcs[personId]) {
-        const pCalc = projectedCalc.personCalcs[personId];
-        const roaster = resolveOrderRoaster(order, roasters);
-        const canonicalRoaster = resolveCanonicalRoaster(roaster, roasters);
-        const bagsSharedIn = countBagsSharedIn(order, personId);
-        const personLots: PersonLotGrams[] = [];
-        for (const lot of projectedOrder.lots) {
-          const g = getPersonGramsInLot(lot, personId);
-          if (g > 0) {
-            personLots.push({
-              name: lot.name.trim() || 'Coffee',
-              grams: g,
-            });
-          }
-        }
-        const lotNames = personLots.map((p) => p.name);
-
-        entries.push({
-          order,
-          personCalc: {
-            totalGrams: pCalc.totalGrams,
-            totalFinal: pCalc.totalFinal,
-          },
-          roaster,
-          canonicalRoaster,
-          bagsSharedIn,
-          lotNames,
-          personLots,
-        });
-        continue;
-      }
+        lots: order.lots.map(lot => ({ ...lot, quantity: lot.bags?.length || 1 })),
+      }, personNames);
+      calc = projected.isValid ? projected.personCalcs[personId] : undefined;
     }
-
-    skippedCount++;
+    if (!calc || calc.totalGrams <= 0) {
+      skippedCount++;
+      continue;
+    }
+    const index = byId.get(order.roasterId ?? '');
+    const roaster = resolveOrderRoaster(order, index === undefined ? [] : [roasters[index]]);
+    const firstMatch = Math.min(byId.get(roaster?.id ?? '') ?? Infinity,
+      byName.get(normalizeRoasterName(roaster?.name ?? '')) ?? Infinity);
+    entries.push({
+      order, roaster, bagsSharedIn, personLots,
+      personCalc: { totalGrams: calc.totalGrams, totalFinal: calc.totalFinal },
+      canonicalRoaster: resolveCanonicalRoaster(roaster, Number.isFinite(firstMatch) ? [roasters[firstMatch]] : []),
+      lotNames: personLots.map(lot => lot.name),
+    });
   }
 
   entries.sort((a, b) => {
@@ -437,6 +390,10 @@ export function getCountedYears(
   roasters: Roaster[],
 ): string[] {
   const { entries } = getCountedOrders(orders, personId, personNames, roasters);
+  return yearsFromEntries(entries);
+}
+
+export function yearsFromEntries(entries: CountedOrderEntry[]) {
   const years = new Set<string>();
 
   for (const entry of entries) {

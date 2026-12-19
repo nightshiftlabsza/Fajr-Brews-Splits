@@ -127,9 +127,6 @@ export function PersonPickerList({
               <label
                 key={person.id}
                 htmlFor={checkboxId}
-                role="checkbox"
-                aria-checked={isSelected}
-                tabIndex={0}
                 onKeyDown={(e) => handleRowKeyDown(e, person.id)}
                 className={`fb-person-picker-row ${isSelected ? 'is-selected' : ''}`}
               >
@@ -138,8 +135,7 @@ export function PersonPickerList({
                   type="checkbox"
                   checked={isSelected}
                   onChange={() => onTogglePerson(person.id)}
-                  tabIndex={-1}
-                  className="fb-person-picker-checkbox"
+                  className="fb-person-picker-checkbox sr-only"
                   aria-label={person.name}
                 />
                 <span className="fb-person-picker-custom-check" aria-hidden="true">

@@ -1,3 +1,5 @@
+import { LoadingButton } from '../ui/LoadingButton';
+import { StatusBanner } from '../ui/StatusBanner';
 import { useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import type { PersonLinkCandidate } from '../../types';
@@ -63,9 +65,9 @@ export function PendingAccess() {
         <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 'var(--space-6)' }}>
           <SplitsLockup size="large" />
         </div>
-        <h2 style={{ marginBottom: 'var(--space-3)' }}>
+        <h1 style={{ marginBottom: 'var(--space-3)' }}>
           {hasCandidates ? 'Confirm your match' : 'Access pending'}
-        </h2>
+        </h1>
         <p style={{ marginBottom: 'var(--space-2)', color: 'var(--color-text-secondary)' }}>
           Signed in as:
         </p>
@@ -118,13 +120,13 @@ export function PendingAccess() {
             <div style={{ fontSize: '0.875rem', color: 'var(--color-text-secondary)', marginBottom: 'var(--space-4)' }}>
               Link your profile ({formatCandidateDetail(linkResolution.candidates[0])}) to see your orders and invoices.
             </div>
-            <button
+            <LoadingButton loading={submittingPersonId === linkResolution.candidates[0].personId}
               className="btn btn-primary"
               onClick={() => handleConfirm(linkResolution.candidates[0].personId)}
               disabled={submittingPersonId === linkResolution.candidates[0].personId}
             >
-              {submittingPersonId === linkResolution.candidates[0].personId ? <span className="spinner" style={{ width: 16, height: 16 }} /> : 'Yes, link my profile'}
-            </button>
+              {'Yes, link my profile'}
+            </LoadingButton>
           </div>
         )}
 
@@ -138,7 +140,7 @@ export function PendingAccess() {
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
               {linkResolution.candidates.map((candidate) => (
-                <button
+                <LoadingButton loading={submittingPersonId === candidate.personId}
                   key={candidate.personId}
                   className="btn btn-secondary"
                   style={{ justifyContent: 'space-between', textAlign: 'left' }}
@@ -151,8 +153,8 @@ export function PendingAccess() {
                       {formatCandidateDetail(candidate)}
                     </span>
                   </span>
-                  {submittingPersonId === candidate.personId ? <span className="spinner" style={{ width: 16, height: 16 }} /> : 'Link'}
-                </button>
+                  {'Link'}
+                </LoadingButton>
               ))}
             </div>
           </div>
@@ -165,9 +167,9 @@ export function PendingAccess() {
         )}
 
         {error && (
-          <div className="alert alert-error" style={{ marginBottom: 'var(--space-4)', textAlign: 'left' }}>
+          <StatusBanner urgent className="alert alert-error" style={{ marginBottom: 'var(--space-4)', textAlign: 'left' }}>
             {error}
-          </div>
+          </StatusBanner>
         )}
 
         <button className="btn btn-secondary" onClick={signOut}>

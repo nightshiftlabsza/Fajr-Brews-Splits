@@ -121,3 +121,23 @@ describe('shared split permissions', () => {
     expect(edit).toContain("o.lots IS DISTINCT FROM p_previous->'lots'");
   });
 });
+
+it('keeps the private lookup indexed, backfilled and synchronized', () => {
+  const migration = readFileSync('supabase/migrations/20261220_order_lookup.sql', 'utf8');
+  expect(schema).toContain(migration.trim());
+  expect(migration).toContain('ENABLE ROW LEVEL SECURITY');
+  expect(migration).toContain('AFTER INSERT OR UPDATE OF workspace_id, payer_id, lots');
+  expect(migration).toContain('ON DELETE CASCADE');
+  expect(migration).toContain('CROSS JOIN LATERAL public.order_people_flags');
+  expect(migration).toContain('FULL JOIN public.order_participant_people');
+  expect(migration).toContain('AND x.split_member');
+  expect(migration).toContain('AND o.directory_visible');
+  expect(migration).toContain("THEN o.goods_total_zar ELSE coalesce((");
+  expect(migration).toContain("WHERE buyer->>'personId' = o.person_id::text");
+  const access = migration.split('FUNCTION public.can_access_person')[1].split('$$;')[0];
+  expect(access).toContain('public.order_people');
+  expect(access).toContain('op.user_id = auth.uid()');
+  expect(access).not.toMatch(/lots|jsonb/);
+  expect(migration.indexOf('NOT p_active_only OR NOT o.is_archived')).toBeLessThan(migration.indexOf('jsonb_agg'));
+  expect(migration).not.toContain('order_includes_person');
+});

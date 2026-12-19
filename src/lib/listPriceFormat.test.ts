@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { calculate } from './calculations';
 import { formatListPrice, getListCurrencySymbol } from './listPriceFormat';
 import type { CoffeeLot, Fee } from '../types';
@@ -141,4 +141,15 @@ describe('listPriceFormat helper', () => {
     expect(resultWithEur.isValid).toBe(true);
     expect(resultWithEur.totalOrderZar).toBe(1350);
   });
+});
+
+it('reuses a formatter for repeated values with the same options', () => {
+  const spy = vi.spyOn(Intl, 'NumberFormat');
+  try {
+    const first = formatListPrice(1234.5, 'BWP');
+    expect(formatListPrice(1234.5, 'BWP')).toBe(first);
+    expect(spy).toHaveBeenCalledOnce();
+  } finally {
+    spy.mockRestore();
+  }
 });

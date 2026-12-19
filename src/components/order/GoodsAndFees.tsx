@@ -1,3 +1,6 @@
+import { StatusBanner } from '../ui/StatusBanner';
+import { LoadingButton } from '../ui/LoadingButton';
+import { FormField } from '../ui/FormField';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import type { Order, Fee, FeeAllocationType } from '../../types';
@@ -169,15 +172,16 @@ export function GoodsAndFees({ order, registerCommit, onOrderChange, onContinue 
     <form key={editingFeeId} className="fee-editor" onSubmit={event => { event.preventDefault(); void saveFee(); }}>
       <div className="fee-fields">
         <div className="field">
-          <label className="field-label" htmlFor="fee-label-input">Fee name</label>
-          <input id="fee-label-input" className="input" autoFocus placeholder="e.g. Shipping"
-            value={feeLabel} onChange={e => setFeeLabel(e.target.value)} />
+          <FormField label="Fee name" errorId={feeError.startsWith('Fee name') ? 'GoodsAndFees-error' : undefined}>
+            <input id="fee-label-input" className="input" autoFocus placeholder="e.g. Shipping"
+              value={feeLabel} onChange={e => setFeeLabel(e.target.value)} />
+          </FormField>
         </div>
         <div className="field">
           <label className="field-label" htmlFor="fee-amount-input">Amount (ZAR)</label>
           <div className="rand-input">
             <span aria-hidden="true">R</span>
-            <input id="fee-amount-input" className="input" inputMode="decimal"
+            <input id="fee-amount-input" aria-invalid={feeError.startsWith('Fee amount')} aria-describedby={feeError.startsWith('Fee amount') ? 'GoodsAndFees-error' : undefined} className="input" inputMode="decimal"
               placeholder="0.00" value={feeAmount} onChange={e => setFeeAmount(e.target.value)} />
           </div>
         </div>
@@ -195,7 +199,7 @@ export function GoodsAndFees({ order, registerCommit, onOrderChange, onContinue 
       {feeType === 'specific_person' && (
         <div className="field">
           <label className="field-label" htmlFor="fee-person">Charged to</label>
-          <select id="fee-person" className="select" value={feePersonId} onChange={e => setFeePersonId(e.target.value)}>
+          <select id="fee-person" aria-invalid={feeError.includes('select a person')} aria-describedby={feeError.includes('select a person') ? 'GoodsAndFees-error' : undefined} className="select" value={feePersonId} onChange={e => setFeePersonId(e.target.value)}>
             <option value="">Choose a person</option>
             {people.filter(person => !order.sharedPlan || person.id === linkedPersonId).map(person => (
               <option key={person.id} value={person.id}>{person.name}</option>
@@ -203,7 +207,7 @@ export function GoodsAndFees({ order, registerCommit, onOrderChange, onContinue 
           </select>
         </div>
       )}
-      {feeError && <p className="alert alert-error" role="alert">{feeError}</p>}
+      {feeError && <StatusBanner urgent className="alert alert-error" id="GoodsAndFees-error">{feeError}</StatusBanner>}
       <div className="entry-actions">
         {editingFee && (
           <button type="button" className="btn btn-ghost btn-danger-text" onClick={() => setDeleteFeeTarget(editingFee)}>
@@ -211,7 +215,7 @@ export function GoodsAndFees({ order, registerCommit, onOrderChange, onContinue 
           </button>
         )}
         <button type="button" className="btn btn-ghost" onClick={() => setEditingFeeId(null)}>Cancel</button>
-        <button type="submit" disabled={savingFee} className="btn btn-primary">{editingFee ? 'Save changes' : 'Add fee'}</button>
+        <LoadingButton type="submit" loading={savingFee} className="btn btn-primary">{editingFee ? 'Save changes' : 'Add fee'}</LoadingButton>
       </div>
     </form>
   );
@@ -236,7 +240,7 @@ export function GoodsAndFees({ order, registerCommit, onOrderChange, onContinue 
         </div>
       </div>
 
-      {goodsError && <p className="alert alert-error" id="charge-error" role="alert">{goodsError}</p>}
+      {goodsError && <StatusBanner urgent className="alert alert-error" id="charge-error">{goodsError}</StatusBanner>}
 
       <section aria-labelledby="fee-heading">
         <div className="entry-heading">

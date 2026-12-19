@@ -6,6 +6,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PersonLinkResolution } from './types';
 
 const mockStoreState = {
+  hasSharedPlan: false,
+  linkedPersonId: null as string | null,
+  refreshParticipantPlans: vi.fn().mockResolvedValue(false),
   initialize: vi.fn().mockResolvedValue(undefined),
   isInitialized: true,
   isLoading: false,
@@ -120,6 +123,7 @@ describe('App loading shell', () => {
     container = document.createElement('div');
     document.body.appendChild(container);
     root = createRoot(container);
+    vi.stubGlobal('scrollTo', vi.fn());
     vi.stubGlobal(
       'matchMedia',
       vi.fn().mockReturnValue({
@@ -153,6 +157,34 @@ describe('App loading shell', () => {
     vi.unstubAllGlobals();
   });
 
+  it('does not poll idle accounts, catches up on visibility and backs off until a change', async () => {
+    vi.useFakeTimers();
+    mockStoreState.linkedPersonId = 'p';
+    const refresh = mockStoreState.refreshParticipantPlans;
+    try {
+      await act(async () => root.render(<App />));
+      await act(async () => { await vi.advanceTimersByTimeAsync(31000); });
+      expect(refresh).not.toHaveBeenCalled();
+      document.dispatchEvent(new Event('visibilitychange'));
+      expect(refresh).toHaveBeenCalledOnce();
+      mockStoreState.hasSharedPlan = true;
+      await act(async () => root.render(<App />));
+      for (const [i, delay] of [4000, 8000, 16000, 30000, 30000, 4000].entries()) {
+        if (i === 0) refresh.mockRejectedValueOnce(new Error('Offline'));
+        if (i === 4) refresh.mockResolvedValueOnce(true);
+        await act(async () => { await vi.advanceTimersByTimeAsync(delay - 1); });
+        expect(refresh).toHaveBeenCalledTimes(i + 1);
+        await act(async () => { await vi.advanceTimersByTimeAsync(1); });
+        expect(refresh).toHaveBeenCalledTimes(i + 2);
+        expect(container.textContent?.includes('Reconnecting.')).toBe(i === 0);
+      }
+    } finally {
+      mockStoreState.hasSharedPlan = false;
+      mockStoreState.linkedPersonId = null;
+      vi.useRealTimers();
+    }
+  });
+
   it('keeps the app visible during background loading after initialization', async () => {
     mockStoreState.isLoading = true;
 
@@ -163,7 +195,8 @@ describe('App loading shell', () => {
 
     expect(container.textContent).toContain('Order');
     expect(container.textContent).toContain('OrderPage');
-    expect(container.textContent).toContain('MyStatsPage');
+    expect(container.textContent).not.toContain('MyStatsPage');
+    expect(container.querySelectorAll('main')).toHaveLength(1);
     expect(container.textContent).not.toContain('Fajr Brews');
   });
 
@@ -187,7 +220,10 @@ describe('App loading shell', () => {
     });
 
     expect(container.textContent).toContain('MyStatsPage');
+    expect(container.textContent).not.toContain('HistoryPage');
+    await act(async () => container.querySelector<HTMLButtonElement>('[data-tab="history"]')?.click());
     expect(container.textContent).toContain('HistoryPage');
+    expect(container.textContent).not.toContain('MyStatsPage');
     expect(container.textContent).not.toContain('OrderPage');
   });
 
@@ -204,6 +240,24 @@ describe('App loading shell', () => {
     expect(container.textContent).toContain('OrderPage');
   });
 
+  it('restores each mounted page scroll position and title', async () => {
+    vi.useFakeTimers();
+    try {
+      await act(async () => root.render(<App />));
+      vi.stubGlobal('scrollY', 310);
+      await act(async () => container.querySelector<HTMLButtonElement>('[data-tab="history"]')?.click());
+      await act(async () => { await vi.advanceTimersByTimeAsync(32); });
+      expect(window.scrollTo).toHaveBeenLastCalledWith({ top: 0, behavior: 'auto' });
+      expect(document.title).toContain('Past orders');
+      vi.stubGlobal('scrollY', 75);
+      await act(async () => container.querySelector<HTMLButtonElement>('[data-tab="order"]')?.click());
+      await act(async () => { await vi.advanceTimersByTimeAsync(32); });
+      expect(window.scrollTo).toHaveBeenLastCalledWith({ top: 310, behavior: 'auto' });
+      expect(document.title).toContain('Order');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
   it('does NOT call initialize() when switching tabs 25 times and shows ZERO loading spinners', async () => {
     mockStoreState.isInitialized = true;
     mockStoreState.isLoading = false;

@@ -1,3 +1,6 @@
+import { LoadingButton } from '../ui/LoadingButton';
+import { StatusBanner } from '../ui/StatusBanner';
+import { FormField } from '../ui/FormField';
 import { useEffect, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '../../store/appStore';
@@ -25,7 +28,7 @@ export function SettingsPage() {
   const {
     user, memberRole, accessStatus, settings, setTheme, setThemeMode, signOut,
     workspaceMembers, fetchWorkspaceMembers, addMemberByEmail, removeMember,
-    exportJSON, importJSON, setLastExportDate,
+    loadArchives, exportJSON, importJSON, setLastExportDate,
   } = useAppStore(
     useShallow((s) => ({
       user: s.user,
@@ -39,7 +42,7 @@ export function SettingsPage() {
       fetchWorkspaceMembers: s.fetchWorkspaceMembers,
       addMemberByEmail: s.addMemberByEmail,
       removeMember: s.removeMember,
-      exportJSON: s.exportJSON,
+      loadArchives: s.loadArchives, exportJSON: s.exportJSON,
       importJSON: s.importJSON,
       setLastExportDate: s.setLastExportDate,
     }))
@@ -103,7 +106,14 @@ export function SettingsPage() {
     }
   }
 
-  function handleExport() {
+
+  async function handleExport() {
+    try {
+      if (loadArchives) await loadArchives();
+    } catch (error) {
+      setImportStatus({ text: String(error), tone: 'error' });
+      return;
+    }
     const json = exportJSON();
     const blob = new Blob([json], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -149,20 +159,19 @@ export function SettingsPage() {
   return (
     <div className="page-container">
       <div style={{ marginBottom: 'var(--space-5)' }}>
-        <h2 style={{ marginBottom: 4 }}>Settings</h2>
+        <h1 style={{ marginBottom: 4 }}>Settings</h1>
         <p style={{ fontSize: '0.875rem', color: 'var(--color-text-muted)' }}>
           Personal preferences, people directory, and workspace management.
         </p>
       </div>
 
       {/* Sub-tab navigation */}
-      <div className="settings-tab-bar" role="tablist" aria-label="Settings navigation">
+      <nav className="settings-tab-bar" aria-label="Settings navigation">
         <button
           type="button"
           className={`settings-tab-btn ${activeTab === 'general' ? 'is-active' : ''}`}
           onClick={() => setActiveTab('general')}
-          role="tab"
-          aria-selected={activeTab === 'general'}
+          aria-pressed={activeTab === 'general'}
         >
           General Preferences
         </button>
@@ -171,8 +180,7 @@ export function SettingsPage() {
             type="button"
             className={`settings-tab-btn ${activeTab === 'members' ? 'is-active' : ''}`}
             onClick={() => setActiveTab('members')}
-            role="tab"
-            aria-selected={activeTab === 'members'}
+            aria-pressed={activeTab === 'members'}
           >
             Workspace Members
           </button>
@@ -181,8 +189,7 @@ export function SettingsPage() {
           type="button"
           className={`settings-tab-btn ${activeTab === 'backup' ? 'is-active' : ''}`}
           onClick={() => setActiveTab('backup')}
-          role="tab"
-          aria-selected={activeTab === 'backup'}
+          aria-pressed={activeTab === 'backup'}
         >
           Backup & Restore
         </button>
@@ -190,12 +197,11 @@ export function SettingsPage() {
           type="button"
           className={`settings-tab-btn ${activeTab === 'people' ? 'is-active' : ''}`}
           onClick={() => setActiveTab('people')}
-          role="tab"
-          aria-selected={activeTab === 'people'}
+          aria-pressed={activeTab === 'people'}
         >
           People Directory
         </button>
-      </div>
+      </nav>
 
       {activeTab === 'people' && (
         <PeoplePage embedded={true} />
@@ -249,11 +255,12 @@ export function SettingsPage() {
               {MODES.map((mode) => (
                 <button
                   key={mode.id}
+                  aria-pressed={settings.themeMode === mode.id}
                   className={`btn btn-sm ${settings.themeMode === mode.id ? 'btn-primary' : 'btn-secondary'}`}
                   style={{ flex: 1, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 'var(--space-2)' }}
                   onClick={() => setThemeMode(mode.id)}
                 >
-                  <Icon name={mode.icon} size={14} /> {mode.label}
+                  <Icon name={mode.icon} size={14} /> {mode.label} {settings.themeMode === mode.id && <Icon name="check" />}
                 </button>
               ))}
             </div>
@@ -275,22 +282,24 @@ export function SettingsPage() {
         <Section title="Workspace Members">
           {!membersLoaded ? (
             <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', padding: 'var(--space-4) 0' }}>
-              <span className="spinner" style={{ width: 16, height: 16 }} />
+              <StatusBanner><span className="spinner" aria-hidden="true" /> Loading members…</StatusBanner>
               <span style={{ fontSize: '0.875rem', color: 'var(--color-text-muted)' }}>Loading members…</span>
             </div>
           ) : (
             <>
               {/* Invite */}
               <div className="settings-invite-form">
-                <input
-                  className="input"
-                  type="email"
-                  placeholder="Invite by email…"
-                  value={inviteEmail}
-                  onChange={(e) => setInviteEmail(e.target.value)}
-                  style={{ flex: 1, minWidth: 200 }}
-                />
-                <select
+                <FormField hiddenLabel label="Invite by email" errorId={inviteError ? 'SettingsPage-error' : undefined}>
+                  <input
+                    className="input"
+                    type="email"
+                    placeholder="Invite by email…"
+                    value={inviteEmail}
+                    onChange={(e) => setInviteEmail(e.target.value)}
+                    style={{ flex: 1, minWidth: 200 }}
+                  />
+                </FormField>
+                <FormField hiddenLabel label="Workspace role"><select
                   className="input"
                   value={inviteRole}
                   onChange={(e) => setInviteRole(e.target.value as 'admin' | 'member')}
@@ -298,15 +307,15 @@ export function SettingsPage() {
                 >
                   <option value="member">Member</option>
                   <option value="admin">Admin</option>
-                </select>
-                <button className="btn btn-primary" onClick={handleInvite} disabled={inviting}>
-                  {inviting ? <span className="spinner" style={{ width: 14, height: 14 }} /> : 'Invite'}
-                </button>
+                </select></FormField>
+                <LoadingButton loading={inviting} className="btn btn-primary" onClick={handleInvite} disabled={inviting}>
+                  {'Invite'}
+                </LoadingButton>
               </div>
 
-              {inviteError && <div className="alert alert-error" style={{ marginBottom: 'var(--space-3)' }}>{inviteError}</div>}
-              {inviteSuccess && <div className="alert alert-success" style={{ marginBottom: 'var(--space-3)' }}>{inviteSuccess}</div>}
-              {removeError && <div className="alert alert-error" style={{ marginBottom: 'var(--space-3)' }}>{removeError}</div>}
+              {inviteError && <StatusBanner urgent className="alert alert-error" style={{ marginBottom: 'var(--space-3)' }} id="SettingsPage-error">{inviteError}</StatusBanner>}
+              {inviteSuccess && <StatusBanner className="alert alert-success" style={{ marginBottom: 'var(--space-3)' }}>{inviteSuccess}</StatusBanner>}
+              {removeError && <StatusBanner urgent className="alert alert-error" style={{ marginBottom: 'var(--space-3)' }}>{removeError}</StatusBanner>}
 
               {/* Members list */}
               {workspaceMembers.length === 0 ? (
@@ -314,23 +323,24 @@ export function SettingsPage() {
               ) : (
                 <div className="data-table-container">
                   <table className="data-table">
+                    <caption className="sr-only">Workspace members and permissions</caption>
                     <thead>
                       <tr>
-                        <th>Member</th>
-                        <th>Role</th>
-                        <th>Joined</th>
-                        <th style={{ textAlign: 'right' }}>Actions</th>
+                        <th scope="col">Member</th>
+                        <th scope="col">Role</th>
+                        <th scope="col">Joined</th>
+                        <th scope="col" style={{ textAlign: 'right' }}>Actions</th>
                       </tr>
                     </thead>
                     <tbody>
                       {workspaceMembers.map((member) => (
                         <tr key={member.id}>
-                          <td>
+                          <th scope="row">
                             <div style={{ fontWeight: 600 }}>{member.fullName || member.email || member.userId}</div>
                             {member.fullName && member.email && (
                               <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>{member.email}</div>
                             )}
-                          </td>
+                          </th>
                           <td>
                             <span className={`wizard-badge ${member.role === 'owner' ? 'wizard-badge-accent' : member.role === 'admin' ? 'wizard-badge-info' : 'wizard-badge-muted'}`} style={{ textTransform: 'capitalize' }}>
                               {member.role}
@@ -369,25 +379,25 @@ export function SettingsPage() {
             </p>
 
             {settings.lastExportDate && (
-              <div className="alert alert-info" style={{ fontSize: '0.8125rem' }}>
+              <StatusBanner className="alert alert-info" style={{ fontSize: '0.8125rem' }}>
                 Last backup exported: {formatDateShort(settings.lastExportDate.split('T')[0])}
-              </div>
+              </StatusBanner>
             )}
 
             {importStatus && (
-              <div className={`alert ${importStatus.tone === 'success' ? 'alert-success' : 'alert-error'}`}>
+              <StatusBanner urgent={importStatus.tone === 'error'} className={`alert ${importStatus.tone === 'success' ? 'alert-success' : 'alert-error'}`}>
                 {importStatus.text}
-              </div>
+              </StatusBanner>
             )}
 
             <div style={{ display: 'flex', gap: 'var(--space-3)', flexWrap: 'wrap' }}>
               <button className="btn btn-primary" onClick={handleExport}>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+                <Icon name="download" size={16} />
                 Export JSON Backup
               </button>
 
               <button className="btn btn-secondary" onClick={() => void handleImport()}>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>
+                <Icon name="upload" size={16} />
                 Import JSON File
               </button>
             </div>
@@ -419,7 +429,7 @@ function Section({ title, children, action }: { title: string; children: React.R
   return (
     <div className="card card-padded" style={{ marginBottom: 'var(--space-4)' }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 'var(--space-4)' }}>
-        <div className="section-label" style={{ marginBottom: 0 }}>{title}</div>
+        <h2 className="section-label" style={{ marginBottom: 0 }}>{title}</h2>
         {action}
       </div>
       {children}

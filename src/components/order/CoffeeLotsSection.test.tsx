@@ -477,7 +477,7 @@ describe('CoffeeLotsSection', () => {
       (removeBtns[1] as HTMLButtonElement).click();
     });
 
-    expect(container.textContent).toContain('Remove Bag 2?');
-    expect(container.textContent).toContain('Anyone assigned to it will lose their share');
+    expect(document.body.textContent).toContain('Remove Bag 2?');
+    expect(document.body.textContent).toContain('Anyone assigned to it will lose their share');
   });
 });

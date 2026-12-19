@@ -1,3 +1,6 @@
+import { LoadingButton } from '../ui/LoadingButton';
+import { StatusBanner } from '../ui/StatusBanner';
+import { FormField } from '../ui/FormField';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '../../store/appStore';
@@ -50,7 +53,7 @@ export function HistoryPage({ participantOnly = false }: Props) {
     linkResolution,
     deleteOrder,
     createOrder,
-    exportJSON,
+    loadArchives, exportJSON,
     importJSON,
     setLastExportDate,
   } = useAppStore(
@@ -62,7 +65,7 @@ export function HistoryPage({ participantOnly = false }: Props) {
       linkResolution: s.linkResolution,
       deleteOrder: s.deleteOrder,
       createOrder: s.createOrder,
-      exportJSON: s.exportJSON,
+      loadArchives: s.loadArchives, exportJSON: s.exportJSON,
       importJSON: s.importJSON,
       setLastExportDate: s.setLastExportDate,
     }))
@@ -91,36 +94,34 @@ export function HistoryPage({ participantOnly = false }: Props) {
           ? 'ambiguous'
           : 'unlinked'
     : 'ready';
-  const scopedOrders = participantOnly
-    ? orders.filter((order) => (
-        (linkedPersonId && orderIncludesPerson(order, linkedPersonId)) ||
-        (order.status !== 'archived' && order.status !== 'completed' && !order.isArchived)
-      ))
-    : orders;
-  const activeOrders = scopedOrders
-    .map(syncOrderStatusFlags)
-    .filter((order) => order.status !== 'archived' && order.status !== 'completed')
-    .sort((a, b) => new Date(b.orderDate).getTime() - new Date(a.orderDate).getTime());
-  const pastOrders = scopedOrders
-    .map(syncOrderStatusFlags)
-    .filter((order) => order.status === 'archived' || order.status === 'completed')
-    .sort((a, b) => new Date(b.orderDate).getTime() - new Date(a.orderDate).getTime());
-  const filteredPastOrders = pastOrders.filter((order) => {
-    if (!search.trim()) return true;
-    const q = search.toLowerCase();
-    const roaster = resolveOrderRoaster(order, roasters);
-    const payerName = order.payerId ? (personNames[order.payerId]?.toLowerCase() ?? '') : '';
-    return (
-      order.name.toLowerCase().includes(q) ||
-      (roaster?.name && roaster.name.toLowerCase().includes(q)) ||
-      payerName.includes(q) ||
-      formatDateShort(order.orderDate).toLowerCase().includes(q)
-    );
-  });
+  const { activeOrders, pastOrders } = useMemo(() => {
+    const scopedOrders = participantOnly
+      ? orders.filter((order) => (
+          (linkedPersonId && orderIncludesPerson(order, linkedPersonId)) ||
+          (order.status !== 'archived' && order.status !== 'completed' && !order.isArchived)
+        ))
+      : orders;
+    const sorted = scopedOrders.map(syncOrderStatusFlags).sort((a, b) => b.orderDate.localeCompare(a.orderDate));
+    return {
+      activeOrders: sorted.filter(o => o.status !== 'archived' && o.status !== 'completed'),
+      pastOrders: sorted.filter(o => o.status === 'archived' || o.status === 'completed'),
+    };
+  }, [participantOnly, linkedPersonId, orders]);
+  const summaries = useMemo(() => new Map([...activeOrders, ...pastOrders].map(order =>
+    [order, getPastOrderSummary(order, personNames)])), [activeOrders, pastOrders, personNames]);
+  const searchIndex = useMemo(() => pastOrders.map(order => ({
+    order,
+    text: [order.name, resolveOrderRoaster(order, roasters)?.name, order.payerId && personNames[order.payerId],
+      formatDateShort(order.orderDate)].join('\n').toLowerCase(),
+  })), [pastOrders, roasters, personNames]);
+  const filteredPastOrders = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return searchIndex.filter(item => item.text.includes(q)).map(item => item.order);
+  }, [search, searchIndex]);
   const selectedOrder = selectedOrderId ? pastOrders.find((order) => order.id === selectedOrderId) ?? null : null;
   const editingOrder = editingOrderId ? pastOrders.find((order) => order.id === editingOrderId) ?? null : null;
-  const selectedOrderSummary = selectedOrder ? getPastOrderSummary(selectedOrder, personNames) : null;
-  const selectedOrderResult = selectedOrder ? calculate(selectedOrder, personNames) : null;
+  const selectedOrderSummary = selectedOrder ? summaries.get(selectedOrder) : null;
+  const selectedOrderResult = useMemo(() => selectedOrder ? calculate(selectedOrder, personNames) : null, [selectedOrder, personNames]);
   const selectedOrderRoaster = selectedOrder ? resolveOrderRoaster(selectedOrder, roasters) : null;
 
   useEffect(() => {
@@ -170,7 +171,14 @@ export function HistoryPage({ participantOnly = false }: Props) {
     setDeleteTargetOrder(null);
   }
 
-  function handleExport() {
+
+  async function handleExport() {
+    try {
+      if (loadArchives) await loadArchives();
+    } catch (error) {
+      setImportStatus({ text: String(error), tone: 'error' });
+      return;
+    }
     const json = exportJSON();
     const blob = new Blob([json], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -235,7 +243,7 @@ export function HistoryPage({ participantOnly = false }: Props) {
     <div className="page-container">
       <div className="history-header">
         <div>
-          <h2 style={{ marginBottom: 4 }}>{participantOnly ? 'My Orders' : 'Past Orders'}</h2>
+          <h1 style={{ marginBottom: 4 }}>{participantOnly ? 'My Orders' : 'Past Orders'}</h1>
           <p style={{ fontSize: '0.875rem', color: 'var(--color-text-muted)' }}>
             {participantOnly
               ? 'Saved orders you were part of stay here as finished records.'
@@ -246,11 +254,11 @@ export function HistoryPage({ participantOnly = false }: Props) {
         {!participantOnly && (
           <div className="history-header-actions">
             <button className="btn btn-secondary btn-sm" onClick={handleExport}>
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+              <Icon name="download" size={14} />
               Export JSON
             </button>
             <button className="btn btn-secondary btn-sm" onClick={() => void handleImport()}>
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>
+              <Icon name="upload" size={14} />
               Import JSON
             </button>
           </div>
@@ -258,9 +266,9 @@ export function HistoryPage({ participantOnly = false }: Props) {
       </div>
 
       {importStatus && (
-        <div className={`alert ${importStatus.tone === 'success' ? 'alert-success' : 'alert-error'}`} style={{ marginBottom: 'var(--space-4)' }}>
+        <StatusBanner urgent={importStatus.tone === 'error'} className={`alert ${importStatus.tone === 'success' ? 'alert-success' : 'alert-error'}`} style={{ marginBottom: 'var(--space-4)' }}>
           {importStatus.text}
-        </div>
+        </StatusBanner>
       )}
 
       {editingOrder && !participantOnly && (
@@ -282,7 +290,7 @@ export function HistoryPage({ participantOnly = false }: Props) {
               <div>
                 <div className="section-label" style={{ marginBottom: 'var(--space-2)' }}>Saved order</div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', flexWrap: 'wrap' }}>
-                  <h3 className="wizard-card-title">{selectedOrder.name}</h3>
+                  <h2 className="wizard-card-title">{selectedOrder.name}</h2>
                   <span className={`summary-status-pill is-${selectedOrderResult?.isValid ? 'complete' : 'ready'}`}>
                     {selectedOrder.isArchived ? 'Archived' : selectedOrder.status === 'completed' ? 'Completed' : 'Saved'}
                   </span>
@@ -297,13 +305,13 @@ export function HistoryPage({ participantOnly = false }: Props) {
                 <button className="btn btn-secondary btn-sm" onClick={() => setSelectedOrderId(null)}>
                   Close
                 </button>
-                <button
+                <LoadingButton loading={downloadingOrderInvoice}
                   className="btn btn-secondary btn-sm"
                   onClick={() => void handleDownloadOrderInvoice()}
                   disabled={!selectedOrderResult?.isValid || downloadingOrderInvoice}
                 >
-                  {downloadingOrderInvoice ? <span className="spinner" style={{ width: 14, height: 14 }} /> : 'Download full order invoice'}
-                </button>
+                  {'Download full order invoice'}
+                </LoadingButton>
                 {!participantOnly && selectedOrder.sharedPlan === undefined && <RoasterExport order={selectedOrder} />}
                 {!participantOnly && selectedOrder.sharedPlan === undefined && (
                   <button className="btn btn-secondary btn-sm" onClick={() => void handleEdit(selectedOrder)}>
@@ -338,15 +346,15 @@ export function HistoryPage({ participantOnly = false }: Props) {
             </div>
 
             {!selectedOrderSummary.isValid && (
-              <div className="alert alert-warning" style={{ marginTop: 'var(--space-4)' }}>
+              <StatusBanner urgent className="alert alert-warning" style={{ marginTop: 'var(--space-4)' }}>
                 Older order — showing summary totals only.
-              </div>
+              </StatusBanner>
             )}
 
             {orderInvoiceError && (
-              <div className="alert alert-error" style={{ marginTop: 'var(--space-4)' }}>
+              <StatusBanner urgent className="alert alert-error" style={{ marginTop: 'var(--space-4)' }}>
                 {orderInvoiceError}
-              </div>
+              </StatusBanner>
             )}
           </section>
 
@@ -374,7 +382,8 @@ export function HistoryPage({ participantOnly = false }: Props) {
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
             {activeOrders.map((order) => {
-              const summary = getPastOrderSummary(order, personNames);
+              const summary = summaries.get(order);
+              if (!summary) return null;
               const orderRoaster = resolveOrderRoaster(order, roasters);
 
               return (
@@ -413,7 +422,7 @@ export function HistoryPage({ participantOnly = false }: Props) {
       {participantOnly && participantArchiveState === 'unlinked' && (
         <div className="empty-state">
           <div className="empty-state-icon"><Icon name="cup" size={32} /></div>
-          <h3>Confirm your profile to see orders you joined</h3>
+          <h2>Confirm your profile to see orders you joined</h2>
           <p>
             We could not match this account to a participant record yet. Once your profile is linked, finalized orders you were part of will appear here.
           </p>
@@ -423,7 +432,7 @@ export function HistoryPage({ participantOnly = false }: Props) {
       {participantOnly && participantArchiveState === 'needs-confirmation' && (
         <div className="empty-state">
           <div className="empty-state-icon"><Icon name="user" size={32} /></div>
-          <h3>We found a possible match for your account</h3>
+          <h2>We found a possible match for your account</h2>
           <p>
             Confirm your participant profile to see the finalized orders you joined. The app waits for confirmation before showing personal archive data.
           </p>
@@ -433,7 +442,7 @@ export function HistoryPage({ participantOnly = false }: Props) {
       {participantOnly && participantArchiveState === 'ambiguous' && (
         <div className="empty-state">
           <div className="empty-state-icon"><Icon name="info" size={32} /></div>
-          <h3>We found more than one possible profile</h3>
+          <h2>We found more than one possible profile</h2>
           <p>
             Choose your participant record first so the archive only shows the orders that belong to you.
           </p>
@@ -443,21 +452,23 @@ export function HistoryPage({ participantOnly = false }: Props) {
       {/* Search Bar */}
       {pastOrders.length > 0 && (
         <div style={{ display: 'flex', gap: 'var(--space-3)', marginBottom: 'var(--space-4)', maxWidth: 440 }}>
-          <input
-            className="input"
-            type="search"
-            placeholder="Search past orders…"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            style={{ flex: 1 }}
-          />
+          <FormField hiddenLabel label="Search past orders">
+            <input
+              className="input"
+              type="search"
+              placeholder="Search past orders…"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              style={{ flex: 1 }}
+            />
+          </FormField>
         </div>
       )}
 
       {participantArchiveState === 'ready' && pastOrders.length === 0 && (
         <div className="empty-state">
           <div className="empty-state-icon"><Icon name="archive" size={32} /></div>
-          <h3>No past orders yet</h3>
+          <h2>No past orders yet</h2>
           <p>{participantOnly ? 'You are linked correctly, but there are no finalized orders including you yet.' : 'Finalize an order and it will appear here as a saved record.'}</p>
         </div>
       )}
@@ -465,14 +476,15 @@ export function HistoryPage({ participantOnly = false }: Props) {
       {pastOrders.length > 0 && filteredPastOrders.length === 0 && (
         <div className="empty-state">
           <div className="empty-state-icon"><Icon name="search" size={32} /></div>
-          <h3>No past orders found</h3>
+          <h2>No past orders found</h2>
           <p>No past orders match your search &quot;{search}&quot;.</p>
         </div>
       )}
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
         {filteredPastOrders.map((order) => {
-          const summary = getPastOrderSummary(order, personNames);
+          const summary = summaries.get(order);
+          if (!summary) return null;
           const orderRoaster = resolveOrderRoaster(order, roasters);
           const payerName = order.payerId ? (personNames[order.payerId] || 'Unassigned') : 'Unassigned';
           const isSelected = selectedOrderId === order.id;
@@ -738,9 +750,9 @@ function PastOrderEditor({ order, onClose }: { order: Order; onClose: () => void
             <button className="btn btn-secondary btn-sm" onClick={() => void handleCancel()} disabled={saving}>
               Cancel
             </button>
-            <button className="btn btn-primary btn-sm" onClick={() => void handleSave()} disabled={saving || !summaryResult.isValid}>
-              {saving ? <span className="spinner" style={{ width: 14, height: 14 }} /> : 'Save changes'}
-            </button>
+            <LoadingButton loading={saving} className="btn btn-primary btn-sm" onClick={() => void handleSave()} disabled={saving || !summaryResult.isValid}>
+              {'Save changes'}
+            </LoadingButton>
           </div>
         </div>
       </section>
@@ -796,7 +808,7 @@ function PastOrderEditor({ order, onClose }: { order: Order; onClose: () => void
         </div>
       </section>
 
-      {saveError && <div className="alert alert-error">{saveError}</div>}
+      {saveError && <StatusBanner urgent className="alert alert-error">{saveError}</StatusBanner>}
 
       <div className="wizard-stage">
         {currentStep === 'setup' && <OrderSetup order={draftOrder} onOrderChange={patchDraft} registerCommit={(commit) => { commitStepRef.current = commit; }} />}
@@ -813,7 +825,7 @@ function PastOrderEditor({ order, onClose }: { order: Order; onClose: () => void
                   </p>
                 </section>
                 {summaryResult.validationErrors.map((error, index) => (
-                  <div key={index} className="alert alert-warning">{error}</div>
+                  <StatusBanner urgent key={index} className="alert alert-warning">{error}</StatusBanner>
                 ))}
               </>
             ) : (
@@ -863,9 +875,9 @@ function PastOrderEditor({ order, onClose }: { order: Order; onClose: () => void
           <div className="wizard-footer-actions">
             <button className="btn btn-ghost" onClick={() => void handleBack()}>Back</button>
             <button className="btn btn-secondary" onClick={() => void handleCancel()} disabled={saving}>Cancel</button>
-            <button className="btn btn-primary" onClick={() => void handleSave()} disabled={saving || !summaryResult.isValid}>
-              {saving ? <span className="spinner" style={{ width: 16, height: 16 }} /> : 'Save changes'}
-            </button>
+            <LoadingButton loading={saving} className="btn btn-primary" onClick={() => void handleSave()} disabled={saving || !summaryResult.isValid}>
+              {'Save changes'}
+            </LoadingButton>
           </div>
         </div>
       )}

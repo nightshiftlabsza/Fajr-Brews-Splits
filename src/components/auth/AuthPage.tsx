@@ -1,3 +1,6 @@
+import { LoadingButton } from '../ui/LoadingButton';
+import { StatusBanner } from '../ui/StatusBanner';
+import { FormField } from '../ui/FormField';
 import { useEffect, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '../../store/appStore';
@@ -118,12 +121,12 @@ export function AuthPage({
           <div className="auth-brand">
             <SplitsLockup size="large" />
           </div>
-          <div className="alert alert-success" style={{ marginBottom: 0 }}>
-            <strong>Account created.</strong>
+          <StatusBanner className="alert alert-success" style={{ marginBottom: 0 }}>
+            <h1>Account created.</h1>
             <br />
             Check your email to confirm your address. After you sign in, Fajr Brews will try to match
             you to any orders you were already part of.
-          </div>
+          </StatusBanner>
           <button
             className="btn btn-secondary w-full mt-4"
             onClick={() => setMode('login')}
@@ -142,18 +145,19 @@ export function AuthPage({
           <SplitsLockup size="large" />
         </div>
 
-        <p className="auth-tagline">
+        <h1 className="auth-tagline">
           {mode === 'forgot'
             ? 'Send yourself a password reset email'
             : mode === 'recovery'
               ? 'Choose a new password for your account'
               : 'Split coffee orders with friends'}
-        </p>
+        </h1>
 
         {(mode === 'login' || mode === 'signup') ? (
           <div className="auth-tabs">
             <button
               className={`auth-tab ${mode === 'login' ? 'active' : ''}`}
+              aria-pressed={mode === 'login'}
               onClick={() => { setMode('login'); setError(''); setNotice(''); }}
               type="button"
             >
@@ -161,6 +165,7 @@ export function AuthPage({
             </button>
             <button
               className={`auth-tab ${mode === 'signup' ? 'active' : ''}`}
+              aria-pressed={mode === 'signup'}
               onClick={() => { setMode('signup'); setError(''); setNotice(''); }}
               type="button"
             >
@@ -177,108 +182,109 @@ export function AuthPage({
           {mode === 'signup' && (
             <>
               <div className="field">
-                <label className="field-label" htmlFor="fullName">Full name</label>
-                <input
-                  id="fullName"
-                  className="input"
-                  type="text"
-                  placeholder="Your name"
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  required
-                  autoComplete="name"
-                />
+                <FormField label="Full name" errorId={error ? 'AuthPage-error' : undefined}>
+                  <input
+                    id="fullName"
+                    className="input"
+                    type="text"
+                    placeholder="Your name"
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    required
+                    autoComplete="name"
+                  />
+                </FormField>
               </div>
 
               <div className="field">
-                <label className="field-label" htmlFor="phone">Phone number</label>
-                <input
-                  id="phone"
-                  className="input"
-                  type="tel"
-                  placeholder="Optional, but helps match older orders"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  autoComplete="tel"
-                />
+                <FormField label="Phone number" errorId={error ? 'AuthPage-error' : undefined}>
+                  <input
+                    id="phone"
+                    className="input"
+                    type="tel"
+                    placeholder="Optional, but helps match older orders"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    autoComplete="tel"
+                  />
+                </FormField>
               </div>
             </>
           )}
 
           {mode !== 'recovery' && (
             <div className="field">
-              <label className="field-label" htmlFor="email">Email address</label>
-              <input
-                id="email"
-                className="input"
-                type="email"
-                placeholder="you@example.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-                autoComplete="email"
-                autoFocus={mode !== 'signup'}
-              />
+              <FormField label="Email address" errorId={error ? 'AuthPage-error' : undefined}>
+                <input
+                  id="email"
+                  className="input"
+                  type="email"
+                  placeholder="you@example.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                  autoComplete="email"
+                  autoFocus={mode !== 'signup'}
+                />
+              </FormField>
             </div>
           )}
 
           {mode !== 'forgot' && (
             <div className="field">
-              <label className="field-label" htmlFor="password">
-                {mode === 'recovery' ? 'New password' : 'Password'}
-              </label>
-              <input
-                id="password"
-                className="input"
-                type="password"
-                placeholder={mode === 'login' ? '••••••••' : 'Min 6 characters'}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-                minLength={mode === 'login' ? undefined : 6}
-                autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-                autoFocus={mode === 'recovery'}
-              />
+              <FormField label={mode === 'recovery' ? 'New password' : 'Password'} errorId={error ? 'AuthPage-error' : undefined} hint={mode !== 'login' ? 'At least 6 characters' : undefined}>
+                <input
+                  id="password"
+                  className="input"
+                  type="password"
+                  placeholder={mode === 'login' ? '••••••••' : 'Min 6 characters'}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                  minLength={mode === 'login' ? undefined : 6}
+                  autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                  autoFocus={mode === 'recovery'}
+                />
+              </FormField>
             </div>
           )}
 
           {mode === 'recovery' && (
             <div className="field">
-              <label className="field-label" htmlFor="confirmPassword">Confirm new password</label>
-              <input
-                id="confirmPassword"
-                className="input"
-                type="password"
-                placeholder="Repeat new password"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                required
-                minLength={6}
-                autoComplete="new-password"
-              />
+              <FormField label="Confirm new password" errorId={error ? 'AuthPage-error' : undefined}>
+                <input
+                  id="confirmPassword"
+                  className="input"
+                  type="password"
+                  placeholder="Repeat new password"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  required
+                  minLength={6}
+                  autoComplete="new-password"
+                />
+              </FormField>
             </div>
           )}
 
           {notice && (
-            <div className="alert alert-info">{notice}</div>
+            <StatusBanner className="alert alert-info">{notice}</StatusBanner>
           )}
 
           {error && (
-            <div className="alert alert-error">{error}</div>
+            <StatusBanner urgent className="alert alert-error" id="AuthPage-error">{error}</StatusBanner>
           )}
 
-          <button
+          <LoadingButton loading={loading}
             type="submit"
             className="btn btn-primary btn-lg w-full"
             disabled={loading}
           >
-            {loading ? (
-              <span className="spinner" style={{ width: 20, height: 20 }} />
-            ) : mode === 'login' ? 'Sign in'
+            {mode === 'login' ? 'Sign in'
               : mode === 'signup' ? 'Create account'
                 : mode === 'forgot' ? 'Send reset link'
                   : 'Update password'}
-          </button>
+          </LoadingButton>
         </form>
 
         {mode === 'login' && (

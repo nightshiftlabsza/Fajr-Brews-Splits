@@ -136,7 +136,7 @@
   display: grid;
   place-items: center;
   width: 44px;
-  font-size: 24px;
+  font-size: 1.5rem;
   border-radius: var(--radius-sm);
 }
 
@@ -311,8 +311,8 @@
   background: var(--color-surface-raised);
 }
 
-.fb-assign-person-row:focus-visible {
-  outline: 2px solid var(--color-border-focus);
+.fb-assign-person-lead:focus-within {
+  outline: var(--focus-ring);
   outline-offset: -2px;
 }
 
@@ -461,3 +461,6 @@
   align-items: center;
   gap: var(--space-2);
 }
+
+.coffee-heading, .lot-section-footer, .fb-assign-footer { flex-wrap: wrap; }
+.fb-assign-person-lead { cursor: pointer; min-height: 24px; }

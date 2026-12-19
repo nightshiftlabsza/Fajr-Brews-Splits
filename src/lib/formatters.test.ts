@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
+  formatNumber,
   cleanFirstNamePart,
   cleanRoasterPart,
   formatMonthYear,
@@ -199,4 +200,15 @@ describe('parseMoneyInput (BUG-EDGE-04)', () => {
     expect(parseMoneyInput(Infinity)).toBe(0);
     expect(parseMoneyInput(-Infinity)).toBe(0);
   });
+});
+
+it('reuses a formatter for repeated values with the same options', () => {
+  const spy = vi.spyOn(Intl, 'NumberFormat');
+  try {
+    const first = formatNumber(1234.5, 7);
+    expect(formatNumber(1234.5, 7)).toBe(first);
+    expect(spy).toHaveBeenCalledOnce();
+  } finally {
+    spy.mockRestore();
+  }
 });

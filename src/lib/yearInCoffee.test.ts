@@ -6,6 +6,7 @@ import {
   daysInMonth,
   getCountedOrders,
   getCountedYears,
+  yearsFromEntries,
   isLeapYear,
   isOrderInDateRange,
   parseDateParts,
@@ -129,6 +130,7 @@ describe('yearInCoffee - Lane D metric calculations & audit fixes', () => {
     expect(bagsShared).toBe(1);
 
     const { entries } = getCountedOrders([order], 'person-1', { 'person-1': 'Amina' }, roasters);
+    expect(yearsFromEntries(entries)).toEqual(getCountedYears([order], 'person-1', { 'person-1': 'Amina' }, roasters));
     expect(entries).toHaveLength(1);
     expect(entries[0]!.bagsSharedIn).toBe(1);
     expect(entries[0]!.personCalc.totalGrams).toBe(250);

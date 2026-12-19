@@ -121,7 +121,7 @@ describe('OrderPage component tests', () => {
     for (const step of ['setup', 'goods', 'setup']) {
       const tab = container.querySelector<HTMLButtonElement>(`[data-section="${step}"]`);
       await act(async () => { tab?.click(); });
-      expect(tab?.getAttribute('aria-selected')).toBe('true');
+      expect(tab?.getAttribute('aria-current')).toBe('step');
       expect(container.querySelector('.order-header-title')).toBe(header);
       expect(container.querySelector('.step-tabs-nav')).toBe(nav);
     }
@@ -323,7 +323,7 @@ describe('OrderPage component tests', () => {
     expect(container.textContent).toContain('Archive order');
   });
 
-  it('renders active orders switcher strip with tablist semantics, badges, and quick new order button', async () => {
+  it('renders active orders switcher strip with navigation landmarks, badges, and quick new order button', async () => {
     const order1 = makeOrder('order-1', 'Order 1', {
       status: 'planning',
       roasterSnapshot: { id: 'roaster-1', name: 'Father Coffee' },
@@ -342,7 +342,7 @@ describe('OrderPage component tests', () => {
 
     const tablist = container.querySelector('.active-orders-strip');
     expect(tablist).toBeTruthy();
-    expect(tablist?.getAttribute('role')).toBe('tablist');
+    expect(tablist?.tagName).toBe('NAV');
     expect(tablist?.getAttribute('aria-label')).toBe('Active Coffee Orders');
 
     const tabs = Array.from(container.querySelectorAll('.order-tab-chip')) as HTMLButtonElement[];
@@ -350,8 +350,8 @@ describe('OrderPage component tests', () => {
 
     // First tab (active)
     const tab1 = tabs[0];
-    expect(tab1.getAttribute('role')).toBe('tab');
-    expect(tab1.getAttribute('aria-selected')).toBe('true');
+    expect(tab1.tagName).toBe('BUTTON');
+    expect(tab1.getAttribute('aria-current')).toBe('true');
     expect(tab1.classList.contains('is-active')).toBe(true);
     expect(tab1.querySelector('.order-tab-active-dot')).toBeTruthy();
     expect(tab1.querySelector('.order-tab-roaster')?.getAttribute('title')).toBe('Roaster: Father Coffee');
@@ -360,8 +360,8 @@ describe('OrderPage component tests', () => {
 
     // Second tab (inactive)
     const tab2 = tabs[1];
-    expect(tab2.getAttribute('role')).toBe('tab');
-    expect(tab2.getAttribute('aria-selected')).toBe('false');
+    expect(tab2.tagName).toBe('BUTTON');
+    expect(tab2.getAttribute('aria-current')).toBeNull();
     expect(tab2.classList.contains('is-active')).toBe(false);
     expect(tab2.querySelector('.order-tab-active-dot')).toBeNull();
     expect(tab2.textContent).toContain('Order 2');
@@ -380,7 +380,7 @@ describe('OrderPage component tests', () => {
     expect(mockStoreState.createOrder).toHaveBeenCalledTimes(1);
   });
 
-  it('F3 & F4: renders section navigation tabs with tablist semantics and >=44px touch targets', async () => {
+  it('F3 & F4: renders section navigation tabs with navigation landmarks and >=44px touch targets', async () => {
     const order = makeOrder('order-1', 'Order 1', {
       lots: [makeValidLot('lot-1', 'Geisha')],
       goodsTotalZar: 450,
@@ -395,7 +395,7 @@ describe('OrderPage component tests', () => {
     // Verify container nav accessibility semantics
     const nav = container.querySelector('.order-section-nav');
     expect(nav).toBeTruthy();
-    expect(nav?.getAttribute('role')).toBe('tablist');
+    expect(nav?.tagName).toBe('NAV');
     expect(nav?.getAttribute('aria-label')).toBe('Order sections');
 
     const tabs = Array.from(container.querySelectorAll('.order-section-tab')) as HTMLButtonElement[];
@@ -405,7 +405,7 @@ describe('OrderPage component tests', () => {
     const tabNames = ['1. Setup', '2. Coffees & Bags', '3. Goods & Fees', '4. Summary', 'Invoices'];
     tabs.forEach((tab, index) => {
       expect(tab.textContent).toContain(tabNames[index]);
-      expect(tab.getAttribute('role')).toBe('tab');
+      expect(tab.tagName).toBe('BUTTON');
 
       // Touch target: computed min-height >= 44px
       const style = window.getComputedStyle(tab);
@@ -417,7 +417,7 @@ describe('OrderPage component tests', () => {
     });
   });
 
-  it('F3: selecting Invoices tab renders button with .is-active, aria-selected="true", and displays SettlementPacks section', async () => {
+  it('F3: selecting Invoices tab renders button with .is-active, aria-current="true", and displays SettlementPacks section', async () => {
     const order = makeOrder('order-1', 'Order 1', {
       lots: [makeValidLot('lot-1', 'Geisha')],
       goodsTotalZar: 450,
@@ -438,9 +438,9 @@ describe('OrderPage component tests', () => {
 
     // Initially on 'coffees' by default
     expect(coffeesTab.classList.contains('is-active')).toBe(true);
-    expect(coffeesTab.getAttribute('aria-selected')).toBe('true');
+    expect(coffeesTab.getAttribute('aria-current')).toBe('step');
     expect(invoiceTab.classList.contains('is-active')).toBe(false);
-    expect(invoiceTab.getAttribute('aria-selected')).toBe('false');
+    expect(invoiceTab.getAttribute('aria-current')).toBeNull();
     expect(container.querySelector('.settlement-packs-section')).toBeNull();
 
     // Switch to Invoices tab
@@ -450,11 +450,11 @@ describe('OrderPage component tests', () => {
 
     // Active state transferred to Invoices
     expect(invoiceTab.classList.contains('is-active')).toBe(true);
-    expect(invoiceTab.getAttribute('aria-selected')).toBe('true');
+    expect(invoiceTab.getAttribute('aria-current')).toBe('step');
 
     // Deactivated state on other tabs
     expect(coffeesTab.classList.contains('is-active')).toBe(false);
-    expect(coffeesTab.getAttribute('aria-selected')).toBe('false');
+    expect(coffeesTab.getAttribute('aria-current')).toBeNull();
 
     // SettlementPacks rendered in stage
     const settlementSection = container.querySelector('.settlement-packs-section');

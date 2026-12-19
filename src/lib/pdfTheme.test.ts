@@ -81,3 +81,24 @@ describe('pdfTheme tokens drift and contrast', () => {
     expect(yinmnContrast).toBeGreaterThanOrEqual(4.5);
   });
 });
+
+it('meets AA contrast for text, controls and focus across all six theme blocks', () => {
+  const css = fs.readFileSync(path.resolve(__dirname, '../styles/tokens.css'), 'utf8');
+  const blocks = [...css.matchAll(/\[data-theme="(\w+)"\](?:\[data-mode="(\w+)"\])?\s*\{([^}]+)\}/g)];
+  expect(blocks).toHaveLength(6);
+  for (const [, theme, mode, block] of blocks) {
+    const colors = Object.fromEntries([...block.matchAll(/--color-([\w-]+):\s*(#\w+);/g)]
+      .map(([, key, hex]) => [key, hexToRgb(hex)]));
+    const check = (fg: string, bg: string, min = 4.5) => {
+      expect(getContrastRatio(colors[fg], colors[bg]), [theme, mode, fg, bg].join(' ')).toBeGreaterThanOrEqual(min);
+    };
+    for (const bg of ['bg', 'surface', 'surface-raised', 'surface-hover', 'accent-light']) {
+      for (const fg of ['text-primary', 'text-secondary', 'text-muted', 'accent', 'accent-mid', 'warning', 'unpaid']) check(fg, bg);
+      for (const fg of ['border', 'border-strong', 'focus-ring']) check(fg, bg, 3);
+    }
+    for (const status of ['paid', 'unpaid', 'partial', 'warning']) check(status, status + '-bg');
+    check('warning-text', 'warning-bg');
+    check('accent-text', 'accent');
+    for (const bg of ['warning', 'unpaid', 'accent', 'accent-mid']) check('text-inverse', bg);
+  }
+});

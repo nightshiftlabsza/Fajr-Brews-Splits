@@ -30,6 +30,31 @@ describe('BagAssignPanel', () => {
     container.remove();
   });
 
+  it('reserves arrows for native checkboxes and leaves input and button keys alone', () => {
+    const cancel = vi.fn();
+    const save = vi.fn();
+    act(() => root.render(<BagAssignPanel bag={{ id: 'b', splitMode: 'unassigned', buyers: [] }}
+      bagIndex={0} bagSize={250} people={Array.from({ length: 8 }, (_, i) =>
+        ({ ...testPeople[0], id: String(i), name: 'Person ' + i }))} onSave={save} onCancel={cancel} />));
+    const boxes = container.querySelectorAll<HTMLInputElement>('input[type="checkbox"]');
+    const search = container.querySelector<HTMLInputElement>('input[type="search"]');
+    expect(search?.labels?.[0].textContent).toBe('Search people');
+    const key = (name: string) => new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true });
+    boxes[0].focus();
+    boxes[0].dispatchEvent(key('ArrowDown'));
+    expect(document.activeElement).toBe(boxes[1]);
+    act(() => boxes[1].click());
+    expect(boxes[1].checked).toBe(true);
+    expect(boxes[1].closest('label')?.querySelector('input[type="number"]')).toBeNull();
+    for (const control of [search, container.querySelector('button')]) {
+      expect(control?.dispatchEvent(key('Enter'))).toBe(true);
+      expect(control?.dispatchEvent(key('ArrowUp'))).toBe(true);
+    }
+    expect(save).not.toHaveBeenCalled();
+    search?.dispatchEvent(key('Escape'));
+    expect(cancel).toHaveBeenCalledOnce();
+  });
+
   it('renders people list and allows selecting a person', () => {
     const onSave = vi.fn();
     const onCancel = vi.fn();

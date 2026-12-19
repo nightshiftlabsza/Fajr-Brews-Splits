@@ -4,6 +4,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Order, Person, PersonLinkResolution } from '../../types';
+import * as summaries from '../../lib/pastOrderSummary';
 import { generateOrderInvoicePDF } from '../../lib/pdf';
 
 const mockStoreState = {
@@ -193,6 +194,18 @@ describe('HistoryPage', () => {
     vi.unstubAllGlobals();
   });
 
+  it('reuses past summaries when searching and selecting a result', () => {
+    const spy = vi.spyOn(summaries, 'getPastOrderSummary');
+    act(() => root.render(<HistoryPage />));
+    expect(spy).toHaveBeenCalledOnce();
+    const input = container.querySelector<HTMLInputElement>('input[type="search"]');
+    if (!input) throw new Error('Missing history search');
+    setInputValue(input, 'MARCH');
+    clickButtonByText(container, 'Saved March Drop');
+    expect(spy).toHaveBeenCalledOnce();
+    spy.mockRestore();
+  });
+
   it('edits the same saved past order in place without moving it back to active orders', async () => {
     act(() => {
       root.render(<HistoryPage />);
@@ -320,9 +333,9 @@ describe('HistoryPage', () => {
     clickButtonByText(container, 'Edit split');
     clickExactButtonByText(container, 'Add person');
 
-    const nameInput = container.querySelector('input[placeholder="Full name"]') as HTMLInputElement;
+    const nameInput = document.querySelector('input[placeholder="Full name"]') as HTMLInputElement;
     setInputValue(nameInput, 'Ahmed');
-    clickExactButtonByText(container, 'Add person', 1);
+    clickExactButtonByText(document.body, 'Add person', 1);
 
     await act(async () => {
       await Promise.resolve();

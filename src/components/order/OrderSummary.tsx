@@ -1,3 +1,5 @@
+import { LoadingButton } from '../ui/LoadingButton';
+import { StatusBanner } from '../ui/StatusBanner';
 import { useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import type { Order, PaymentRecord } from '../../types';
@@ -44,7 +46,7 @@ export function OrderSummary({ order, onInvoices, onFinalize }: Props) {
           <div className="entry-title">Summary is waiting for earlier details</div>
         </section>
         {result.validationErrors.map((error, index) => (
-          <div key={index} className="alert alert-warning">{error}</div>
+          <StatusBanner urgent key={index} className="alert alert-warning">{error}</StatusBanner>
         ))}
       </div>
     );
@@ -96,13 +98,13 @@ export function OrderSummary({ order, onInvoices, onFinalize }: Props) {
 
   const finish = isOwner && (
     <>
-      {finalizeError && <div className="alert alert-error" role="alert">{finalizeError}</div>}
+      {finalizeError && <StatusBanner urgent className="alert alert-error">{finalizeError}</StatusBanner>}
       <div className="entry-actions">
         {onInvoices && <button type="button" className="btn btn-secondary" onClick={onInvoices}>View invoices</button>}
-        <button type="button" className="btn btn-primary" disabled={finalizing}
+        <LoadingButton type="button" className="btn btn-primary" loading={finalizing}
           onClick={() => savingPastOrder ? void handleFinalizeOrder() : setConfirmArchiveOpen(true)}>
-          {finalizing ? 'Saving…' : savingPastOrder ? 'Save changes' : 'Complete order'}
-        </button>
+          {savingPastOrder ? 'Save changes' : 'Complete order'}
+        </LoadingButton>
       </div>
     </>
   );

@@ -126,7 +126,9 @@ function createSupabaseMock(config: StoreTestConfig) {
     eq: vi.fn().mockResolvedValue(orderDelete),
   }));
   const orderInsertMock = vi.fn().mockImplementation((payload: any) => ({
-    select: vi.fn().mockReturnValue({
+    select: vi.fn().mockReturnValue(Array.isArray(payload)
+      ? { data: payload.map(row => ({ ...row, created_at: '2026-08-15', updated_at: '2026-08-15' })), error: orderInsert.error }
+      : {
       single: vi.fn().mockImplementation(() => {
         if (orderInsert.error) {
           return Promise.resolve(orderInsert);
@@ -169,7 +171,7 @@ function createSupabaseMock(config: StoreTestConfig) {
       getSession: config.getSession
         ? vi.fn().mockImplementation(config.getSession)
         : vi.fn().mockResolvedValue({ data: { session: config.session ?? null } }),
-      signUp: vi.fn().mockResolvedValue({ data: { session: null }, error: null }),
+      signUp: vi.fn().mockResolvedValue({ error: null }),
       signOut: vi.fn().mockResolvedValue({ error: null }),
     },
     rpc: vi.fn().mockImplementation((name: string) => {
@@ -561,6 +563,9 @@ describe('shared planning orders', () => {
       orders: [{ sharedPlan: true, payerBank: { bankName: 'FNB' } }],
       people: [{ id: 'p5' }],
     });
+    await useAppStore.getState().refreshParticipantPlans();
+    expect(supabase.rpc).toHaveBeenCalledWith('get_my_shared_orders');
+    expect(supabase.rpc).toHaveBeenCalledWith('get_my_shared_orders', { p_active_only: true });
     await useAppStore.getState().updateOrder('split', { name: 'Friends coffee' });
     expect(supabase.rpc).toHaveBeenCalledWith('edit_shared_plan', {
       p_order_id: 'split', p_patch: { name: 'Friends coffee' }, p_previous: {},
@@ -1591,4 +1596,46 @@ describe('appStore Realtime JSONB Hydration & Data Integrity', () => {
       expect(useAppStore.getState().snapshotSavedAt).toBeNull();
     });
   });
+});
+
+it('projects startup columns, loads only active rows and shares one paged archive request', async () => {
+  const { useAppStore, supabase } = await loadStore({
+    session: { user: { id: 'u', email: 'user@example.com' } },
+    workspaceMember: { data: { role: 'owner' }, error: null },
+  });
+  await useAppStore.getState().initialize();
+  for (const table of ['people', 'orders', 'roasters', 'user_settings']) {
+    const index = supabase.from.mock.calls.findIndex(([name]) => name === table);
+    const select = supabase.from.mock.results[index].value.select;
+    const columns = select.mock.calls[0][0];
+    expect(columns).toContain(',');
+    expect(columns).not.toMatch(/\*|pin_hash|invite_token/);
+    if (table === 'orders') expect(select.mock.results[0].value.eq).toHaveBeenCalledWith('is_archived', false);
+  }
+  const range = vi.fn().mockResolvedValue({ data: [{
+    id: 'old', name: 'Archived', order_date: '2025-01-01', is_archived: true, lots: [], payments: {}, fees: [],
+  }], error: null });
+  const query = { select: vi.fn().mockReturnThis(), eq: vi.fn().mockReturnThis(), order: vi.fn().mockReturnThis(), range };
+  supabase.from.mockReturnValueOnce(query);
+  const load = useAppStore.getState().loadArchives;
+  await Promise.all([load(), load()]);
+  await load();
+  expect(query.eq).toHaveBeenCalledWith('is_archived', true);
+  expect(range).toHaveBeenCalledOnce();
+  expect(JSON.parse(useAppStore.getState().exportJSON()).orders[0].id).toBe('old');
+});
+
+it('does one storage probe and skips identical pagehide snapshots', async () => {
+  const spy = vi.spyOn(testLocalStorage, 'setItem');
+  const { useAppStore } = await loadStore();
+  useAppStore.setState({ user: { id: 'u', email: 'u@example.com' }, accessStatus: 'member' });
+  const save = useAppStore.getState().saveSnapshot;
+  save();
+  save();
+  expect(spy.mock.calls.filter(([key]) => key === 'fb_startup_snapshot_v1')).toHaveLength(1);
+  useAppStore.setState({ orders: [makeStoreOrder()] });
+  save();
+  expect(spy.mock.calls.filter(([key]) => key === '__fb_test__')).toHaveLength(1);
+  expect(spy.mock.calls.filter(([key]) => key === 'fb_startup_snapshot_v1')).toHaveLength(2);
+  spy.mockRestore();
 });

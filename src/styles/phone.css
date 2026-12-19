@@ -72,7 +72,7 @@ button, a, input, select, textarea, [role="button"], [role="checkbox"], [role="r
   .input,
   .select,
   textarea {
-    font-size: 16px !important;
+    font-size: 1.0rem !important;
     min-height: 44px;
   }
 
@@ -112,7 +112,7 @@ button, a, input, select, textarea, [role="button"], [role="checkbox"], [role="r
 
 @media (max-height: 500px) and (orientation: landscape) {
   .nav-top {
-    height: 48px;
+    min-height: 48px;
   }
 
   .fb-sheet-surface.is-full-height {

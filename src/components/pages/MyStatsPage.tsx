@@ -3,7 +3,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '../../store/appStore';
 import {
   getCountedOrders,
-  getCountedYears,
+  yearsFromEntries,
   getLocalTodayString,
   resolveLinkedStatsPerson,
   summarisePeriod,
@@ -14,7 +14,10 @@ import { RoasterAvatar } from '../roaster/RoasterAvatar';
 import { YearPicker } from '../stats/YearPicker';
 import { MonthlyChart } from '../stats/MonthlyChart';
 import { CameBackToList } from '../stats/CameBackToList';
-import { YearInCoffee } from '../stats/YearInCoffee';
+import { lazy, Suspense } from 'react';
+import '../../styles/stats.css';
+import '../../styles/stats-phone.css';
+const YearInCoffee = lazy(() => import('../stats/YearInCoffee').then(m => ({ default: m.YearInCoffee })));
 import { Icon } from '../ui/Icon';
 
 export function MyStatsPage() {
@@ -49,8 +52,8 @@ export function MyStatsPage() {
   );
 
   const availableYears = useMemo(
-    () => getCountedYears(orders, linkedStatsPerson.personId, personNames, roasters),
-    [orders, linkedStatsPerson.personId, personNames, roasters],
+    () => yearsFromEntries(allCountedOrders),
+    [allCountedOrders],
   );
 
   const orderCountByYear = useMemo(() => {
@@ -97,9 +100,9 @@ export function MyStatsPage() {
           <div style={{ marginBottom: 'var(--space-2)' }}>
             <Icon name="cup" size={40} style={{ color: 'var(--color-accent)' }} />
           </div>
-          <h3 style={{ margin: '0 0 var(--space-2) 0', color: 'var(--color-text-primary)' }}>
+          <h2 style={{ margin: '0 0 var(--space-2) 0', color: 'var(--color-text-primary)' }}>
             Link a profile to view your stats
-          </h3>
+          </h2>
           <p style={{ margin: 0, color: 'var(--color-text-muted)', fontSize: 'var(--text-sm)', maxWidth: 440, marginLeft: 'auto', marginRight: 'auto' }}>
             Personal statistics become available once your signed-in account is linked to your participant profile in the workspace.
           </p>
@@ -119,9 +122,9 @@ export function MyStatsPage() {
           <div style={{ marginBottom: 'var(--space-2)' }}>
             <Icon name="info" size={40} style={{ color: 'var(--color-accent)' }} />
           </div>
-          <h3 style={{ margin: '0 0 var(--space-2) 0', color: 'var(--color-text-primary)' }}>
+          <h2 style={{ margin: '0 0 var(--space-2) 0', color: 'var(--color-text-primary)' }}>
             We still need to confirm your profile
-          </h3>
+          </h2>
           <p style={{ margin: 0, color: 'var(--color-text-muted)', fontSize: 'var(--text-sm)', maxWidth: 440, marginLeft: 'auto', marginRight: 'auto' }}>
             Your coffee statistics will appear as soon as the link to your directory record is confirmed.
           </p>
@@ -141,9 +144,9 @@ export function MyStatsPage() {
           <div style={{ marginBottom: 'var(--space-2)' }}>
             <Icon name="box" size={40} style={{ color: 'var(--color-accent)' }} />
           </div>
-          <h3 style={{ margin: '0 0 var(--space-2) 0', color: 'var(--color-text-primary)' }}>
+          <h2 style={{ margin: '0 0 var(--space-2) 0', color: 'var(--color-text-primary)' }}>
             No orders you were part of yet
-          </h3>
+          </h2>
           <p style={{ margin: '0 0 var(--space-4) 0', color: 'var(--color-text-muted)', fontSize: 'var(--text-sm)' }}>
             Once an order is done, your coffees, roasters, and grams will appear here.
           </p>
@@ -157,14 +160,15 @@ export function MyStatsPage() {
 
   if (currentView === 'year-in-coffee') {
     return (
-      <YearInCoffee
+      <Suspense fallback={<p role="status">Loading recap…</p>}><YearInCoffee
+        counted={{ entries: allCountedOrders, skippedCount }}
         orders={orders}
         personId={linkedStatsPerson.personId}
         personNames={personNames}
         roasters={roasters}
         initialYear={selectedYear ?? availableYears[0]}
         onBack={() => setCurrentView('overview')}
-      />
+      /></Suspense>
     );
   }
 
@@ -207,27 +211,27 @@ export function MyStatsPage() {
 
       {summary.rangeStatus === 'incomplete' ? (
         <div className="stats-card" style={{ textAlign: 'center', padding: 'var(--space-8) var(--space-4)' }}>
-          <h3 style={{ margin: '0 0 var(--space-2) 0', color: 'var(--color-text-primary)' }}>
+          <h2 style={{ margin: '0 0 var(--space-2) 0', color: 'var(--color-text-primary)' }}>
             Date range is incomplete
-          </h3>
+          </h2>
           <p style={{ margin: 0, color: 'var(--color-text-muted)', fontSize: 'var(--text-sm)' }}>
             Please select both a start date and an end date to see orders in that period.
           </p>
         </div>
       ) : summary.rangeStatus === 'invalid' ? (
         <div className="stats-card" style={{ textAlign: 'center', padding: 'var(--space-8) var(--space-4)' }}>
-          <h3 style={{ margin: '0 0 var(--space-2) 0', color: 'var(--color-danger, #d32f2f)' }}>
+          <h2 style={{ margin: '0 0 var(--space-2) 0', color: 'var(--color-unpaid)' }}>
             Start date cannot be after end date
-          </h3>
+          </h2>
           <p style={{ margin: 0, color: 'var(--color-text-muted)', fontSize: 'var(--text-sm)' }}>
             Please check your custom dates so the start date is on or before the end date.
           </p>
         </div>
       ) : summary.ordersCount === 0 ? (
         <div className="stats-card" style={{ textAlign: 'center', padding: 'var(--space-8) var(--space-4)' }}>
-          <h3 style={{ margin: '0 0 var(--space-2) 0', color: 'var(--color-text-primary)' }}>
+          <h2 style={{ margin: '0 0 var(--space-2) 0', color: 'var(--color-text-primary)' }}>
             No orders in this range yet
-          </h3>
+          </h2>
           <p style={{ margin: 0, color: 'var(--color-text-muted)', fontSize: 'var(--text-sm)' }}>
             Try choosing another year or All time to see your full coffee history.
           </p>
@@ -239,7 +243,6 @@ export function MyStatsPage() {
             type="button"
             className="stats-recap-banner"
             onClick={() => setCurrentView('year-in-coffee')}
-            aria-label="View Year in Coffee recap"
           >
             <div>
               <div className="stats-recap-title-wrap">

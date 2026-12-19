@@ -106,7 +106,12 @@ export function applyOrderPatches(order: Order, patches: Partial<Order>[]): Orde
 }
 
 export function upsertOrderById(orders: Order[], order: Order): Order[] {
-  return [order, ...orders.filter((candidate) => candidate.id !== order.id)].sort((left, right) => {
+  return mergeOrders(orders, [order]);
+}
+
+export function mergeOrders(orders: Order[], added: Order[]) {
+  const ids = new Set(added.map(o => o.id));
+  return [...added, ...orders.filter(o => !ids.has(o.id))].sort((left, right) => {
     if (left.orderDate !== right.orderDate) {
       return right.orderDate.localeCompare(left.orderDate);
     }

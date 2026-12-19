@@ -197,7 +197,7 @@ export function RoasterCurrencyField({
             </div>
           </Sheet>
         ) : (
-          <div className="roaster-currency-popover" role="dialog" aria-modal="false">
+          <div className="roaster-currency-popover" role="dialog" aria-label="Select currency" aria-modal="false">
             <p className="roaster-currency-help">{explanation}</p>
             {renderPicker()}
           </div>

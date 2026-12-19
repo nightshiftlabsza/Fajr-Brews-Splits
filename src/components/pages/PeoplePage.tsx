@@ -1,3 +1,7 @@
+import { Icon } from '../ui/Icon';
+import { StatusBanner } from '../ui/StatusBanner';
+import { FormField } from '../ui/FormField';
+import { Modal } from '../ui/Modal';
 import { useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '../../store/appStore';
@@ -152,7 +156,7 @@ export function PeoplePage({ embedded = false }: PeoplePageProps = {}) {
     <>
       {!embedded && (
         <div style={{ marginBottom: 'var(--space-6)' }}>
-          <h2 style={{ marginBottom: 4 }}>People</h2>
+          <h1 style={{ marginBottom: 4 }}>People</h1>
           <p style={{ fontSize: '0.875rem', color: 'var(--color-text-muted)' }}>
             Shared Fajr Brews directory — visible to all workspace members.
           </p>
@@ -160,30 +164,32 @@ export function PeoplePage({ embedded = false }: PeoplePageProps = {}) {
       )}
 
       {/* Search + add */}
-      <div style={{ display: 'flex', gap: 'var(--space-3)', marginBottom: 'var(--space-5)' }}>
-        <input
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-3)', marginBottom: 'var(--space-5)' }}>
+        <FormField hiddenLabel label="Search people by name, phone, or email">
+          <input
           className="input"
           type="search"
           placeholder="Search by name, phone, or email…"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          style={{ flex: 1 }}
+          style={{ flex: '1 1 12rem' }}
         />
+        </FormField>
         <button className="btn btn-primary" onClick={openNew}>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 5v14M5 12h14"/></svg>
+          <Icon name="plus" size={16} />
           Add person
         </button>
       </div>
 
       {deleteError && (
-        <div className="alert alert-error" style={{ marginBottom: 'var(--space-3)' }}>{deleteError}</div>
+        <StatusBanner urgent className="alert alert-error" style={{ marginBottom: 'var(--space-3)' }}>{deleteError}</StatusBanner>
       )}
 
       {/* People list */}
       {filtered.length === 0 && (
         <div className="empty-state">
-          <div className="empty-state-icon">👥</div>
-          <h3>{search ? 'No results' : 'No people yet'}</h3>
+          <div className="empty-state-icon" aria-hidden="true">👥</div>
+          <h2>{search ? 'No results' : 'No people yet'}</h2>
           <p>{search ? `No match for "${search}"` : 'Add the Fajr Brews group members.'}</p>
         </div>
       )}
@@ -225,18 +231,11 @@ export function PeoplePage({ embedded = false }: PeoplePageProps = {}) {
 
       {/* Modal Editor */}
       {editingId !== null && (
-        <div
-          className="fb-modal-backdrop"
-          onClick={() => setEditingId(null)}
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="person-editor-modal-title"
-        >
-          <div className="fb-modal-card" onClick={(e) => e.stopPropagation()}>
+        <Modal labelledBy="person-editor-modal-title" onClose={() => { if (!saving) setEditingId(null); }}>
             <div id="person-editor-modal-title" className="section-label" style={{ marginBottom: 'var(--space-4)' }}>
               {editingId === 'new' ? 'New person' : `Edit — ${form.name || 'Person'}`}
             </div>
-            <PersonEditor
+            <PersonEditor autoFocus={false}
               initialValues={form}
               error={error}
               saving={saving}
@@ -244,8 +243,7 @@ export function PeoplePage({ embedded = false }: PeoplePageProps = {}) {
               onSave={handleSave}
               onCancel={() => setEditingId(null)}
             />
-          </div>
-        </div>
+        </Modal>
       )}
 
       {deleteTarget && (

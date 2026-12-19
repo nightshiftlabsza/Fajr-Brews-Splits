@@ -117,7 +117,6 @@ export const StepTabs = forwardRef<HTMLElement, StepTabsProps>(function StepTabs
   const [announcedMessage, setAnnouncedMessage] = useState<string>('');
   const navRef = useRef<HTMLElement>(null);
   const tabRefs = useRef<Map<StepTabId, HTMLButtonElement>>(new Map());
-  const tooltipTimerRef = useRef<number | null>(null);
 
   useImperativeHandle(ref, () => navRef.current as HTMLElement, []);
 
@@ -132,7 +131,6 @@ export const StepTabs = forwardRef<HTMLElement, StepTabsProps>(function StepTabs
     document.addEventListener('pointerdown', handleClickOutside);
     return () => {
       document.removeEventListener('pointerdown', handleClickOutside);
-      if (tooltipTimerRef.current) window.clearTimeout(tooltipTimerRef.current);
     };
   }, []);
 
@@ -140,10 +138,6 @@ export const StepTabs = forwardRef<HTMLElement, StepTabsProps>(function StepTabs
     if (!step.lockedReason) return;
     setActiveTooltipStep(step.id);
     setAnnouncedMessage(`Cannot open ${step.label}: ${step.lockedReason}`);
-    if (tooltipTimerRef.current) window.clearTimeout(tooltipTimerRef.current);
-    tooltipTimerRef.current = window.setTimeout(() => {
-      setActiveTooltipStep(null);
-    }, 3500);
   }
 
   function handleTabClick(step: StepTabItem) {
@@ -156,6 +150,11 @@ export const StepTabs = forwardRef<HTMLElement, StepTabsProps>(function StepTabs
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number) {
+    if (event.key === 'Escape') {
+      setActiveTooltipStep(null);
+      event.stopPropagation();
+      return;
+    }
     let targetIndex = -1;
     if (event.key === 'ArrowRight') {
       targetIndex = (index + 1) % steps.length;
@@ -179,14 +178,15 @@ export const StepTabs = forwardRef<HTMLElement, StepTabsProps>(function StepTabs
     <nav
       ref={navRef}
       className={`step-tabs-nav order-section-nav ${className}`.trim()}
-      role="tablist"
       aria-label="Order sections"
+      onMouseLeave={() => {
+        if (!navRef.current?.contains(document.activeElement)) setActiveTooltipStep(null);
+      }}
     >
       <div className="step-tabs-track">
         {steps.map((step, index) => {
           const isCurrent = currentStep === step.id;
           const isLocked = step.isLocked;
-          const showTooltip = activeTooltipStep === step.id && isLocked;
           const reasonId = `step-locked-reason-${step.id}`;
 
           return (
@@ -197,9 +197,7 @@ export const StepTabs = forwardRef<HTMLElement, StepTabsProps>(function StepTabs
                   else tabRefs.current.delete(step.id);
                 }}
                 type="button"
-                role="tab"
                 data-section={step.id}
-                aria-selected={isCurrent}
                 aria-current={isCurrent ? 'step' : undefined}
                 aria-disabled={isLocked ? true : undefined}
                 aria-describedby={isLocked ? reasonId : undefined}
@@ -208,9 +206,6 @@ export const StepTabs = forwardRef<HTMLElement, StepTabsProps>(function StepTabs
                 onKeyDown={(e) => handleKeyDown(e, index)}
                 onMouseEnter={() => {
                   if (isLocked) setActiveTooltipStep(step.id);
-                }}
-                onMouseLeave={() => {
-                  if (isLocked && activeTooltipStep === step.id) setActiveTooltipStep(null);
                 }}
                 onFocus={() => {
                   if (isLocked) showLockedReason(step);
@@ -237,21 +232,17 @@ export const StepTabs = forwardRef<HTMLElement, StepTabsProps>(function StepTabs
                 )}
               </button>
 
-              {/* Accessible locked step reason tooltip */}
-              {isLocked && (
-                <div
-                  id={reasonId}
-                  role="tooltip"
-                  className={`step-locked-tooltip ${showTooltip ? 'is-visible' : ''}`}
-                  aria-hidden={!showTooltip}
-                >
-                  <span className="step-locked-tooltip-text">{step.lockedReason}</span>
-                </div>
-              )}
             </div>
           );
         })}
       </div>
+
+      {steps.filter(step => step.isLocked).map(step => (
+        <div key={step.id} role="tooltip" id={'step-locked-reason-' + step.id}
+          className={'step-locked-tooltip' + (activeTooltipStep === step.id ? ' is-visible' : '')}>
+          {step.lockedReason}
+        </div>
+      ))}
 
       {/* Screen-reader announcement region for non-silent feedback on locked clicks */}
       <span className="sr-only" role="status" aria-live="polite">

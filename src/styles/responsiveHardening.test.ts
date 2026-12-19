@@ -37,8 +37,14 @@ describe('Responsive mobile hardening refinements (F5, F6, F7, F8, F9)', () => {
     expect(globalsCss).toMatch(/@media\s*\(max-width:\s*768px\)\s*\{[\s\S]*?\.wizard-progress[\s\S]*?grid-template-columns:\s*1fr;/);
   });
 
-  it('F6: applies global horizontal overflow protection on html, body in globals.css', () => {
-    expect(globalsCss).toMatch(/html,\s*body\s*\{[\s\S]*?overflow-x:\s*hidden;/);
+  it('F6: allows horizontal reflow on html, body in globals.css', () => {
+    expect(globalsCss).not.toMatch(/(?:html|body)\s*\{[^}]*overflow-x:\s*hidden;/);
+    expect(globalsCss).toContain('scroll-padding-top:');
+    expect(globalsCss).toContain('scroll-padding-bottom:');
+    expect(globalsCss).toContain(':has(input:focus-visible)');
+    expect(globalsCss).toContain('min-inline-size: 24px');
+    expect(globalsCss).not.toContain('outline: none');
+    expect(fs.readFileSync(path.resolve(__dirname, 'tokens.css'), 'utf8')).not.toMatch(/--text-\S+:\s*\d+px/);
   });
 
   it('F7: configures safe area bottom padding for .app-main and .wizard-footer in globals.css', () => {

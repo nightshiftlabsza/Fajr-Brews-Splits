@@ -1,3 +1,5 @@
+import { LoadingButton } from '../ui/LoadingButton';
+import { StatusBanner } from '../ui/StatusBanner';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '../../store/appStore';
@@ -88,34 +90,19 @@ export function OrderPage({ onNavigateToHistory }: Props) {
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!actionsMenuOpen) return;
+    function escape(event: KeyboardEvent) {
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      setActionsMenuOpen(false);
+      menuRef.current?.querySelector('button')?.focus();
+    }
+    document.addEventListener('keydown', escape);
+    return () => document.removeEventListener('keydown', escape);
+  }, [actionsMenuOpen]);
+
   const commitStepRef = useRef<(() => Promise<void>) | null>(null);
   const sectionNavRef = useRef<HTMLElement | null>(null);
-
-  const [refreshFailed, setRefreshFailed] = useState(false);
-  useEffect(() => {
-    if (!linkedPersonId || memberRole === 'admin' || memberRole === 'owner') return;
-    let busy = false;
-    let disposed = false;
-    async function refresh() {
-      if (busy || document.hidden) return;
-      busy = true;
-      try {
-        await useAppStore.getState().refreshParticipantPlans();
-        if (!disposed) setRefreshFailed(false);
-      } catch {
-        if (!disposed) setRefreshFailed(true);
-      } finally {
-        busy = false;
-      }
-    }
-    const timer = window.setInterval(refresh, 4000);
-    document.addEventListener('visibilitychange', refresh);
-    return () => {
-      disposed = true;
-      window.clearInterval(timer);
-      document.removeEventListener('visibilitychange', refresh);
-    };
-  }, [linkedPersonId, memberRole]);
 
   useEffect(() => {
     sectionNavRef.current?.closest('.order-workspace')?.querySelector('.order-tab-chip.is-active')
@@ -368,13 +355,13 @@ export function OrderPage({ onNavigateToHistory }: Props) {
           <div className="empty-state-icon" aria-hidden="true">
             <Icon name="cup" size={36} />
           </div>
-          <h2 style={{ marginBottom: 'var(--space-2)' }}>No Active Orders</h2>
+          <h1 style={{ marginBottom: 'var(--space-2)' }}>No Active Orders</h1>
           <p style={{ maxWidth: 460, margin: '0 auto var(--space-6)', color: 'var(--color-text-secondary)' }}>
             Start a new coffee drop to plan coffees, give bags to friends, and split the cost.
           </p>
-          <button className="btn btn-primary btn-lg" onClick={() => void handleNewOrder()} disabled={creating}>
-            {creating ? <span className="spinner" style={{ width: 18, height: 18 }} /> : '+ Start a Coffee Order'}
-          </button>
+          <LoadingButton loading={creating} className="btn btn-primary btn-lg" onClick={() => void handleNewOrder()} disabled={creating}>
+            {'+ Start a Coffee Order'}
+          </LoadingButton>
         </div>
       </div>
     );
@@ -427,9 +414,9 @@ export function OrderPage({ onNavigateToHistory }: Props) {
         </div>
 
         {!guest && (
-          <button className="btn btn-primary" onClick={() => void handleNewOrder()} disabled={creating}>
-            {creating ? <span className="spinner" style={{ width: 16, height: 16 }} /> : '+ Start a Coffee Order'}
-          </button>
+          <LoadingButton loading={creating} className="btn btn-primary" onClick={() => void handleNewOrder()} disabled={creating}>
+            {'+ Start a Coffee Order'}
+          </LoadingButton>
         )}
       </div>
     );
@@ -467,7 +454,7 @@ export function OrderPage({ onNavigateToHistory }: Props) {
       {/* ── 1. ACTIVE ORDERS WORKSPACE TABS ── */}
       {backButton}
       <div className="active-orders-bar">
-        <div className="active-orders-strip" role="tablist" aria-label="Active Coffee Orders">
+        <nav className="active-orders-strip" aria-label="Active Coffee Orders">
           {activeOrders.map((order) => {
             const isActive = order.id === currentOrder.id;
             const roaster = resolveOrderRoaster(order, roasters);
@@ -475,8 +462,7 @@ export function OrderPage({ onNavigateToHistory }: Props) {
             return (
               <button
                 key={order.id}
-                role="tab"
-                aria-selected={isActive}
+                aria-current={isActive ? 'true' : undefined}
                 className={`order-tab-chip ${isActive ? 'is-active' : ''}`}
                 onClick={() => void handleSelectOrder(order.id)}
               >
@@ -503,26 +489,25 @@ export function OrderPage({ onNavigateToHistory }: Props) {
           })}
 
           {!guest && (
-            <button
+            <LoadingButton loading={creating}
               type="button"
               className="order-tab-chip order-tab-new"
               onClick={() => void handleNewOrder()}
               disabled={creating}
               title="Create a new active coffee order"
             >
-              {creating ? <span className="spinner" style={{ width: 14, height: 14 }} /> : '+ New Order'}
-            </button>
+              {'+ New Order'}
+            </LoadingButton>
           )}
-        </div>
+        </nav>
       </div>
 
-      {refreshFailed && <div className="alert alert-warning" role="alert">Reconnecting. The coffee list may be out of date.</div>}
-      {deleteError && <div className="alert alert-error" role="alert" style={{ marginBottom: 'var(--space-4)' }}>{deleteError}</div>}
-      {createError && <div className="alert alert-warning" style={{ marginBottom: 'var(--space-4)' }}>{createError}</div>}
+      {deleteError && <StatusBanner urgent className="alert alert-error" style={{ marginBottom: 'var(--space-4)' }}>{deleteError}</StatusBanner>}
+      {createError && <StatusBanner urgent className="alert alert-warning" style={{ marginBottom: 'var(--space-4)' }}>{createError}</StatusBanner>}
       {shareCopySuccess && (
-        <div className="alert alert-success" style={{ marginBottom: 'var(--space-4)' }}>
+        <StatusBanner className="alert alert-success" style={{ marginBottom: 'var(--space-4)' }}>
           Link copied. Friends who sign in with this link can edit the split and see the bank details.
-        </div>
+        </StatusBanner>
       )}
 
       {/* ── 2. ORDER HEADER & STATUS ── */}
@@ -550,7 +535,7 @@ export function OrderPage({ onNavigateToHistory }: Props) {
             type="button"
             className="btn btn-secondary btn-sm order-actions-trigger"
             onClick={() => setActionsMenuOpen((open) => !open)}
-            aria-haspopup="true"
+            aria-controls={actionsMenuOpen ? 'order-options' : undefined}
             aria-expanded={actionsMenuOpen}
           >
             <span>Order actions</span>
@@ -558,12 +543,13 @@ export function OrderPage({ onNavigateToHistory }: Props) {
           </button>
 
           {actionsMenuOpen && (
-            <div className="order-actions-dropdown">
+            <div id="order-options" className="order-actions-dropdown">
               {isOwner && (
                 <>
                   <div className="dropdown-label">Order status</div>
                   <button
                     type="button"
+                    aria-pressed={currentStatus === 'planning'}
                     className={`dropdown-item ${currentStatus === 'planning' ? 'is-selected' : ''}`}
                     onClick={() => {
                       void updateOrderStatus(currentOrder.id, 'planning');
@@ -574,6 +560,7 @@ export function OrderPage({ onNavigateToHistory }: Props) {
                   </button>
                   <button
                     type="button"
+                    aria-pressed={currentStatus === 'locked'}
                     className={`dropdown-item ${currentStatus === 'locked' ? 'is-selected' : ''}`}
                     onClick={() => {
                       void updateOrderStatus(currentOrder.id, 'locked');
@@ -584,6 +571,7 @@ export function OrderPage({ onNavigateToHistory }: Props) {
                   </button>
                   <button
                     type="button"
+                    aria-pressed={currentStatus === 'completed'}
                     className={`dropdown-item ${currentStatus === 'completed' ? 'is-selected' : ''}`}
                     onClick={() => {
                       void updateOrderStatus(currentOrder.id, 'completed');
@@ -715,9 +703,9 @@ export function OrderPage({ onNavigateToHistory }: Props) {
                 paymentEditingEnabled={isOwner}
               />
             ) : (
-              <div className="alert alert-warning">
+              <StatusBanner urgent className="alert alert-warning">
                 Complete coffee bags and goods total to view invoices.
-              </div>
+              </StatusBanner>
             )}
           </div>
         )}

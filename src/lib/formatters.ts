@@ -79,33 +79,30 @@ export function formatCurrency(amount: number): string {
   return formatZAR(amount);
 }
 
+const numbers = new Map<number, Intl.NumberFormat>();
 export function formatNumber(value: number, maximumFractionDigits = 0): string {
-  return new Intl.NumberFormat('en', {
-    minimumFractionDigits: 0,
-    maximumFractionDigits,
-  }).format(value);
+  let formatter = numbers.get(maximumFractionDigits);
+  if (!formatter) {
+    formatter = new Intl.NumberFormat('en', { minimumFractionDigits: 0, maximumFractionDigits });
+    if (numbers.size >= 16) numbers.clear();
+    numbers.set(maximumFractionDigits, formatter);
+  }
+  return formatter.format(value);
 }
 
-// ─── Date ─────────────────────────────────────────────────────
+const longDate = new Intl.DateTimeFormat('en-ZA', { day: 'numeric', month: 'long', year: 'numeric' });
+const shortDate = new Intl.DateTimeFormat('en-ZA', { day: 'numeric', month: 'short', year: 'numeric' });
 
 export function formatDate(isoDate: string): string {
   if (!isoDate) return '';
   const d = new Date(isoDate + 'T12:00:00');
-  return d.toLocaleDateString('en-ZA', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  });
+  return Number.isNaN(d.getTime()) ? 'Invalid Date' : longDate.format(d);
 }
 
 export function formatDateShort(isoDate: string): string {
   if (!isoDate) return '';
   const d = new Date(isoDate + 'T12:00:00');
-  return d.toLocaleDateString('en-ZA', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  });
+  return Number.isNaN(d.getTime()) ? 'Invalid Date' : shortDate.format(d);
 }
 
 export function todayISO(): string {

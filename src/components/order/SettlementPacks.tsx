@@ -1,3 +1,4 @@
+import { FormField } from '../ui/FormField';
 import { useMemo, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { InvoiceActions } from '../invoice/InvoiceActions';
@@ -118,7 +119,7 @@ export function SettlementPacks({
           return (
             <div key={personId} className="settlement-pack balance-row">
               <div className="balance-grid">
-                <button type="button" className="balance-person" aria-expanded={isExpanded} onClick={toggle}>
+                <button type="button" className="balance-person" aria-expanded={isExpanded} aria-controls={isExpanded ? "preview-" + personId : undefined} onClick={toggle}>
                   <strong>{resolvedPerson.name}{personId === currentPersonId && ' (you)'}</strong>
                   <span>{invoices ? generatePaymentReference(order, resolvedPerson.name) : formatGrams(calc.totalGrams)}</span>
                 </button>
@@ -148,7 +149,7 @@ export function SettlementPacks({
                   <span className="sr-only">Still owed </span>{formatZAR(due)}
                 </strong>
                 {invoices && !isExpanded && <InvoiceActions order={order} person={resolvedPerson} payer={payer} calc={calc} pdfOnly />}
-                <button type="button" className="balance-toggle" aria-expanded={isExpanded}
+                <button type="button" className="balance-toggle" aria-expanded={isExpanded} aria-controls={isExpanded ? "preview-" + personId : undefined}
                   aria-label={`${action} for ${resolvedPerson.name}`} onClick={toggle}>
                   <span className="sr-only">{action}</span>
                   <Icon name={isExpanded ? 'chevron-up' : 'chevron-down'} size={16} />
@@ -163,6 +164,7 @@ export function SettlementPacks({
                       <input
                         className="input input-with-prefix num-cell"
                         style={{ minHeight: 44, fontSize: '1rem' }}
+                        aria-describedby={payment?.amountPaid && payment.amountPaid > 0 ? "due-" + personId : undefined}
                         id={`received-${personId}`} type="number"
                         value={payment?.amountPaid ?? ''}
                         onChange={(e) => onPaymentChange(personId, {
@@ -175,23 +177,24 @@ export function SettlementPacks({
                       />
                     </div>
                     {payment?.amountPaid !== undefined && payment.amountPaid > 0 && (
-                      <span className="field-hint compact-hint num-cell">
+                      <span id={"due-" + personId} className="field-hint compact-hint num-cell">
                         Outstanding: {formatZAR(due)}
                       </span>
                     )}
                   </div>
                   <div className="field summary-partial-field-date">
-                    <label className="field-label" htmlFor={`paid-date-${personId}`}>Date paid</label>
-                    <input
-                      className="input"
-                      id={`paid-date-${personId}`} type="date"
-                      value={payment?.datePaid || todayISO()}
-                      onChange={(e) => onPaymentChange(personId, {
-                        ...payment,
-                        status: 'partial',
-                        datePaid: e.target.value,
-                      })}
-                    />
+                    <FormField label="Date paid">
+                      <input
+                        className="input"
+                        id={`paid-date-${personId}`} type="date"
+                        value={payment?.datePaid || todayISO()}
+                        onChange={(e) => onPaymentChange(personId, {
+                          ...payment,
+                          status: 'partial',
+                          datePaid: e.target.value,
+                        })}
+                      />
+                    </FormField>
                   </div>
                   {!isExpanded && (
                     <button type="button" className="btn btn-ghost" onClick={() => setEditingPayment(null)}>Done</button>
@@ -199,7 +202,7 @@ export function SettlementPacks({
                 </div>
               )}
               {isExpanded && (
-                <div className="balance-preview">
+                <div id={"preview-" + personId} className="balance-preview">
                   <InvoiceActions order={order} person={resolvedPerson} payer={payer} calc={calc} />
                   <InvoiceView order={order} person={resolvedPerson} payer={payer} calc={calc} />
                 </div>

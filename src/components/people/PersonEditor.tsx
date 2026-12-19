@@ -1,3 +1,6 @@
+import { LoadingButton } from '../ui/LoadingButton';
+import { StatusBanner } from '../ui/StatusBanner';
+import { FormField } from '../ui/FormField';
 import { useEffect, useState } from 'react';
 
 export interface PersonFormValues {
@@ -51,17 +54,6 @@ export function PersonEditor({
     });
   }, [initialValues]);
 
-  useEffect(() => {
-    function handleKeyDown(e: KeyboardEvent) {
-      if (e.key === 'Escape' && !saving) {
-        e.preventDefault();
-        onCancel();
-      }
-    }
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [saving, onCancel]);
-
   function setField(key: keyof PersonFormValues) {
     return (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
       setForm((current) => ({ ...current, [key]: e.target.value }));
@@ -89,63 +81,67 @@ export function PersonEditor({
 
       <div className="grid-2">
         <div className="field">
-          <label className="field-label" htmlFor="person-form-name">Name *</label>
-          <input
-            id="person-form-name"
-            className="input"
-            value={form.name}
-            onChange={setField('name')}
-            placeholder="Full name"
-            autoFocus={autoFocus}
-            required
-          />
+          <FormField label="Name *" errorId={error ? 'PersonEditor-error' : undefined}>
+            <input
+              id="person-form-name"
+              className="input"
+              value={form.name}
+              onChange={setField('name')}
+              placeholder="Full name"
+              autoFocus={autoFocus}
+              required
+            />
+          </FormField>
         </div>
         <div className="field">
-          <label className="field-label" htmlFor="person-form-phone">Phone</label>
-          <input
-            id="person-form-phone"
-            className="input"
-            type="tel"
-            value={form.phone}
-            onChange={setField('phone')}
-            placeholder="+27 82 xxx xxxx"
-          />
+          <FormField label="Phone">
+            <input
+              id="person-form-phone"
+              className="input"
+              type="tel"
+              value={form.phone}
+              onChange={setField('phone')}
+              placeholder="+27 82 xxx xxxx"
+            />
+          </FormField>
         </div>
       </div>
 
       <div className="field">
-        <label className="field-label" htmlFor="person-form-email">Email</label>
-        <input
-          id="person-form-email"
-          className="input"
-          type="email"
-          value={form.email}
-          onChange={setField('email')}
-          placeholder="optional"
-        />
+        <FormField label="Email">
+          <input
+            id="person-form-email"
+            className="input"
+            type="email"
+            value={form.email}
+            onChange={setField('email')}
+            placeholder="optional"
+          />
+        </FormField>
       </div>
 
       <div className="field">
-        <label className="field-label" htmlFor="person-form-note">Note</label>
-        <textarea
-          id="person-form-note"
-          className="textarea"
-          value={form.note}
-          onChange={setField('note')}
-          placeholder="Optional note"
-          rows={3}
-        />
+        <FormField label="Note">
+          <textarea
+            id="person-form-note"
+            className="textarea"
+            value={form.note}
+            onChange={setField('note')}
+            placeholder="Optional note"
+            rows={3}
+          />
+        </FormField>
       </div>
 
-      {error && <div className="alert alert-error">{error}</div>}
+      {error && <StatusBanner urgent className="alert alert-error" id="PersonEditor-error">{error}</StatusBanner>}
 
       <div style={{ display: 'flex', gap: 'var(--space-3)', flexWrap: 'wrap', justifyContent: 'flex-end', marginTop: 'var(--space-2)' }}>
         <button type="button" className="btn btn-ghost" onClick={onCancel} disabled={saving}>
           {cancelLabel}
         </button>
-        <button type="submit" className="btn btn-primary" disabled={saving}>
-          {saving ? <span className="spinner" style={{ width: 16, height: 16 }} /> : submitLabel}
-        </button>
+        <LoadingButton loading={saving} type="submit" className="btn btn-primary" disabled={saving}>
+          {submitLabel}
+        </LoadingButton>
       </div>
     </form>
   );

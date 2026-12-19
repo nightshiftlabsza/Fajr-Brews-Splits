@@ -31,23 +31,24 @@ export function CoffeeCostSummary({
         <div className="fb-cost-accordion-body">
           <div className="coffee-cost-table-wrap">
             <table className="coffee-cost-table">
+              <caption className="sr-only">Coffee costs by lot</caption>
               <thead>
                 <tr>
-                  <th className="coffee-col-name">Coffee</th>
-                  <th className="coffee-col-bags">Bags</th>
-                  <th className="coffee-col-avg" title="Average across this order. Individual totals can differ when fees are split per person.">Average price per bag</th>
-                  <th className="coffee-col-total">Total</th>
+                  <th scope="col" className="coffee-col-name">Coffee</th>
+                  <th scope="col" className="coffee-col-bags">Bags</th>
+                  <th scope="col" className="coffee-col-avg" title="Average across this order. Individual totals can differ when fees are split per person.">Average price per bag</th>
+                  <th scope="col" className="coffee-col-total">Total</th>
                 </tr>
               </thead>
               <tbody>
                 {result.lotCalcs.map((lot) => (
                   <tr key={lot.lotId}>
-                    <td className="coffee-col-name">
+                    <th scope="row" className="coffee-col-name">
                       <div className="coffee-cost-name">{lot.lotName}</div>
                       <div className="coffee-cost-meta">
                         {formatGrams(lot.gramsPerBag)}/bag · Coffee: {formatZAR(lot.goodsZar)} · Fees: {formatZAR(lot.feesZar)}
                       </div>
-                    </td>
+                    </th>
                     <td className="coffee-col-bags num-cell" style={{ fontVariantNumeric: 'tabular-nums' }}>{lot.quantity}</td>
                     <td className="coffee-col-avg num-cell" style={{ fontVariantNumeric: 'tabular-nums' }}>
                       <span className="coffee-cost-per-bag">{formatZAR(lot.finalZarPerBag)}</span>
@@ -59,12 +60,12 @@ export function CoffeeCostSummary({
                 ))}
                 {standaloneFeesZar > 0.005 && (
                   <tr key="standalone-fees">
-                    <td className="coffee-col-name">
+                    <th scope="row" className="coffee-col-name">
                       <div className="coffee-cost-name">Standalone &amp; participant fees</div>
                       <div className="coffee-cost-meta">
                         Direct fees not attached to coffee bags
                       </div>
-                    </td>
+                    </th>
                     <td className="coffee-col-bags cell-muted">—</td>
                     <td className="coffee-col-avg cell-muted">—</td>
                     <td className="coffee-col-total num-cell cell-total" style={{ fontVariantNumeric: 'tabular-nums' }}>
@@ -75,9 +76,9 @@ export function CoffeeCostSummary({
               </tbody>
               <tfoot>
                 <tr className="coffee-cost-foot">
-                  <td className="coffee-col-name cell-total">
+                  <th scope="row" className="coffee-col-name cell-total">
                     Order total
-                  </td>
+                  </th>
                   <td className="coffee-col-bags num-cell" style={{ fontVariantNumeric: 'tabular-nums' }}>
                     {totalBags}
                   </td>

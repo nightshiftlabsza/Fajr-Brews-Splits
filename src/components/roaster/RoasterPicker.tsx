@@ -1,3 +1,5 @@
+import { StatusBanner } from '../ui/StatusBanner';
+import { FormField } from '../ui/FormField';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { Order, Roaster, RoasterFeatureStatus, RoasterSnapshot } from '../../types';
 import { isValidRoasterLogoFile, normalizeRoasterName } from '../../lib/roasters';
@@ -197,25 +199,27 @@ export function RoasterPicker({
         if (event.key === 'Escape' && !submitting) finishCreate();
       }}>
         <div className="field">
-          <label className="field-label" htmlFor="create-roaster-name">Roaster name</label>
-          <input id="create-roaster-name" className="input" autoFocus value={createName}
-            disabled={submitting}
-            onChange={event => setCreateName(event.target.value)}
-            onKeyDown={event => {
-              if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
-                event.preventDefault();
-                void handleCreateRoaster();
-              }
-            }} />
+          <FormField label="Roaster name" errorId={createError && !createError.startsWith('Logo') ? 'RoasterPicker-error' : undefined}>
+            <input id="create-roaster-name" className="input" autoFocus value={createName}
+              disabled={submitting}
+              onChange={event => setCreateName(event.target.value)}
+              onKeyDown={event => {
+                if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+                  event.preventDefault();
+                  void handleCreateRoaster();
+                }
+              }} />
+          </FormField>
         </div>
         <div className="field">
-          <label className="field-label" htmlFor="create-roaster-logo">Logo (optional)</label>
-          <input id="create-roaster-logo" type="file" disabled={submitting}
-            accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp"
-            onChange={event => handleLogoChange(event.target.files?.[0] ?? null)} />
+          <FormField label="Logo (optional)" errorId={createError.startsWith('Logo') ? 'RoasterPicker-error' : undefined}>
+            <input id="create-roaster-logo" type="file" disabled={submitting}
+              accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp"
+              onChange={event => handleLogoChange(event.target.files?.[0] ?? null)} />
+          </FormField>
           <span>PNG, JPG or WEBP up to 5 MB</span>
         </div>
-        {createError && <p className="setup-error" role="alert">{createError}</p>}
+        {createError && <StatusBanner urgent className="setup-error" id="RoasterPicker-error">{createError}</StatusBanner>}
         <div className="wizard-inline-actions">
           {duplicateMatch ? (
             <button type="button" className="btn btn-secondary" disabled={submitting}
@@ -272,7 +276,7 @@ export function RoasterPicker({
         <Icon name="chevron-down" size={16} />
         {open && (
           <div className="roaster-options" id={listId} role="listbox" aria-label="Roasters">
-            {!visibleRoasters.length && <p role="status">{search ? 'No matching roasters' : 'No saved roasters'}</p>}
+            {!visibleRoasters.length && <p role="option" aria-disabled="true" aria-selected="false">{search ? 'No matching roasters' : 'No saved roasters'}</p>}
             {choices.map((choice, index) => (
               <div key={choice.id} id={`${listId}-${index}`} role="option"
                 aria-selected={choice.id === selectedRoasterId}
@@ -287,7 +291,7 @@ export function RoasterPicker({
           </div>
         )}
       </div>
-      {inlineWarning && <div className="alert alert-warning">{inlineWarning}</div>}
+      {inlineWarning && <StatusBanner urgent className="alert alert-warning">{inlineWarning}</StatusBanner>}
     </div>
   );
 }

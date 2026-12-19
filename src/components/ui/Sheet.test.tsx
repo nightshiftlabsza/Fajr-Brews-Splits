@@ -36,7 +36,7 @@ describe('Sheet Component', () => {
       );
     });
 
-    const dialog = container.querySelector('[role="dialog"]');
+    const dialog = document.querySelector('[role="dialog"]');
     expect(dialog).toBeTruthy();
     expect(dialog?.getAttribute('aria-modal')).toBe('true');
     expect(dialog?.textContent).toContain('Select People');
@@ -54,7 +54,7 @@ describe('Sheet Component', () => {
       );
     });
 
-    expect(container.querySelector('[role="dialog"]')).toBeNull();
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
   });
 
   it('closes on Escape key press and restores focus to triggering button', async () => {
@@ -83,7 +83,7 @@ describe('Sheet Component', () => {
     });
 
     // Also trigger on portal element
-    const portal = container.querySelector('.fb-sheet-portal');
+    const portal = document.querySelector('.fb-sheet-portal');
     act(() => {
       portal?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     });
@@ -121,7 +121,7 @@ describe('Sheet Component', () => {
       );
     });
 
-    const surface = container.querySelector('.fb-sheet-surface');
+    const surface = document.querySelector('.fb-sheet-surface');
     expect(surface?.classList.contains('is-full-height')).toBe(true);
   });
 });

@@ -124,13 +124,13 @@ describe('Header navigation', () => {
     expect(attribution?.textContent).toBe('by Fajr Brews');
   });
 
-  it('maintains accessible aria-expanded and aria-haspopup on user profile trigger', () => {
+  it('maintains accessible aria-expanded and disclosure controls on user profile trigger', () => {
     act(() => {
       root.render(<Header currentTab="order" onTabChange={() => undefined} />);
     });
 
     const trigger = container.querySelector('.nav-user-trigger');
-    expect(trigger?.getAttribute('aria-haspopup')).toBe('menu');
+    expect(trigger?.getAttribute('aria-haspopup')).toBeNull();
     expect(trigger?.getAttribute('aria-expanded')).toBe('false');
 
     act(() => {
@@ -138,6 +138,10 @@ describe('Header navigation', () => {
     });
 
     expect(trigger?.getAttribute('aria-expanded')).toBe('true');
+    expect(trigger?.getAttribute('aria-controls')).toBe('account-options');
+    act(() => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); });
+    expect(trigger?.getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(trigger);
   });
 
   it('renders floating mobile bottom navigation with aria-current on active tab', () => {
@@ -160,9 +164,9 @@ describe('Header navigation', () => {
     const tokensContent = fs.readFileSync(path.resolve(__dirname, '../../styles/tokens.css'), 'utf-8');
 
     expect(tokensContent).toContain('--content-max-width: 1200px;');
-    expect(tokensContent).toContain('--color-warning:        #d97706;');
+    expect(tokensContent).toContain('--color-warning:        #813807;');
     expect(tokensContent).toContain('--color-warning-bg:     #fef3c7;');
-    expect(tokensContent).toContain('--color-warning:        #f59e0b;');
-    expect(tokensContent).toContain('--color-warning-bg:     #78350f;');
+    expect(tokensContent).toContain('--color-warning:        #FFCE6B;');
+    expect(tokensContent).toContain('--color-warning-bg:     #48230F;');
   });
 });

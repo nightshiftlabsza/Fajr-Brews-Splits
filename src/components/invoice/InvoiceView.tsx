@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import type { Order, Person, PersonCalculation } from '../../types';
 import { formatZAR, formatDate, formatGrams } from '../../lib/formatters';
 import { buildInvoiceModel } from '../../lib/invoiceFormatter';
@@ -11,6 +11,7 @@ interface Props {
 }
 
 export function InvoiceView({ order, person, payer, calc }: Props) {
+  const auditId = useId();
   const [showAudit, setShowAudit] = useState(false);
   const invoice = buildInvoiceModel({ order, person, payer, calc });
   const payment = order.payments[person.id];
@@ -96,6 +97,7 @@ export function InvoiceView({ order, person, payer, calc }: Props) {
             <button
               type="button"
               className="btn btn-ghost btn-sm text-xs text-muted"
+              aria-expanded={showAudit} aria-controls={showAudit ? auditId : undefined}
               onClick={() => setShowAudit((prev) => !prev)}
             >
               {showAudit ? 'Hide calculation details' : 'Show calculation details'}
@@ -105,7 +107,7 @@ export function InvoiceView({ order, person, payer, calc }: Props) {
 
         {/* Allocated Fees (Audit Level 3) */}
         {showAudit && (
-          <div className="invoice-section">
+          <div id={auditId} className="invoice-section">
             <div className="invoice-section-label">Calculation details</div>
             {invoice.feeLines.map((fee) => (
               <div className="invoice-total-row" key={fee.id}>

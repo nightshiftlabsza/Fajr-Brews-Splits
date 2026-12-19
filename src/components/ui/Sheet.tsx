@@ -1,11 +1,6 @@
-import {
-  useEffect,
-  useId,
-  useRef,
-  type KeyboardEvent,
-  type ReactNode,
-  type RefObject,
-} from 'react';
+import { useId, type ReactNode, type RefObject } from 'react';
+import { createPortal } from 'react-dom';
+import { useDialogFocus } from './useDialogFocus';
 import { Icon } from './Icon';
 
 export interface SheetProps {
@@ -35,88 +30,12 @@ export function Sheet({
 }: SheetProps) {
   const titleId = useId();
   const descId = useId();
-  const sheetRef = useRef<HTMLDivElement>(null);
-  const previousActiveElementRef = useRef<HTMLElement | null>(null);
-
-  // Focus trap and previous active element restoration
-  useEffect(() => {
-    if (!isOpen) return;
-
-    previousActiveElementRef.current = document.activeElement as HTMLElement | null;
-
-    // Focus initial element or first focusable
-    const timer = window.setTimeout(() => {
-      if (initialFocusRef?.current) {
-        initialFocusRef.current.focus();
-        return;
-      }
-      const focusable = sheetRef.current?.querySelectorAll<HTMLElement>(
-        'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
-      );
-      if (focusable && focusable.length > 0) {
-        focusable[0].focus();
-      } else {
-        sheetRef.current?.focus();
-      }
-    }, 16);
-
-    // Lock body scrolling while open
-    const originalOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-
-    return () => {
-      window.clearTimeout(timer);
-      document.body.style.overflow = originalOverflow;
-      if (previousActiveElementRef.current && typeof previousActiveElementRef.current.focus === 'function') {
-        previousActiveElementRef.current.focus();
-      }
-    };
-  }, [isOpen, initialFocusRef]);
-
-  // Escape key handler and Tab focus loop
-  function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      event.stopPropagation();
-      onClose();
-      return;
-    }
-
-    if (event.key === 'Tab' && sheetRef.current) {
-      const focusable = Array.from(
-        sheetRef.current.querySelectorAll<HTMLElement>(
-          'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
-        )
-      ).filter((el) => el.offsetParent !== null || el.getAttribute('tabindex') === '0');
-
-      if (focusable.length === 0) {
-        event.preventDefault();
-        return;
-      }
-
-      const firstElement = focusable[0];
-      const lastElement = focusable[focusable.length - 1];
-
-      if (event.shiftKey) {
-        if (document.activeElement === firstElement || document.activeElement === sheetRef.current) {
-          event.preventDefault();
-          lastElement.focus();
-        }
-      } else {
-        if (document.activeElement === lastElement) {
-          event.preventDefault();
-          firstElement.focus();
-        }
-      }
-    }
-  }
-
+  const sheetRef = useDialogFocus(isOpen, onClose, initialFocusRef);
   if (!isOpen) return null;
 
-  return (
+  return createPortal(
     <div
       className="fb-sheet-portal"
-      onKeyDown={handleKeyDown}
       role="presentation"
     >
       {/* Backdrop */}
@@ -178,6 +97,6 @@ export function Sheet({
           </div>
         )}
       </div>
-    </div>
+    </div>, document.body,
   );
 }

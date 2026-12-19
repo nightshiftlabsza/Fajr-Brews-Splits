@@ -6,6 +6,8 @@ import { supabase, WORKSPACE_ID } from '../lib/supabase';
 import {
   dedupePeopleById,
   mergeConcurrentOrderUpdate,
+  mergeOrders,
+  sortRoasters,
   mergeOrderPatch,
   sortPeopleByName,
   upsertOrderById,
@@ -161,7 +163,84 @@ function mapRoaster(row: DbRoaster): Roaster {
 
 // ─── Store Interface ──────────────────────────────────────────
 
+function orderPayload(data: Parameters<AppStore['createOrder']>[0], userId?: string) {
+  const initialStatus = normalizeOrderStatus(data.status, data.isArchived ?? false);
+  const isArchived = initialStatus === 'archived' || Boolean(data.isArchived);
+  const defaultCurrency = safeLocalStorage.getItem('fb_last_list_currency') || 'EUR';
+  const listCurrency = data.listCurrency !== undefined ? data.listCurrency : defaultCurrency;
+  if (listCurrency) {
+    safeLocalStorage.setItem('fb_last_list_currency', listCurrency);
+  }
+  const insertPayload: Record<string, unknown> = {
+    workspace_id: WORKSPACE_ID,
+    name: data.name,
+    order_date: data.orderDate,
+    status: initialStatus,
+    roaster_id: data.roasterId,
+    roaster_snapshot: data.roasterSnapshot,
+    payer_id: data.payerId,
+    payer_bank: data.payerBank,
+    reference_template: data.referenceTemplate,
+    payer_note: data.payerNote || null,
+    goods_total_zar: data.goodsTotalZar,
+    lots: data.lots,
+    fees: data.fees,
+    payments: data.payments,
+    is_archived: isArchived,
+    list_currency: listCurrency ?? null,
+    owner_id: userId ?? null,
+    created_by: userId ?? null,
+  };
+  if (data.id) {
+    insertPayload.id = data.id;
+  }
+
+  return insertPayload;
+}
+
+async function insertBackupRows<T>(table: 'people' | 'roasters' | 'orders', rows: Record<string, unknown>[]) {
+  const saved: T[] = [];
+  async function insert(chunk: Record<string, unknown>[]) {
+    const request = async () => {
+      const query = supabase.from(table).insert(chunk.length === 1 ? chunk[0] : chunk).select();
+      return chunk.length === 1 ? await query.single() : await query;
+    };
+    const { data, error } = await request().catch((error: unknown) => ({ data: null, error }));
+    if (error && table === 'orders' && 'list_currency' in chunk[0] && isListCurrencyColumnMissingError(error)) {
+      for (const row of chunk) delete row.list_currency;
+      await insert(chunk);
+    } else if (error && chunk.length > 1) {
+      for (const row of chunk) await insert([row]);
+    } else if (!error && data) {
+      saved.push(...(Array.isArray(data) ? data : [data]) as T[]);
+    }
+  }
+  for (let i = 0; i < rows.length; i += 100) await insert(rows.slice(i, i + 100));
+  return saved;
+}
+
+const orderColumns = 'id,workspace_id,name,order_date,status,roaster_id,roaster_snapshot,payer_id,payer_bank,reference_template,payer_note,goods_total_zar,lots,fees,payments,is_archived,list_currency,owner_id,created_by,created_at,updated_at';
+async function fetchOrders(userId: string, all: boolean, archived: boolean, start = 0) {
+  function query(columns: string) {
+    let orders = supabase.from('orders').select<string, DbOrder>(columns)
+      .eq('workspace_id', WORKSPACE_ID).eq('is_archived', archived);
+    if (!all) orders = orders.or('owner_id.eq.' + userId + ',created_by.eq.' + userId);
+    const sorted = orders.order('order_date', { ascending: false });
+    return archived ? sorted.order('id').range(start, start + 499) : sorted;
+  }
+  const result = await query(orderColumns);
+  return result.error && isListCurrencyColumnMissingError(result.error)
+    ? await query(orderColumns.replace(',list_currency', ''))
+    : result;
+}
+
+let archiveRequest: Promise<void> | undefined;
+let lastSnapshot: unknown[] = [];
+
 interface AppStore {
+  archivesLoaded: boolean;
+  loadArchives: () => Promise<void>;
+  refreshParticipantPlans: () => Promise<boolean>;
   // ── Auth ──────────────────────────────────────────────────
   user: AuthUser | null;
   accessStatus: AccessStatus;
@@ -216,7 +295,6 @@ interface AppStore {
 
   // ── Order Actions ─────────────────────────────────────────
   createOrder: (data: Omit<Order, 'id' | 'workspaceId' | 'status' | 'isArchived' | 'createdBy' | 'createdAt' | 'updatedAt'> & { id?: string; status?: OrderStatus; isArchived?: boolean }) => Promise<Order | null>;
-  refreshParticipantPlans: () => Promise<void>;
   updateOrder: (id: string, data: Partial<Order>, expectedLots?: CoffeeLot[]) => Promise<void>;
   patchOrder: (id: string, data: Partial<Order>) => Promise<void>;
   updateOrderStatus: (id: string, status: OrderStatus) => Promise<void>;
@@ -261,15 +339,18 @@ const memoryStorage: Map<string, string> = (() => {
   return g.__fb_memory_storage__;
 })();
 
+let probedStorage: Storage | null | undefined;
 function getStorage(): Storage | null {
+  if (probedStorage === null) return null;
   if (typeof window !== 'undefined') {
     try {
       const storage = window.localStorage;
+      if (probedStorage === storage) return storage;
       storage.setItem('__fb_test__', '1');
       storage.removeItem('__fb_test__');
-      return storage;
+      return probedStorage = storage;
     } catch {
-      // Private browsing or opaque origin in jsdom
+      probedStorage = null;
     }
   }
   return null;
@@ -583,6 +664,7 @@ export const getCurrentOrder = (state: AppStore): Order | null => {
 
 export const useAppStore = create<AppStore>((set, get) => ({
   user: null,
+  archivesLoaded: false,
   accessStatus: 'checking',
   memberRole: null,
   linkedPersonId: null,
@@ -758,24 +840,11 @@ export const useAppStore = create<AppStore>((set, get) => ({
 
         const peopleQuery = supabase
           .from('people')
-          .select('*')
+          .select('id,workspace_id,name,phone,email,note,linked_user_id,linked_at,link_source,created_at,updated_at')
           .eq('workspace_id', WORKSPACE_ID)
           .order('name');
 
-        const primaryOrdersQuery = canFetchAllOrders
-          ? supabase
-              .from('orders')
-              .select('*')
-              .eq('workspace_id', WORKSPACE_ID)
-              .order('order_date', { ascending: false })
-          : memberRow
-            ? supabase
-                .from('orders')
-                .select('*')
-                .eq('workspace_id', WORKSPACE_ID)
-                .or(`owner_id.eq.${session.user.id},created_by.eq.${session.user.id}`)
-                .order('order_date', { ascending: false })
-            : null;
+        const primaryOrdersQuery = memberRow ? fetchOrders(session.user.id, canFetchAllOrders, false) : null;
 
         const participantOrdersQuery = linkedPersonId && !canFetchAllOrders
           ? supabase.rpc('get_my_shared_orders')
@@ -784,7 +853,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
         const roastersQuery = memberRow
           ? supabase
               .from('roasters')
-              .select('*')
+              .select('id,workspace_id,name,logo_path,logo_url,created_at,updated_at')
               .eq('workspace_id', WORKSPACE_ID)
               .order('updated_at', { ascending: false })
           : null;
@@ -885,6 +954,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
       set({
         user,
         accessStatus,
+        archivesLoaded: !memberRow,
         memberRole: memberRow?.role ?? null,
         linkedPersonId,
         linkResolution,
@@ -901,6 +971,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
         snapshotSavedAt: null,
       });
 
+      archiveRequest = undefined;
       isAwaitingFreshData = false;
 
       if (accessStatus === 'member' || accessStatus === 'participant') {
@@ -992,6 +1063,8 @@ export const useAppStore = create<AppStore>((set, get) => ({
 
   signOut: async () => {
     get()._teardownRealtime();
+    archiveRequest = undefined;
+    lastSnapshot = [];
     orderWriteChains.clear();
     optimisticOrderSnapshots.clear();
     clearStartupSnapshot(safeLocalStorage);
@@ -1281,37 +1354,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
     const pendingRefresh = maybeWaitForFreshData();
     if (pendingRefresh) await pendingRefresh;
     const userId = get().user?.id;
-    const initialStatus = normalizeOrderStatus(data.status, data.isArchived ?? false);
-    const isArchived = initialStatus === 'archived' || Boolean(data.isArchived);
-    const defaultCurrency = safeLocalStorage.getItem('fb_last_list_currency') || 'EUR';
-    const listCurrency = data.listCurrency !== undefined ? data.listCurrency : defaultCurrency;
-    if (listCurrency) {
-      safeLocalStorage.setItem('fb_last_list_currency', listCurrency);
-    }
-    const insertPayload: Record<string, unknown> = {
-      workspace_id: WORKSPACE_ID,
-      name: data.name,
-      order_date: data.orderDate,
-      status: initialStatus,
-      roaster_id: data.roasterId,
-      roaster_snapshot: data.roasterSnapshot,
-      payer_id: data.payerId,
-      payer_bank: data.payerBank,
-      reference_template: data.referenceTemplate,
-      payer_note: data.payerNote || null,
-      goods_total_zar: data.goodsTotalZar,
-      lots: data.lots,
-      fees: data.fees,
-      payments: data.payments,
-      is_archived: isArchived,
-      list_currency: listCurrency ?? null,
-      owner_id: userId ?? null,
-      created_by: userId ?? null,
-    };
-    if (data.id) {
-      insertPayload.id = data.id;
-    }
-
+    const insertPayload = orderPayload(data, userId);
     let { data: row, error } = await supabase
       .from('orders')
       .insert(insertPayload)
@@ -1344,28 +1387,6 @@ export const useAppStore = create<AppStore>((set, get) => ({
       return order;
     }
     return null;
-  },
-
-  refreshParticipantPlans: async () => {
-    const before = get();
-    if (!before.linkedPersonId || !before.user || before.isSyncing) return;
-    const { data, error } = await supabase.rpc('get_my_shared_orders');
-    if (error || !Array.isArray(data)) throw new Error('Unable to refresh the coffee plan.');
-    if (get().user?.id !== before.user.id || get().orders !== before.orders || orderWriteChains.size > 0) return;
-    const plans = new Map((data as DbOrder[]).filter(row => row.workspace_id === WORKSPACE_ID && !row.is_archived).map(row => [row.id, row]));
-    const orders = before.orders.filter(order => !order.participantView || order.isArchived || plans.has(order.id));
-    let changed = orders.length !== before.orders.length;
-    for (const row of plans.values()) {
-      const index = orders.findIndex(order => order.id === row.id);
-      if (index >= 0 && orders[index].updatedAt === row.updated_at) continue;
-      const plan = { ...mapOrder(row), participantView: true };
-      if (index < 0) orders.push(plan);
-      else orders[index] = plan;
-      changed = true;
-    }
-    const people = dedupePeopleById([...get().people, ...Array.from(plans.values()).flatMap(row => (row.split_people ?? []).map(mapPerson))]);
-    if (people.length !== get().people.length) set({ people: sortPeopleByName(people) });
-    if (changed) set({ orders });
   },
 
   updateOrder: async (id, data, expectedLots) => {
@@ -1666,7 +1687,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
   _loadSettings: async (userId) => {
     const { data, error } = await supabase
       .from('user_settings')
-      .select('*')
+      .select('theme,theme_mode,last_export_date')
       .eq('user_id', userId)
       .single();
 
@@ -1721,6 +1742,57 @@ export const useAppStore = create<AppStore>((set, get) => ({
   },
 
   // ── Export / Import ───────────────────────────────────────
+  loadArchives: async () => {
+    const pending = maybeWaitForFreshData();
+    if (pending) await pending;
+    const { user, memberRole, archivesLoaded, accessStatus, snapshotSavedAt } = get();
+    if (snapshotSavedAt || get().isSyncing) throw new Error('Refresh before using a backup.');
+    if (!user || archivesLoaded || accessStatus !== 'member') return;
+    if (archiveRequest) return archiveRequest;
+    const load = async () => {
+      const archived: Order[] = [];
+      for (let start = 0; ; start += 500) {
+        const { data, error } = await fetchOrders(user.id, memberRole === 'owner' || memberRole === 'admin', true, start);
+        if (error || !data) throw new Error('Could not load archived orders. Please retry.');
+        if (get().user !== user) throw new Error('Account changed. Please retry.');
+        archived.push(...(data as DbOrder[]).map(row => mapOrder(row)));
+        if (data.length < 500) break;
+      }
+      const known = new Set(get().orders.map(o => o.id));
+      set({ archivesLoaded: true, orders: [...get().orders, ...archived.filter(o => !known.has(o.id))] });
+    };
+    const request = load();
+    archiveRequest = request;
+    try { await request; } finally { if (request === archiveRequest) archiveRequest = undefined; }
+  },
+
+  refreshParticipantPlans: async () => {
+    const before = get();
+    if (!before.user || !before.linkedPersonId || before.isSyncing || orderWriteChains.size ||
+        before.memberRole === 'owner' || before.memberRole === 'admin') return false;
+    const { data, error } = await supabase.rpc('get_my_shared_orders', { p_active_only: true });
+    if (error || !Array.isArray(data)) throw new Error('Unable to refresh the coffee plan.');
+    if (get().user !== before.user ||
+        get().orders !== before.orders || orderWriteChains.size) return false;
+    const rows = (data as DbOrder[]).filter(row => row.workspace_id === WORKSPACE_ID && !row.is_archived);
+    const plans = new Map(rows.map(row => [row.id, row]));
+    const orders = before.orders.filter(o => !o.participantView || o.isArchived || plans.has(o.id));
+    const removed = orders.length !== before.orders.length;
+    let changed = removed;
+    const indexes = new Map(orders.map((o, i) => [o.id, i]));
+    for (const row of rows) {
+      const index = indexes.get(row.id);
+      if (index !== undefined && (!orders[index].participantView || orders[index].updatedAt === row.updated_at)) continue;
+      orders[index ?? orders.length] = mapOrder(row);
+      changed = true;
+    }
+    const people = dedupePeopleById([...get().people, ...rows.flatMap(row => (row.split_people ?? []).map(mapPerson))]);
+    if (people.length !== get().people.length) set({ people: sortPeopleByName(people) });
+    if (changed) set({ orders });
+    if (removed) await get().initialize({ silent: true });
+    return changed;
+  },
+
   exportJSON: () => {
     const { people, roasters, orders, settings } = get();
     return JSON.stringify({ version: '2', people, roasters, orders, settings, exportedAt: new Date().toISOString() }, null, 2);
@@ -1738,6 +1810,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
     }
 
     const parsed = validateBackupFileStructure(raw);
+    await get().loadArchives();
 
     let importedCount = 0;
     let skippedCount = 0;
@@ -1745,14 +1818,19 @@ export const useAppStore = create<AppStore>((set, get) => ({
 
     const previousCurrentOrderId = get().currentOrderId;
 
-    if (parsed.settings && typeof parsed.settings === 'object') {
+    if (parsed.settings) {
+      const { theme, themeMode } = parsed.settings;
+      const settings = { ...get().settings };
+      if (theme && typeof theme === 'string') settings.theme = theme as Theme;
+      if (themeMode === 'auto' || themeMode === 'light' || themeMode === 'dark') settings.themeMode = themeMode;
+      const userId = get().user?.id;
       try {
-        if (parsed.settings.theme && typeof parsed.settings.theme === 'string') {
-          await get().setTheme(parsed.settings.theme as Theme);
-        }
-        if (parsed.settings.themeMode && typeof parsed.settings.themeMode === 'string') {
-          await get().setThemeMode(parsed.settings.themeMode as ThemeMode);
-        }
+        set({ settings });
+        document.documentElement.dataset.theme = settings.theme;
+        document.documentElement.dataset.mode = settings.themeMode;
+        safeLocalStorage.setItem('fb_theme', settings.theme);
+        safeLocalStorage.setItem('fb_theme_mode', settings.themeMode);
+        if (userId) await get()._saveSettings(userId, settings);
       } catch (err) {
         console.error('importJSON: skipping settings restore due to error', err);
       }
@@ -1761,6 +1839,10 @@ export const useAppStore = create<AppStore>((set, get) => ({
     const importedPersonIdMap = new Map<string, string>();
     if (parsed.people && Array.isArray(parsed.people)) {
       // Import people — insert any that don't exist by name
+      const key = (name: string) => name.trim().toLowerCase();
+      const known = new Map(get().people.map(item => [key(item.name), item]));
+      const pending = new Map<string, Record<string, unknown>>();
+      const links: [string, unknown][] = [];
       for (const p of parsed.people) {
         if (!p || typeof p !== 'object') {
           skippedCount++;
@@ -1774,20 +1856,25 @@ export const useAppStore = create<AppStore>((set, get) => ({
           skipReasons.push('person missing name');
           continue;
         }
-        try {
-          const existing = get().people.find((ex) => ex.name.trim().toLowerCase() === personName.toLowerCase());
-          const person = existing ?? await get().addPerson({
-            name: personName,
-            phone: capString(rawPerson.phone, STRING_LIMITS.phone),
-            email: capString(rawPerson.email, STRING_LIMITS.email),
-            note: capString(rawPerson.note, STRING_LIMITS.note),
-          });
-          if (rawPerson.id && person) {
-            importedPersonIdMap.set(String(rawPerson.id), person.id);
-          }
+        const normalized = key(personName);
+        links.push([normalized, rawPerson.id]);
+        if (!known.has(normalized) && !pending.has(normalized)) pending.set(normalized, {
+          workspace_id: WORKSPACE_ID, name: personName,
+          phone: capString(rawPerson.phone, STRING_LIMITS.phone) ?? null,
+          email: capString(rawPerson.email, STRING_LIMITS.email) ?? null,
+          note: capString(rawPerson.note, STRING_LIMITS.note) ?? null,
+        });
+      }
+      const added = pending.size
+        ? (await insertBackupRows<DbPerson>('people', [...pending.values()])).map(mapPerson) : [];
+      for (const item of added) known.set(key(item.name), item);
+      if (added.length) set(state => ({ people: sortPeopleByName(dedupePeopleById([...state.people, ...added])) }));
+      for (const [normalized, id] of links) {
+        const item = known.get(normalized);
+        if (item) {
+          if (id) importedPersonIdMap.set(String(id), item.id);
           importedCount++;
-        } catch (err) {
-          console.error('importJSON: skipping person due to error', personName, err);
+        } else {
           skippedCount++;
           skipReasons.push('failed to save person');
         }
@@ -1801,6 +1888,10 @@ export const useAppStore = create<AppStore>((set, get) => ({
 
     const importedRoasterIdMap = new Map<string, Roaster>();
     if (parsed.version === '2' && parsed.roasters && Array.isArray(parsed.roasters)) {
+      const key = normalizeRoasterName;
+      const known = new Map(get().roasters.map(item => [key(item.name), item]));
+      const pending = new Map<string, Record<string, unknown>>();
+      const links: [string, unknown][] = [];
       for (const r of parsed.roasters) {
         if (!r || typeof r !== 'object') {
           skippedCount++;
@@ -1814,18 +1905,24 @@ export const useAppStore = create<AppStore>((set, get) => ({
           skipReasons.push('roaster missing name');
           continue;
         }
-        try {
-          const existing = get().roasters.find((roaster) => normalizeRoasterName(roaster.name) === normalizeRoasterName(roasterName));
-          const roaster = existing ?? await get().createRoaster({
-            name: roasterName,
-            logoUrl: capString(rawRoaster.logoUrl, STRING_LIMITS.url) ?? null,
-          });
-          if (typeof rawRoaster.id === 'string') {
-            importedRoasterIdMap.set(rawRoaster.id, roaster);
-          }
+        const normalized = key(roasterName);
+        links.push([normalized, rawRoaster.id]);
+        if (!known.has(normalized) && !pending.has(normalized)) pending.set(normalized, {
+          workspace_id: WORKSPACE_ID, name: roasterName.replace(/\s+/g, ' '),
+          logo_url: capString(rawRoaster.logoUrl, STRING_LIMITS.url) ?? null,
+        });
+      }
+      const added = pending.size && get().accessStatus === 'member' && get().roasterFeatureStatus !== 'unavailable'
+        ? (await insertBackupRows<DbRoaster>('roasters', [...pending.values()])).map(mapRoaster) : [];
+      for (const item of added) known.set(key(item.name), item);
+      if (added.length) set(state => ({ roasters: sortRoasters([...new Map([...state.roasters, ...added].map(r => [r.id, r])).values()]),
+        roasterFeatureStatus: 'ready' }));
+      for (const [normalized, id] of links) {
+        const item = known.get(normalized);
+        if (item) {
+          if (id) importedRoasterIdMap.set(String(id), item);
           importedCount++;
-        } catch (err) {
-          console.error('importJSON: skipping roaster due to error', roasterName, err);
+        } else {
           skippedCount++;
           skipReasons.push('failed to save roaster');
         }
@@ -1833,6 +1930,10 @@ export const useAppStore = create<AppStore>((set, get) => ({
     }
 
     if (parsed.orders && Array.isArray(parsed.orders)) {
+      const inserts: Record<string, unknown>[] = [];
+      const updates: (() => Promise<void>)[] = [];
+      const byId = new Map(get().orders.map(order => [order.id, order]));
+      const byNameDate = new Map(get().orders.map(order => [order.orderDate + ':' + order.name, order]));
       for (const o of parsed.orders) {
         if (!o || typeof o !== 'object') {
           skippedCount++;
@@ -1913,7 +2014,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
           }
 
           const resolvedStatus = rawOrder.status
-            ? normalizeOrderStatus(rawOrder.status as any, rawOrder.isArchived as boolean | undefined)
+            ? normalizeOrderStatus(String(rawOrder.status), rawOrder.isArchived as boolean | undefined)
             : (rawOrder.isArchived ? 'archived' : 'planning');
           const resolvedIsArchived = rawOrder.isArchived !== undefined
             ? Boolean(rawOrder.isArchived)
@@ -1930,27 +2031,30 @@ export const useAppStore = create<AppStore>((set, get) => ({
             beneficiary: capString(rawBank.beneficiary, STRING_LIMITS.bankField) ?? '',
           } : { bankName: '', accountNumber: '', beneficiary: '' };
 
-          const existing = get().orders.find((ex) => ex.id === rawOrder.id || (ex.name === orderName && ex.orderDate === orderDate));
+          const existing = byId.get(rawOrder.id) ?? byNameDate.get(orderDate + ':' + orderName);
           if (existing) {
-            await get().updateOrder(existing.id, {
-              name: orderName,
-              orderDate,
-              status: resolvedStatus,
-              isArchived: resolvedIsArchived,
-              roasterId: importedRoaster?.id ?? existing.roasterId,
-              roasterSnapshot: roasterSnapshot ?? existing.roasterSnapshot,
-              payerId: mapPersonId(rawOrder.payerId) ?? existing.payerId,
-              payerBank: rawBank ? sanitizedBank : existing.payerBank,
-              referenceTemplate,
-              payerNote: payerNote !== undefined ? payerNote : existing.payerNote,
-              goodsTotalZar: rawOrder.goodsTotalZar !== undefined ? Number(rawOrder.goodsTotalZar) : existing.goodsTotalZar,
-              lots: mappedLots,
-              fees: mappedFees,
-              payments: mappedPayments,
-              listCurrency: importedListCurrency !== undefined ? importedListCurrency : existing.listCurrency,
+            updates.push(async () => {
+              if (!get().orders.some(order => order.id === existing.id)) throw new Error('Order was not saved.');
+              await get().updateOrder(existing.id, {
+                name: orderName,
+                orderDate,
+                status: resolvedStatus,
+                isArchived: resolvedIsArchived,
+                roasterId: importedRoaster?.id ?? existing.roasterId,
+                roasterSnapshot: roasterSnapshot ?? existing.roasterSnapshot,
+                payerId: mapPersonId(rawOrder.payerId) ?? existing.payerId,
+                payerBank: rawBank ? sanitizedBank : existing.payerBank,
+                referenceTemplate,
+                payerNote: payerNote !== undefined ? payerNote : existing.payerNote,
+                goodsTotalZar: rawOrder.goodsTotalZar !== undefined ? Number(rawOrder.goodsTotalZar) : existing.goodsTotalZar,
+                lots: mappedLots,
+                fees: mappedFees,
+                payments: mappedPayments,
+                listCurrency: importedListCurrency !== undefined ? importedListCurrency : existing.listCurrency,
+              });
             });
           } else {
-            await get().createOrder({
+            const draft = {
               id: rawOrder.id,
               name: orderName,
               orderDate,
@@ -1967,13 +2071,32 @@ export const useAppStore = create<AppStore>((set, get) => ({
               fees: mappedFees,
               payments: mappedPayments,
               listCurrency: importedListCurrency ?? null,
-            });
+            };
+            inserts.push(orderPayload(draft, get().user?.id));
+            const staged: Order = { ...draft, workspaceId: WORKSPACE_ID, createdAt: '', updatedAt: '' };
+            byId.set(staged.id, staged);
+            byNameDate.set(orderDate + ':' + orderName, staged);
           }
-          importedCount++;
         } catch (err) {
           console.error('importJSON: skipping order due to error', rawOrder.id, err);
           skippedCount++;
           skipReasons.push('failed to save order');
+        }
+      }
+      const added = (await insertBackupRows<DbOrder>('orders', inserts)).map(row => mapOrder(row));
+      if (added.length) set(state => ({ orders: mergeOrders(state.orders, added) }));
+      importedCount += added.length;
+      const failures = inserts.length - added.length;
+      skippedCount += failures;
+      for (let i = 0; i < failures; i++) skipReasons.push('failed to save order');
+      for (let i = 0; i < updates.length; i += 4) {
+        const results = await Promise.allSettled(updates.slice(i, i + 4).map(update => update()));
+        for (const result of results) {
+          if (result.status === 'fulfilled') importedCount++;
+          else {
+            skippedCount++;
+            skipReasons.push('failed to save order');
+          }
         }
       }
     }
@@ -1992,6 +2115,10 @@ export const useAppStore = create<AppStore>((set, get) => ({
     if (!state.user || (state.accessStatus !== 'member' && state.accessStatus !== 'participant')) {
       return;
     }
+    const refs = [state.user, state.accessStatus, state.memberRole, state.linkedPersonId,
+      state.people, state.orders, state.roasters, state.roasterFeatureStatus, state.settings];
+    if (refs.every((value, i) => value === lastSnapshot[i])) return;
+    lastSnapshot = refs;
     saveStartupSnapshot(safeLocalStorage, {
       version: 1,
       savedAt: new Date().toISOString(),

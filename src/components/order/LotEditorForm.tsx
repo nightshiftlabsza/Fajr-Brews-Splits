@@ -1,3 +1,5 @@
+import { StatusBanner } from '../ui/StatusBanner';
+import { FormField } from '../ui/FormField';
 import type { ChangeEvent } from 'react';
 import type { Bag } from '../../types';
 import { createEmptyBags } from '../../lib/allocationInference';
@@ -64,15 +66,16 @@ export function LotEditorForm({
       }}
     >
       <div className="field">
-        <label className="field-label" htmlFor="coffee-name-input">Coffee name *</label>
-        <input
-          id="coffee-name-input"
-          className="input"
-          value={form.name}
-          onChange={setField('name')}
-          placeholder="e.g. Ethiopia Daye Bensa"
-          autoFocus
-        />
+        <FormField label="Coffee name *" errorId={error?.startsWith('Coffee name') ? 'LotEditorForm-error' : undefined}>
+          <input
+            id="coffee-name-input"
+            className="input"
+            value={form.name}
+            onChange={setField('name')}
+            placeholder="e.g. Ethiopia Daye Bensa"
+            autoFocus
+          />
+        </FormField>
       </div>
 
       <div className="lot-specs-grid">
@@ -85,7 +88,7 @@ export function LotEditorForm({
               </span>
             )}
             <input
-              id="coffee-price-input"
+              id="coffee-price-input" aria-invalid={error?.startsWith('Price')} aria-describedby={error?.startsWith('Price') ? 'LotEditorForm-error' : undefined}
               className="input num-cell"
               type="number"
               value={form.foreignPricePerBag}
@@ -98,35 +101,37 @@ export function LotEditorForm({
         </div>
 
         <div className="field">
-          <label className="field-label" htmlFor="coffee-grams-input">Grams per bag *</label>
-          <input
-            id="coffee-grams-input"
-            className="input num-cell"
-            type="number"
-            value={form.gramsPerBag}
-            onChange={setField('gramsPerBag')}
-            min="1"
-            step="1"
-            placeholder="250"
-          />
+          <FormField label="Grams per bag *" errorId={error?.startsWith('Grams per bag') ? 'LotEditorForm-error' : undefined}>
+            <input
+              id="coffee-grams-input"
+              className="input num-cell"
+              type="number"
+              value={form.gramsPerBag}
+              onChange={setField('gramsPerBag')}
+              min="1"
+              step="1"
+              placeholder="250"
+            />
+          </FormField>
         </div>
 
         <div className="field">
-          <label className="field-label" htmlFor="coffee-bags-input">Bags *</label>
-          <input
-            id="coffee-bags-input"
-            className="input num-cell"
-            type="number"
-            value={form.initialBagCount}
-            onChange={setField('initialBagCount')}
-            min="1"
-            step="1"
-            placeholder="1"
-          />
+          <FormField label="Bags *" errorId={error?.startsWith('Bag') ? 'LotEditorForm-error' : undefined}>
+            <input
+              id="coffee-bags-input"
+              className="input num-cell"
+              type="number"
+              value={form.initialBagCount}
+              onChange={setField('initialBagCount')}
+              min="1"
+              step="1"
+              placeholder="1"
+            />
+          </FormField>
         </div>
       </div>
 
-      {error && <div className="alert alert-error" role="alert">{error}</div>}
+      {error && <StatusBanner urgent className="alert alert-error" id="LotEditorForm-error">{error}</StatusBanner>}
 
       <div className="lot-editor-actions">
         {isNew ? (

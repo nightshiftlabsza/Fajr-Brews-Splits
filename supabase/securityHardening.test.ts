@@ -60,3 +60,13 @@ describe('security hardening migration (text checks)', () => {
     expect(schema).toContain('AND public.is_workspace_member(p.workspace_id)');
   });
 });
+
+it('keeps the person lookup internal and both shared projections authenticated', () => {
+  const lookup = read('supabase/migrations/20261220_order_lookup.sql');
+  expect(lookup).toContain('REVOKE ALL ON public.order_people FROM PUBLIC, anon, authenticated');
+  expect(lookup).toContain('REVOKE ALL ON FUNCTION public.sync_order_people() FROM PUBLIC, anon, authenticated');
+  expect(lookup).toContain('public.get_my_shared_orders(boolean), public.get_my_shared_orders() FROM PUBLIC, anon');
+  expect(lookup).toContain('public.get_my_shared_orders(boolean), public.get_my_shared_orders() TO authenticated');
+  expect(lookup).toContain('p.workspace_id = o.workspace_id AND p.linked_user_id = auth.uid()');
+  expect(lookup).toContain('op.order_id = o.id AND op.user_id = auth.uid()');
+});

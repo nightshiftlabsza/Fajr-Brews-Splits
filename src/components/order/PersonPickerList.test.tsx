@@ -114,8 +114,8 @@ describe('PersonPickerList', () => {
       root.render(<DemoPickerWrapper />);
     });
 
-    expect(container.querySelector('[role="dialog"]')).toBeTruthy();
-    expect(container.textContent).toContain('Assign Bag Buyers');
-    expect(container.textContent).toContain('2 of 4 selected');
+    expect(document.querySelector('[role="dialog"]')).toBeTruthy();
+    expect(document.body.textContent).toContain('Assign Bag Buyers');
+    expect(document.body.textContent).toContain('2 of 4 selected');
   });
 });

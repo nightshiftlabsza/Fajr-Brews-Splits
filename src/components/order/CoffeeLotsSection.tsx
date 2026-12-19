@@ -1,3 +1,4 @@
+import { Modal } from '../ui/Modal';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '../../store/appStore';
@@ -748,9 +749,8 @@ export function CoffeeLotsSection({ order, onOrderChange, onContinue, registerCo
 
       {/* Add Person Modal */}
       {personEditorTarget && (
-        <div className="fb-modal-backdrop" onClick={() => setPersonEditorTarget(null)}>
-          <div className="fb-modal-card" onClick={(e) => e.stopPropagation()}>
-            <PersonEditor
+        <Modal label="Add person" onClose={() => { if (!personEditorSaving) setPersonEditorTarget(null); }}>
+            <PersonEditor autoFocus={false}
               title="Add person"
               description="Add a member to the workspace directory to assign bags or shares."
               error={personEditorError}
@@ -759,8 +759,7 @@ export function CoffeeLotsSection({ order, onOrderChange, onContinue, registerCo
               onSave={handleCreatePerson}
               onCancel={() => setPersonEditorTarget(null)}
             />
-          </div>
-        </div>
+        </Modal>
       )}
 
       {/* Delete Lot Confirm Modal */}

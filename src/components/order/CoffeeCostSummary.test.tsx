@@ -175,10 +175,13 @@ describe('CoffeeCostSummary Component (BUG-MONEY-03)', () => {
     const table = container!.querySelector('.coffee-cost-table');
     expect(table).toBeTruthy();
 
+    expect(table?.querySelector('caption')?.textContent).toContain('Coffee costs');
+    expect(table?.querySelectorAll('thead th[scope="col"]')).toHaveLength(4);
+    expect(table?.querySelector('tbody th[scope="row"]')).toBeTruthy();
     // Check tbody numeric cells
     const bodyRows = table!.querySelectorAll('tbody tr');
     expect(bodyRows.length).toBeGreaterThan(0);
-    const firstRowCells = bodyRows[0].querySelectorAll('td');
+    const firstRowCells = bodyRows[0].querySelectorAll<HTMLElement>('th, td');
 
     // Cell 1: Bags quantity (center)
     expect(firstRowCells[1].style.fontVariantNumeric).toBe('tabular-nums');
@@ -190,7 +193,7 @@ describe('CoffeeCostSummary Component (BUG-MONEY-03)', () => {
     // Check tfoot summary row
     const footRow = table!.querySelector('tfoot tr');
     expect(footRow).toBeTruthy();
-    const footCells = footRow!.querySelectorAll('td');
+    const footCells = footRow!.querySelectorAll<HTMLElement>('th, td');
     expect(footCells[1].style.fontVariantNumeric).toBe('tabular-nums');
     expect(footCells[2].style.fontVariantNumeric).toBe('tabular-nums');
     expect(footCells[3].style.fontVariantNumeric).toBe('tabular-nums');
