@@ -450,7 +450,7 @@ function PastOrderEditor({ order, onClose }: { order: Order; onClose: () => void
   const maxUnlockedStepIndex = getMaxUnlockedStepIndex(draftOrder);
   const currentStepIndex = STEP_INDEX[currentStep];
   useEffect(() => {
-    if (window.matchMedia?.('(max-width: 767px)').matches) window.scrollTo(0, 0);
+    if (window.scrollY) window.scrollTo(0, 0);
   }, [currentStep]);
   const stepCompleteMap: Record<OrderWizardStep, boolean> = {
     setup: isStepComplete(draftOrder, 'setup'),

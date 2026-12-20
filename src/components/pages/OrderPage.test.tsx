@@ -377,6 +377,15 @@ describe('OrderPage component tests', () => {
       root.render(<OrderPage onNavigateToHistory={vi.fn()} />);
     });
 
+    const switcher = container.querySelector<HTMLDetailsElement>('details.active-orders-bar');
+    const trigger = switcher?.querySelector('summary');
+    if (!switcher || !trigger) throw new Error('Missing desktop order switcher');
+    trigger.click();
+    expect(switcher.open).toBe(true);
+    trigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(switcher.open).toBe(false);
+    expect(document.activeElement).toBe(trigger);
+    trigger.click();
     const tablist = container.querySelector('.active-orders-strip');
     expect(tablist).toBeTruthy();
     expect(tablist?.tagName).toBe('NAV');

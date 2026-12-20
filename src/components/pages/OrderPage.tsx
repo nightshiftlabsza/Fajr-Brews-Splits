@@ -108,10 +108,25 @@ export function OrderPage({ onNavigateToHistory, listRequest = 0 }: Props) {
   const commitStepRef = useRef<(() => Promise<void>) | null>(null);
   const sectionNavRef = useRef<HTMLElement | null>(null);
 
+  const switcher = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
-    sectionNavRef.current?.closest('.order-workspace')?.querySelector('.order-tab-chip.is-active')
-      ?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
-  }, [currentOrderId]);
+    function dismiss(event: Event) {
+      const menu = switcher.current;
+      if (menu?.open && event.target instanceof Node && !menu.contains(event.target)) menu.open = false;
+    }
+    document.addEventListener('pointerdown', dismiss);
+    document.addEventListener('focusin', dismiss);
+    return () => {
+      document.removeEventListener('pointerdown', dismiss);
+      document.removeEventListener('focusin', dismiss);
+    };
+  }, []);
+
+  function closeSwitcher() {
+    if (!switcher.current?.open) return;
+    switcher.current.open = false;
+    switcher.current.querySelector('summary')?.focus({ preventScroll: true });
+  }
 
   // Auto-scroll active section tab into view within horizontal overflow container
   useEffect(() => {
@@ -214,8 +229,7 @@ export function OrderPage({ onNavigateToHistory, listRequest = 0 }: Props) {
       setOrderSections((prev) => ({ ...prev, [activeOrderId]: activeSection }));
     }
     const nextOrder = activeOrders.find((o) => o.id === orderId);
-    const phone = window.matchMedia?.('(max-width: 767px)').matches;
-    const targetSection = nextOrder && (!activeOrderId || (phone && !orderSections[orderId]))
+    const targetSection = nextOrder && (!activeOrderId || !orderSections[orderId])
       ? getSuggestedWizardStep(nextOrder)
       : orderSections[orderId];
     if (targetSection) {
@@ -227,7 +241,7 @@ export function OrderPage({ onNavigateToHistory, listRequest = 0 }: Props) {
     } else if ((activeSection === 'invoices' || activeSection === 'summary') && (nextOrder?.lots.length ?? 0) === 0) {
       setActiveSection('coffees');
     }
-    if (!activeOrderId || phone) window.scrollTo(0, 0);
+    if (window.scrollY) window.scrollTo(0, 0);
     setBrowsingList(false);
     setActiveOrderId(orderId);
     setCurrentOrderId(orderId);
@@ -255,7 +269,7 @@ export function OrderPage({ onNavigateToHistory, listRequest = 0 }: Props) {
     void commitCurrentStep().then(saved => {
       if (saved && !cancelled) {
         showOrderList();
-        window.scrollTo(0, 0);
+        if (window.scrollY) window.scrollTo(0, 0);
       }
     });
     return () => { cancelled = true; };
@@ -306,7 +320,7 @@ export function OrderPage({ onNavigateToHistory, listRequest = 0 }: Props) {
         setCurrentOrderId(order.id);
         setActiveOrderId(order.id);
         rememberOpenOrder(order.id);
-        window.scrollTo(0, 0);
+        if (window.scrollY) window.scrollTo(0, 0);
         setActiveSection('setup');
       }
     } catch (error) {
@@ -383,7 +397,7 @@ export function OrderPage({ onNavigateToHistory, listRequest = 0 }: Props) {
       setOrderSections((prev) => ({ ...prev, [activeOrderId]: section }));
     }
     setActiveSection(section);
-    if (window.matchMedia?.('(max-width: 767px)').matches) window.scrollTo(0, 0);
+    if (window.scrollY) window.scrollTo(0, 0);
   }
 
   const rows = useOrderRows({ orders: currentOrder ? [] : activeOrders, names: personNames, roasters, personal: guest });
@@ -436,56 +450,7 @@ export function OrderPage({ onNavigateToHistory, listRequest = 0 }: Props) {
 
   return (
     <div className="page-container active-order-container order-workspace">
-      {/* ── 1. ACTIVE ORDERS WORKSPACE TABS ── */}
       {backButton}
-      <div className="active-orders-bar">
-        <nav className="active-orders-strip" aria-label="Active Coffee Orders">
-          {activeOrders.map((order) => {
-            const isActive = order.id === currentOrder.id;
-            const roaster = resolveOrderRoaster(order, roasters);
-            const orderStatus = normalizeOrderStatus(order.status, order.isArchived);
-            return (
-              <button
-                key={order.id}
-                aria-current={isActive ? 'true' : undefined}
-                className={`order-tab-chip ${isActive ? 'is-active' : ''}`}
-                onClick={() => void handleSelectOrder(order.id)}
-              >
-                {roaster ? (
-                  <span className="order-tab-roaster" title={`Roaster: ${roaster.name}`}>
-                    {roaster.logoUrl ? (
-                      <img src={roaster.logoUrl} alt="" className="order-tab-roaster-logo" />
-                    ) : (
-                      <span className="order-tab-roaster-initials">
-                        {roaster.name.slice(0, 2).toUpperCase()}
-                      </span>
-                    )}
-                  </span>
-                ) : (
-                  <span className="order-tab-dot" aria-hidden="true"><Icon name="cup" size={13} /></span>
-                )}
-                {isActive && <span className="order-tab-active-dot" aria-hidden="true" />}
-                <span className={activeOrders.length === 1 ? 'sr-only' : 'order-tab-title'}>{order.name || 'Untitled Order'}</span>
-                <span className={`order-tab-status status-${orderStatus}`}>
-                  {orderStatus === 'planning' ? 'Planning' : orderStatus === 'locked' ? 'Locked' : 'Completed'}
-                </span>
-              </button>
-            );
-          })}
-
-          {!guest && (
-            <LoadingButton loading={creating}
-              type="button"
-              className="order-tab-chip order-tab-new"
-              onClick={() => void handleNewOrder()}
-              disabled={creating}
-              title="Create a new active coffee order"
-            >
-              {'+ New Order'}
-            </LoadingButton>
-          )}
-        </nav>
-      </div>
 
       {deleteError && <StatusBanner urgent className="alert alert-error" style={{ marginBottom: 'var(--space-4)' }}>{deleteError}</StatusBanner>}
       {createError && <StatusBanner urgent className="alert alert-warning" style={{ marginBottom: 'var(--space-4)' }}>{createError}</StatusBanner>}
@@ -495,7 +460,6 @@ export function OrderPage({ onNavigateToHistory, listRequest = 0 }: Props) {
         </StatusBanner>
       )}
 
-      {/* ── 2. ORDER HEADER & STATUS ── */}
       <div className="fb-order-header">
         <div className="fb-order-header-lead">
           {resolvedRoaster && (
@@ -525,6 +489,8 @@ export function OrderPage({ onNavigateToHistory, listRequest = 0 }: Props) {
               {formatDateShort(currentOrder.orderDate)} · {currentStatus === 'planning' ? 'Planning' : currentStatus === 'locked' ? 'Locked' : 'Completed'}
             </div>
             <div className="fb-order-header-meta">
+              <span>{currentStatus === 'planning' ? 'Planning' : currentStatus === 'locked' ? 'Locked' : 'Completed'}</span>
+              <span className="fb-order-header-dot">·</span>
               <span>{formatDateShort(currentOrder.orderDate)}</span>
               <span className="fb-order-header-dot">·</span>
               <span>{resolvedRoaster?.name || 'Roaster unspecified'}</span>
@@ -534,6 +500,65 @@ export function OrderPage({ onNavigateToHistory, listRequest = 0 }: Props) {
           </div>
         </div>
 
+        <details className="active-orders-bar" ref={switcher}
+          onKeyDown={event => { if (event.key === 'Escape') closeSwitcher(); }}>
+          <summary>Switch order <Icon name="chevron-down" size={14} /></summary>
+          <nav className="active-orders-strip" aria-label="Active Coffee Orders">
+            {activeOrders.map((order) => {
+              const isActive = order.id === currentOrder.id;
+              const roaster = resolveOrderRoaster(order, roasters);
+              const orderStatus = normalizeOrderStatus(order.status, order.isArchived);
+              return (
+                <button
+                  key={order.id}
+                  aria-current={isActive ? 'true' : undefined}
+                  className={`order-tab-chip ${isActive ? 'is-active' : ''}`}
+                  onClick={() => {
+                    closeSwitcher();
+                    if (!isActive) void handleSelectOrder(order.id);
+                  }}
+                >
+                  {roaster ? (
+                    <span className="order-tab-roaster" title={`Roaster: ${roaster.name}`}>
+                      {roaster.logoUrl ? (
+                        <img src={roaster.logoUrl} alt="" className="order-tab-roaster-logo" />
+                      ) : (
+                        <span className="order-tab-roaster-initials">
+                          {roaster.name.slice(0, 2).toUpperCase()}
+                        </span>
+                      )}
+                    </span>
+                  ) : (
+                    <span className="order-tab-dot" aria-hidden="true"><Icon name="cup" size={13} /></span>
+                  )}
+                  {isActive && <span className="order-tab-active-dot" aria-hidden="true" />}
+                  <span className="order-tab-title">
+                    {order.name || 'Untitled Order'}
+                    <small>{formatDateShort(order.orderDate)}</small>
+                  </span>
+                  <span className={`order-tab-status status-${orderStatus}`}>
+                    {orderStatus === 'planning' ? 'Planning' : orderStatus === 'locked' ? 'Locked' : 'Completed'}
+                  </span>
+                </button>
+              );
+            })}
+
+            {!guest && (
+              <LoadingButton loading={creating}
+                type="button"
+                className="order-tab-chip order-tab-new"
+                onClick={async () => {
+                  closeSwitcher();
+                  if (await commitCurrentStep()) await handleNewOrder();
+                }}
+                disabled={creating}
+                title="Create a new active coffee order"
+              >
+                {'+ New Order'}
+              </LoadingButton>
+            )}
+          </nav>
+        </details>
         <div className="order-header-actions" ref={menuRef}>
           <button
             type="button"

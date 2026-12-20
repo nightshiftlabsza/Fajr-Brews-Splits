@@ -1,0 +1,253 @@
+/* The page and navigation share the same reading width. */
+@media screen and (min-width: 768px) {
+  html { scrollbar-gutter: stable; scroll-padding-top: calc(var(--nav-top-height) + 16px); }
+  .app-shell { --ledger-width: 960px; }
+  .app-shell .nav-top-inner, .app-main .page-container:is(.journal,.directory-page,.preferences,.order-workspace,.past-editor), .app-page .stats-container {
+    max-width: var(--ledger-width);
+    padding-inline: 24px;
+  }
+  .app-shell .nav-top-inner { gap: 20px; }
+  .app-shell .nav-desktop-tabs { align-self: stretch; gap: 20px; }
+  .app-shell .nav-desktop-tab {
+    min-height: 40px;
+    padding: 0 3px;
+    border-radius: 0;
+    border-block: 2px solid transparent;
+    white-space: nowrap;
+    font-weight: 600;
+    font-size: .9375rem;
+  }
+  .app-shell .nav-desktop-tab.active {
+    border-bottom-color: currentColor;
+    text-decoration: none;
+    background: none;
+    font-weight: 600;
+  }
+  .app-shell .nav-desktop-tab:hover { background: none; color: var(--color-accent); }
+  .app-shell .nav-user-trigger { border: 0; background: transparent; padding-right: 0; }
+  .app-shell .nav-user-email { max-width: 155px; }
+  .app-main .page-container, .app-page .stats-container { padding-block: 26px 48px; }
+  .app-main .directory-header, .app-main .journal-heading { margin-bottom: 18px; }
+  .app-page .directory-grid { padding-block: 12px; }
+  .app-page .directory-labels { padding-block: 9px; }
+  .app-page .directory-tools { gap: 10px; margin-bottom: 12px; }
+  .app-page .directory-tools label { max-width: 360px; }
+  .app-page .directory-tools .input, .app-page .directory-header .btn { height: 40px; min-height: 40px; }
+  .app-page .directory-detail { border-top: 1px solid var(--color-border); padding-top: 18px; }
+  .app-page .directory-detail h2 { font-size: 1.375rem; }
+  .app-page .directory-detail .wizard-chip-row { gap: 12px; }
+  .app-page .directory-detail .btn { min-height: 38px; }
+
+  /* Keep the heading, steps and all five ledgers on the same edges. */
+  .app-main .order-workspace.active-order-container { padding-top: 22px; grid-template-columns: 40px minmax(0,1fr); }
+  .order-workspace.active-order-container > .fb-order-header { grid-area: 1 / 2; margin: 0 0 10px; gap: 14px; }
+  .order-workspace.active-order-container > .mobile-only { grid-area: 1 / 1; margin-bottom: 10px; }
+  .app-page :is(.order-workspace,.past-editor) :is(.setup-form,.order-entry) { max-width: none; }
+  .app-page .setup-fields, .app-page .setup-bank-fields { grid-template-columns: minmax(0, 1fr) minmax(200px, 34%); }
+  .app-page .setup-bank button.setup-bank-toggle { min-height: 52px; }
+  .app-page .setup-fields .setup-payer { max-width: 430px; width: 100%; }
+  .app-page .setup-payer-control select { appearance: none; padding-right: 36px; }
+  .order-workspace .fb-order-header h1.order-header-title { font-size: 1.5rem; }
+  .order-workspace .fb-order-header .fb-order-header-meta { margin-top: 3px; }
+  .order-workspace .step-tabs-nav.order-section-nav {
+    position: sticky;
+    top: var(--nav-top-height);
+    z-index: var(--z-sticky);
+    background: var(--color-bg);
+    margin-bottom: 22px;
+  }
+  .order-workspace .order-header-actions .order-actions-dropdown {
+    width: 272px;
+    max-height: min(65vh, 480px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .order-workspace .order-actions-dropdown .dropdown-item { min-height: 40px; }
+  .order-workspace .order-actions-dropdown .dropdown-label { text-transform: none; font-size: .875rem; letter-spacing: normal; }
+  .order-workspace .step-tabs-nav .step-tab { min-height: 44px; }
+  .order-workspace .step-tab[aria-current=step] { font-weight: 700; }
+  html:has(.order-workspace) { scroll-padding-top: calc(var(--nav-top-height) + 62px); }
+  .order-workspace .fb-order-header .active-orders-bar {
+    position: relative;
+    overflow: visible;
+    margin: 0;
+    padding: 0;
+  }
+  .active-orders-bar:has(.order-tab-chip:only-child) { display: none; }
+  .active-orders-bar summary {
+    cursor: pointer;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 600;
+    min-height: 40px;
+    font-size: var(--text-md);
+    color: var(--color-text-secondary);
+    padding-inline: 8px;
+  }
+  .active-orders-bar summary::-webkit-details-marker { display: none; }
+  .active-orders-bar summary:hover, .active-orders-bar[open] summary { color: var(--color-accent); }
+  .order-workspace .active-orders-bar .active-orders-strip {
+    position: absolute;
+    z-index: var(--z-header);
+    top: calc(100% + 4px);
+    right: 0;
+    min-width: 0;
+    width: 340px;
+    max-height: min(55vh, 430px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-md);
+    padding: 6px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+  .active-orders-bar .active-orders-strip button.order-tab-chip {
+    width: 100%;
+    white-space: normal;
+    justify-content: space-between;
+    text-align: left;
+    text-decoration: none;
+    min-height: 40px;
+    padding: 8px 10px;
+  }
+  .active-orders-bar .order-tab-chip .order-tab-title { max-width: none; overflow-wrap: anywhere; white-space: normal; }
+  .active-orders-bar .order-tab-chip .order-tab-status::before { display: none; }
+  .active-orders-bar .order-tab-chip.is-active[aria-current] { background: var(--color-accent-light); }
+  .active-orders-bar .active-orders-strip .order-tab-chip:hover { background: var(--color-surface-raised); }
+  .active-orders-bar .active-orders-strip button.order-tab-new { border-top: 1px solid var(--color-border); color: var(--color-accent); }
+
+  .app-page .order-entry .btn, .app-page .setup-footer .btn { min-height: 40px; }
+  .app-page .order-entry :is(.entry-actions,.lot-editor-actions) { gap: 10px; }
+  .app-page .order-entry .balance-grid:not(.balance-head) { min-height: 54px; }
+  .app-page .order-entry .balance-grid:hover { background: var(--color-surface-raised); }
+  .app-page .order-entry .balance-grid.balance-head { background: none; }
+  .app-page .order-entry .balance-toggle:focus-visible { outline-offset: -3px; }
+  .app-page .order-entry .coffee-line:hover { background: var(--color-surface-raised); }
+
+  /* Historical corrections share the order editor's hierarchy. */
+  .past-editor > .directory-header, .past-editor .wizard-panel-muted .section-label,
+  .past-editor .wizard-panel-muted .wizard-card-copy, .past-editor .wizard-kicker,
+  .past-editor .wizard-hero .wizard-page-copy, .past-editor .wizard-hero .wizard-badge,
+  .past-editor .wizard-progress-index, .past-editor .wizard-progress-subtitle,
+  .past-editor .wizard-shell[data-step=summary] .wizard-panel-muted .wizard-chip-row,
+  .past-editor .wizard-footer-copy[data-valid=true] { display: none; }
+  .past-editor .wizard-shell { gap: 16px; }
+  .past-editor .wizard-shell :is(.wizard-panel,.wizard-hero,.fb-cost-accordion) {
+    background: none;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    padding: 0;
+  }
+  .past-editor .wizard-shell .wizard-card-header { margin: 0; }
+  .past-editor .wizard-card-header .wizard-card-title { font: 600 .9375rem var(--font-body); color: var(--color-text-secondary); }
+  .past-editor .wizard-page-title { font-size: 1.5rem; overflow-wrap: anywhere; }
+  .past-editor .wizard-hero-top { margin-bottom: 8px; }
+  .past-editor .wizard-hero .wizard-progress {
+    display: flex;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--color-border);
+  }
+  .past-editor .wizard-progress .wizard-progress-step {
+    padding: 0 6px;
+    border: none;
+    border-radius: 0;
+    border-bottom: 2px solid transparent;
+    min-height: 44px;
+    background: none;
+    box-shadow: none;
+  }
+  .past-editor .wizard-progress .wizard-progress-step.is-active { color: var(--color-accent); border-color: currentColor; }
+  .past-editor .wizard-progress .wizard-progress-step:enabled:hover { background: var(--color-surface-raised); }
+  .past-editor .wizard-shell .fb-cost-accordion-summary { padding: 12px 0; border-bottom: 1px solid var(--color-border); }
+  .past-editor .wizard-shell .wizard-footer {
+    position: sticky;
+    bottom: 0;
+    justify-content: flex-end;
+    border: none;
+    border-top: 1px solid var(--color-border-strong);
+    background: var(--color-bg);
+    border-radius: 0;
+    backdrop-filter: none;
+    box-shadow: none;
+    padding: 12px 0;
+  }
+  .past-editor .wizard-footer-actions .btn { min-height: 40px; }
+
+  .app-page .preferences { display: grid; grid-template-columns: 194px minmax(0,1fr); column-gap: 36px; align-items: start; }
+  .app-page .preferences h1 { grid-column: 1 / -1; margin-bottom: 22px; }
+  .preferences .settings-tab-bar, .yic-phone-container .yic-chapter-nav {
+    flex-direction: column;
+    align-items: stretch;
+    border: none;
+    border-radius: 0;
+    background: none;
+    gap: 3px;
+    overflow: visible;
+  }
+  .preferences .settings-tab-btn, .yic-phone-container .yic-chapter-btn {
+    padding: 9px 12px;
+    border: none;
+    border-left: 2px solid transparent;
+    min-height: 42px;
+    text-align: left;
+    margin: 0;
+    font-size: .9375rem;
+  }
+  .preferences .settings-tab-btn:hover, .yic-phone-container .yic-chapter-btn:hover { background: var(--color-surface-raised); }
+  .preferences .settings-tab-btn[aria-pressed=true], .yic-phone-container .yic-chapter-btn.is-active {
+    border-color: var(--color-accent);
+    background: var(--color-surface-raised);
+    color: var(--color-accent);
+  }
+  .preference-content { min-width: 0; }
+  .preferences .preference-content > :first-child { padding-top: 0; }
+  .preferences .preference-row { padding-block: 18px; }
+  .preferences .preference-content .btn { min-height: 38px; }
+  .app-page .yic-phone-container .stats-title { font-size: 1.75rem; }
+  .yic-phone-container .stats-subtitle, .yic-sidebar .stats-card-eyebrow { display: none; }
+  .yic-phone-container .yic-editorial-shell { grid-template-columns: 220px minmax(0,1fr); gap: 40px; }
+  .yic-phone-container .yic-chapter-section, .yic-sidebar-sticky .stats-card {
+    border: 0;
+    border-radius: 0;
+    padding: 0 0 20px;
+    background: transparent;
+    box-shadow: none;
+    border-bottom: 1px solid var(--color-border);
+  }
+  .yic-phone-container .yic-chapter-num { font-size: 1.125rem; text-transform: none; letter-spacing: normal; color: var(--color-text-primary); }
+  .yic-phone-container .yic-hero-number { font-size: 2.25rem; }
+  .app-page .journal .journal-orders li { padding-block: 10px; }
+  .app-page .journal small { margin-top: 2px; }
+  .preferences .data-table tr > :not(:first-child) { white-space: nowrap; }
+  .preferences .settings-tab-btn { display: block; }
+  .app-page .past-editor .wizard-progress-step .wizard-progress-label { font-size: .9375rem; }
+  .past-editor .wizard-shell .fb-cost-accordion-summary { background: none; }
+  .past-editor .fb-cost-accordion .wizard-card-title { font: 600 var(--text-md) var(--font-body); }
+  .app-page .order-review .summary-sticky-bar { bottom: 0; box-shadow: none; }
+  .order-workspace .order-tab-title small { display: block; color: var(--color-text-secondary); font-size: .8125rem; font-weight: 400; }
+  .auth-shell .auth-card, .pending-access-shell .pending-access-card, .pending-access-card .card {
+    background: none;
+    box-shadow: none;
+    border: 0;
+    padding: 0;
+  }
+  .auth-shell .auth-card { max-width: 360px; }
+  .pending-access-card .card { padding-top: 16px; border-top: 1px solid var(--color-border); border-radius: 0; }
+  .auth-shell .auth-card:has(.auth-tabs) .auth-footer { display: none; }
+  .auth-shell .auth-card .input { background: var(--color-surface); }
+}
+@media screen and (min-width: 768px) and (max-width: 940px) {
+  .app-shell .nav-user-email { display: none; }
+  .app-shell .nav-top-inner { padding-inline: 16px; gap: 8px; }
+  .app-shell .nav-desktop-tabs { gap: 12px; }
+  .app-page .preferences { grid-template-columns: 166px minmax(0,1fr); column-gap: 18px; }
+  .preferences .settings-tab-btn { padding-inline: 8px; }
+  .preferences .preference-content .data-table tr > :is(td,th) { padding-inline: 7px; }
+}

@@ -186,181 +186,183 @@ export function SettingsPage() {
         </button>
       </nav>
 
-      {activeTab === 'people' && <PeoplePage embedded />}
+      <div className="preference-content">
+        {activeTab === 'people' && <PeoplePage embedded />}
 
-      {activeTab === 'general' && (
-        <>
-          <section className="preference-row">
-            <h2>Account</h2>
-            <div className="settings-account-row">
-              <div>
-                <strong>{user?.email}</strong>
-                <p className="preference-role">{roleLabel}</p>
-              </div>
-              <button className="btn btn-secondary btn-sm" onClick={signOut}>Sign out</button>
-            </div>
-          </section>
-          <section className="preference-row">
-            <h2 id="theme-setting">Theme</h2>
-            <div className="preference-themes" role="radiogroup" aria-labelledby="theme-setting">
-              {THEMES.map(theme => (
-                <label key={theme.id}>
-                  <input type="radio" name="theme" value={theme.id} checked={settings.theme === theme.id}
-                    onChange={() => setTheme(theme.id)} />
-                  <span data-theme={theme.id}>{theme.name}</span>
-                </label>
-              ))}
-            </div>
-          </section>
-          <section className="preference-row">
-            <h2 id="mode-setting">Appearance</h2>
-            <div className="preference-modes" role="group" aria-labelledby="mode-setting">
-              {MODES.map(mode => (
-                <button key={mode.id} aria-pressed={settings.themeMode === mode.id} onClick={() => setThemeMode(mode.id)}>
-                  <Icon name={mode.icon} size={17} /> {mode.label}
-                </button>
-              ))}
-            </div>
-          </section>
-          <section className="preference-row">
-            <h2>Sync</h2>
-            <p role="status">{isSyncing ? 'Refreshing orders…' : snapshotSavedAt
-              ? 'Showing a saved copy. Refresh to get the latest orders.' : 'Order changes sync automatically.'}</p>
-          </section>
-        </>
-      )}
-
-      {activeTab === 'members' && isAdmin && (
-        <section className="preference-members">
-          {memberLoadFailed ? (
-            <StatusBanner urgent>Could not load members. <button className="btn btn-ghost" onClick={loadMembers}>Retry</button></StatusBanner>
-          ) : !membersLoaded ? (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', padding: 'var(--space-4) 0' }}>
-              <StatusBanner><span className="spinner" aria-hidden="true" /> Loading members…</StatusBanner>
-            </div>
-          ) : (
-            <>
-              {/* Invite */}
-              <form className="settings-invite-form" onSubmit={e => { e.preventDefault(); void handleInvite(); }}>
-                <FormField hiddenLabel label="Invite by email" errorId={inviteError ? 'SettingsPage-error' : undefined}>
-                  <input
-                    className="input"
-                    type="email"
-                    placeholder="Invite by email…"
-                    value={inviteEmail}
-                    onChange={(e) => setInviteEmail(e.target.value)}
-                  />
-                </FormField>
-                <FormField hiddenLabel label="Workspace role"><select
-                  className="input"
-                  value={inviteRole}
-                  onChange={(e) => setInviteRole(e.target.value as 'admin' | 'member')}
-                >
-                  <option value="member">Member</option>
-                  <option value="admin">Admin</option>
-                </select></FormField>
-                <LoadingButton loading={inviting} className="btn btn-primary" type="submit" disabled={inviting}>
-                  {'Invite'}
-                </LoadingButton>
-              </form>
-
-              {inviteError && <StatusBanner urgent className="alert alert-error" style={{ marginBottom: 'var(--space-3)' }} id="SettingsPage-error">{inviteError}</StatusBanner>}
-              {inviteSuccess && <StatusBanner className="alert alert-success" style={{ marginBottom: 'var(--space-3)' }}>{inviteSuccess}</StatusBanner>}
-              {removeError && <StatusBanner urgent className="alert alert-error" style={{ marginBottom: 'var(--space-3)' }}>{removeError}</StatusBanner>}
-
-              {/* Members list */}
-              {workspaceMembers.length === 0 ? (
-                <p style={{ fontSize: '0.875rem', color: 'var(--color-text-muted)' }}>No members found.</p>
-              ) : (
-                <div className="data-table-container">
-                  <table className="data-table">
-                    <caption className="sr-only">Workspace members and permissions</caption>
-                    <thead>
-                      <tr>
-                        <th scope="col">Member</th>
-                        <th scope="col">Role</th>
-                        <th scope="col">Joined</th>
-                        <th scope="col" style={{ textAlign: 'right' }}>Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {workspaceMembers.map((member) => (
-                        <tr key={member.id}>
-                          <th scope="row">
-                            <div style={{ fontWeight: 600 }}>{member.fullName || member.email || member.userId}</div>
-                            {member.fullName && member.email && (
-                              <p>{member.email}</p>
-                            )}
-                          </th>
-                          <td>
-                            <span className="preference-role">{member.role}</span>
-                          </td>
-                          <td style={{ color: 'var(--color-text-secondary)', whiteSpace: 'nowrap' }}>
-                            {formatDateShort(member.createdAt.split('T')[0])}
-                          </td>
-                          <td style={{ textAlign: 'right' }}>
-                            {member.userId !== user?.id && (
-                              <button
-                                className="btn btn-ghost btn-sm"
-                                style={{ color: 'var(--color-unpaid)' }}
-                                onClick={() => setRemoveTarget(member)}
-                              >
-                                Remove
-                              </button>
-                            )}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+        {activeTab === 'general' && (
+          <>
+            <section className="preference-row">
+              <h2>Account</h2>
+              <div className="settings-account-row">
+                <div>
+                  <strong>{user?.email}</strong>
+                  <p className="preference-role">{roleLabel}</p>
                 </div>
-              )}
-            </>
-          )}
-        </section>
-      )}
+                <button className="btn btn-secondary btn-sm" onClick={signOut}>Sign out</button>
+              </div>
+            </section>
+            <section className="preference-row">
+              <h2 id="theme-setting">Theme</h2>
+              <div className="preference-themes" role="radiogroup" aria-labelledby="theme-setting">
+                {THEMES.map(theme => (
+                  <label key={theme.id}>
+                    <input type="radio" name="theme" value={theme.id} checked={settings.theme === theme.id}
+                      onChange={() => setTheme(theme.id)} />
+                    <span data-theme={theme.id}>{theme.name}</span>
+                  </label>
+                ))}
+              </div>
+            </section>
+            <section className="preference-row">
+              <h2 id="mode-setting">Appearance</h2>
+              <div className="preference-modes" role="group" aria-labelledby="mode-setting">
+                {MODES.map(mode => (
+                  <button key={mode.id} aria-pressed={settings.themeMode === mode.id} onClick={() => setThemeMode(mode.id)}>
+                    <Icon name={mode.icon} size={17} /> {mode.label}
+                  </button>
+                ))}
+              </div>
+            </section>
+            <section className="preference-row">
+              <h2>Sync</h2>
+              <p role="status">{isSyncing ? 'Refreshing orders…' : snapshotSavedAt
+                ? 'Showing a saved copy. Refresh to get the latest orders.' : 'Order changes sync automatically.'}</p>
+            </section>
+          </>
+        )}
 
-      {activeTab === 'backup' && (
-        <section className="preference-backup">
-          <h2>Data Backup & Restore</h2>
-          {importStatus && (
-            <StatusBanner urgent={importStatus.tone === 'error'} className={`alert ${importStatus.tone === 'success' ? 'alert-success' : 'alert-error'}`}>
-              {importStatus.text}
-            </StatusBanner>
-          )}
-          <div className="preference-row">
-            <div>
-              <h3>Save a copy</h3>
-              <p>Includes orders, people, roasters and settings. Keep the file private.</p>
-              {settings.lastExportDate && <p>Last export · {formatDateShort(settings.lastExportDate.split('T')[0])}</p>}
+        {activeTab === 'members' && isAdmin && (
+          <section className="preference-members">
+            {memberLoadFailed ? (
+              <StatusBanner urgent>Could not load members. <button className="btn btn-ghost" onClick={loadMembers}>Retry</button></StatusBanner>
+            ) : !membersLoaded ? (
+              <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', padding: 'var(--space-4) 0' }}>
+                <StatusBanner><span className="spinner" aria-hidden="true" /> Loading members…</StatusBanner>
+              </div>
+            ) : (
+              <>
+                {/* Invite */}
+                <form className="settings-invite-form" onSubmit={e => { e.preventDefault(); void handleInvite(); }}>
+                  <FormField hiddenLabel label="Invite by email" errorId={inviteError ? 'SettingsPage-error' : undefined}>
+                    <input
+                      className="input"
+                      type="email"
+                      placeholder="Invite by email…"
+                      value={inviteEmail}
+                      onChange={(e) => setInviteEmail(e.target.value)}
+                    />
+                  </FormField>
+                  <FormField hiddenLabel label="Workspace role"><select
+                    className="input"
+                    value={inviteRole}
+                    onChange={(e) => setInviteRole(e.target.value as 'admin' | 'member')}
+                  >
+                    <option value="member">Member</option>
+                    <option value="admin">Admin</option>
+                  </select></FormField>
+                  <LoadingButton loading={inviting} className="btn btn-primary" type="submit" disabled={inviting}>
+                    {'Invite'}
+                  </LoadingButton>
+                </form>
+
+                {inviteError && <StatusBanner urgent className="alert alert-error" style={{ marginBottom: 'var(--space-3)' }} id="SettingsPage-error">{inviteError}</StatusBanner>}
+                {inviteSuccess && <StatusBanner className="alert alert-success" style={{ marginBottom: 'var(--space-3)' }}>{inviteSuccess}</StatusBanner>}
+                {removeError && <StatusBanner urgent className="alert alert-error" style={{ marginBottom: 'var(--space-3)' }}>{removeError}</StatusBanner>}
+
+                {/* Members list */}
+                {workspaceMembers.length === 0 ? (
+                  <p style={{ fontSize: '0.875rem', color: 'var(--color-text-muted)' }}>No members found.</p>
+                ) : (
+                  <div className="data-table-container">
+                    <table className="data-table">
+                      <caption className="sr-only">Workspace members and permissions</caption>
+                      <thead>
+                        <tr>
+                          <th scope="col">Member</th>
+                          <th scope="col">Role</th>
+                          <th scope="col">Joined</th>
+                          <th scope="col" style={{ textAlign: 'right' }}>Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {workspaceMembers.map((member) => (
+                          <tr key={member.id}>
+                            <th scope="row">
+                              <div style={{ fontWeight: 600 }}>{member.fullName || member.email || member.userId}</div>
+                              {member.fullName && member.email && (
+                                <p>{member.email}</p>
+                              )}
+                            </th>
+                            <td>
+                              <span className="preference-role">{member.role}</span>
+                            </td>
+                            <td style={{ color: 'var(--color-text-secondary)', whiteSpace: 'nowrap' }}>
+                              {formatDateShort(member.createdAt.split('T')[0])}
+                            </td>
+                            <td style={{ textAlign: 'right' }}>
+                              {member.userId !== user?.id && (
+                                <button
+                                  className="btn btn-ghost btn-sm"
+                                  style={{ color: 'var(--color-unpaid)' }}
+                                  onClick={() => setRemoveTarget(member)}
+                                >
+                                  Remove
+                                </button>
+                              )}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </>
+            )}
+          </section>
+        )}
+
+        {activeTab === 'backup' && (
+          <section className="preference-backup">
+            <h2>Data Backup & Restore</h2>
+            {importStatus && (
+              <StatusBanner urgent={importStatus.tone === 'error'} className={`alert ${importStatus.tone === 'success' ? 'alert-success' : 'alert-error'}`}>
+                {importStatus.text}
+              </StatusBanner>
+            )}
+            <div className="preference-row">
+              <div>
+                <h3>Save a copy</h3>
+                <p>Includes orders, people, roasters and settings. Keep the file private.</p>
+                {settings.lastExportDate && <p>Last export · {formatDateShort(settings.lastExportDate.split('T')[0])}</p>}
+              </div>
+              <button className="btn btn-primary" onClick={handleExport}>
+                <Icon name="download" size={16} /> Export JSON Backup
+              </button>
             </div>
-            <button className="btn btn-primary" onClick={handleExport}>
-              <Icon name="download" size={16} /> Export JSON Backup
-            </button>
-          </div>
-          <div className="preference-row">
-            <div><h3>Restore from a file</h3><p>Choose a Splits backup up to 5 MB.</p></div>
-            <button className="btn btn-secondary" onClick={() => void handleImport()}>
-              <Icon name="upload" size={16} /> Import JSON File
-            </button>
-          </div>
-        </section>
-      )}
+            <div className="preference-row">
+              <div><h3>Restore from a file</h3><p>Choose a Splits backup up to 5 MB.</p></div>
+              <button className="btn btn-secondary" onClick={() => void handleImport()}>
+                <Icon name="upload" size={16} /> Import JSON File
+              </button>
+            </div>
+          </section>
+        )}
 
-      {/* Remove Member Confirm Modal */}
-      {removeTarget && (
-        <ConfirmModal
-          isOpen={true}
-          title={`Remove "${removeTarget.email || removeTarget.fullName || 'Member'}"?`}
-          description="Are you sure you want to remove this member from the workspace? They will lose access to all orders and data."
-          confirmText="Remove Member"
-          cancelText="Cancel"
-          variant="danger"
-          isLoading={removing}
-          onConfirm={confirmRemoveMember}
-          onCancel={() => setRemoveTarget(null)}
-        />
-      )}
+        {/* Remove Member Confirm Modal */}
+        {removeTarget && (
+          <ConfirmModal
+            isOpen={true}
+            title={`Remove "${removeTarget.email || removeTarget.fullName || 'Member'}"?`}
+            description="Are you sure you want to remove this member from the workspace? They will lose access to all orders and data."
+            confirmText="Remove Member"
+            cancelText="Cancel"
+            variant="danger"
+            isLoading={removing}
+            onConfirm={confirmRemoveMember}
+            onCancel={() => setRemoveTarget(null)}
+          />
+        )}
+      </div>
     </div>
   );
 }

@@ -116,7 +116,7 @@
   gap: 10px;
   margin-bottom: 16px;
 }
-.preferences > div:has(.people-list), .preference-members, .preference-backup { padding-top: 16px; }
+.preference-content > div:has(.people-list), .preference-members, .preference-backup { padding-top: 16px; }
 .preferences .input { min-height: 44px; height: 44px; background-color: var(--color-surface); }
 .preference-backup .preference-row { grid-template-columns: 1fr auto; }
 .preference-backup h3 { font: 600 1rem var(--font-body); margin: 0 0 6px; }

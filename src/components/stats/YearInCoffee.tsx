@@ -173,7 +173,7 @@ export function YearInCoffee({
           YEAR IN COFFEE · {selectedYear}
           {selectedYear === currentCalendarYear ? ' (so far)' : ''}
         </div>
-        <h1 className="stats-title" style={{ fontSize: 'clamp(2rem, 4vw, 2.75rem)' }}>
+        <h1 className="stats-title">
           What you took from the orders this year.
         </h1>
         <p className="stats-subtitle">
