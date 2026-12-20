@@ -223,7 +223,7 @@ export function HistoryPage({ participantOnly = false }: Props) {
   }
 
   return (
-    <div className={editingOrder ? 'page-container' : 'page-container directory-page'}>
+    <div className={editingOrder ? 'page-container past-editor' : 'page-container directory-page'}>
       <div className="directory-header">
         <h1>{participantOnly ? 'My Orders' : 'Past Orders'}</h1>
         {!participantOnly && !selectedOrder && (
@@ -449,6 +449,9 @@ function PastOrderEditor({ order, onClose }: { order: Order; onClose: () => void
   const validationErrors = useMemo(() => getStepErrors(draftOrder, currentStep), [currentStep, draftOrder]);
   const maxUnlockedStepIndex = getMaxUnlockedStepIndex(draftOrder);
   const currentStepIndex = STEP_INDEX[currentStep];
+  useEffect(() => {
+    if (window.matchMedia?.('(max-width: 767px)').matches) window.scrollTo(0, 0);
+  }, [currentStep]);
   const stepCompleteMap: Record<OrderWizardStep, boolean> = {
     setup: isStepComplete(draftOrder, 'setup'),
     coffees: isStepComplete(draftOrder, 'coffees'),
@@ -529,7 +532,7 @@ function PastOrderEditor({ order, onClose }: { order: Order; onClose: () => void
   }
 
   return (
-    <div className="wizard-shell">
+    <div className="wizard-shell" data-step={currentStep}>
       <section className="wizard-panel wizard-panel-muted">
         <div className="wizard-card-header" style={{ alignItems: 'flex-start', gap: 'var(--space-4)', flexWrap: 'wrap' }}>
           <div>
@@ -588,6 +591,7 @@ function PastOrderEditor({ order, onClose }: { order: Order; onClose: () => void
               <button
                 key={step.id}
                 className={`wizard-progress-step ${active ? 'is-active' : ''} ${complete ? 'is-complete' : ''}`}
+                aria-current={active ? "step" : undefined}
                 onClick={() => void goToStep(step.id)}
                 disabled={!unlocked}
               >
@@ -642,7 +646,7 @@ function PastOrderEditor({ order, onClose }: { order: Order; onClose: () => void
 
       {currentStep !== 'summary' && (
         <div className="wizard-footer">
-          <div className="wizard-footer-copy">
+          <div className="wizard-footer-copy" data-valid={validationErrors.length === 0}>
             {validationErrors.length > 0 ? validationErrors[0] : ORDER_WIZARD_STEPS[currentStepIndex].label}
           </div>
 
@@ -663,7 +667,7 @@ function PastOrderEditor({ order, onClose }: { order: Order; onClose: () => void
       )}
       {currentStep === 'summary' && (
         <div className="wizard-footer">
-          <div className="wizard-footer-copy">
+          <div className="wizard-footer-copy" data-valid={summaryResult.isValid}>
             {summaryResult.isValid ? 'Review the edited saved order before replacing the historical record.' : summaryResult.validationErrors[0]}
           </div>
           <div className="wizard-footer-actions">

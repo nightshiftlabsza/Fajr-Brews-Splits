@@ -95,7 +95,7 @@ export function YearInCoffee({
     if (el) {
       el.tabIndex = -1;
       el.focus({ preventScroll: true });
-      el.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+      el.scrollIntoView?.({ behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' });
     }
   };
 
@@ -177,7 +177,7 @@ export function YearInCoffee({
           What you took from the orders this year.
         </h1>
         <p className="stats-subtitle">
-          A quiet summary of shared bags, roasters, and grams ordered together.
+          Your orders, roasters and coffee by weight.
         </p>
       </div>
 
@@ -284,7 +284,61 @@ export function YearInCoffee({
           </div>
         </aside>
 
-        {/* Right Column (Chapters Scroll) */}
+        <nav className="yic-dots-indicator" aria-label="Chapter progress">
+          <button
+            type="button"
+            className={`yic-dot-btn ${activeChapter === 'chapter-1' ? 'is-active' : ''}`}
+            aria-current={activeChapter === 'chapter-1' ? 'step' : undefined}
+            onClick={() => scrollToChapter('chapter-1')}
+            aria-label="Chapter 1: Your year"
+          >
+            Year
+          </button>
+          {summary.favouriteRoaster && !isOneOrderYear && (
+            <button
+              type="button"
+              className={`yic-dot-btn ${activeChapter === 'chapter-2' ? 'is-active' : ''}`}
+              aria-current={activeChapter === 'chapter-2' ? 'step' : undefined}
+              onClick={() => scrollToChapter('chapter-2')}
+              aria-label="Chapter 2: Favourite roaster"
+            >
+              Roaster
+            </button>
+          )}
+          {summary.topCoffees.length > 0 && !isOneOrderYear && (
+            <button
+              type="button"
+              className={`yic-dot-btn ${activeChapter === 'chapter-3' ? 'is-active' : ''}`}
+              aria-current={activeChapter === 'chapter-3' ? 'step' : undefined}
+              onClick={() => scrollToChapter('chapter-3')}
+              aria-label="Chapter 3: Coffees you tried"
+            >
+              Coffees
+            </button>
+          )}
+          {!isOneOrderYear && (
+            <button
+              type="button"
+              className={`yic-dot-btn ${activeChapter === 'chapter-4' ? 'is-active' : ''}`}
+              aria-current={activeChapter === 'chapter-4' ? 'step' : undefined}
+              onClick={() => scrollToChapter('chapter-4')}
+              aria-label="Chapter 4: Your months"
+            >
+              Months
+            </button>
+          )}
+          {hasMilestones && (
+            <button
+              type="button"
+              className={`yic-dot-btn ${activeChapter === 'chapter-5' ? 'is-active' : ''}`}
+              aria-current={activeChapter === 'chapter-5' ? 'step' : undefined}
+              onClick={() => scrollToChapter('chapter-5')}
+              aria-label="Chapter 5: Milestones"
+            >
+              Milestones
+            </button>
+          )}
+        </nav>
         <div className="yic-phone-scroll">
           {/* Chapter 1: Your Year */}
           <section id="chapter-1" className="yic-chapter-section" tabIndex={-1}>
@@ -479,62 +533,8 @@ export function YearInCoffee({
         </div>
       </div>
 
-      {/* Phone Progress Dots */}
-      <nav className="yic-dots-indicator" aria-label="Chapter progress">
-        <button
-          type="button"
-          className={`yic-dot-btn ${activeChapter === 'chapter-1' ? 'is-active' : ''}`}
-          aria-current={activeChapter === 'chapter-1' ? 'step' : undefined}
-          onClick={() => scrollToChapter('chapter-1')}
-          aria-label="Chapter 1: Your year"
-        >
-          <div className="yic-dot-circle" />
-        </button>
-        {summary.favouriteRoaster && !isOneOrderYear && (
-          <button
-            type="button"
-            className={`yic-dot-btn ${activeChapter === 'chapter-2' ? 'is-active' : ''}`}
-            aria-current={activeChapter === 'chapter-2' ? 'step' : undefined}
-            onClick={() => scrollToChapter('chapter-2')}
-            aria-label="Chapter 2: Favourite roaster"
-          >
-            <div className="yic-dot-circle" />
-          </button>
-        )}
-        {summary.topCoffees.length > 0 && !isOneOrderYear && (
-          <button
-            type="button"
-            className={`yic-dot-btn ${activeChapter === 'chapter-3' ? 'is-active' : ''}`}
-            aria-current={activeChapter === 'chapter-3' ? 'step' : undefined}
-            onClick={() => scrollToChapter('chapter-3')}
-            aria-label="Chapter 3: Coffees you tried"
-          >
-            <div className="yic-dot-circle" />
-          </button>
-        )}
-        {!isOneOrderYear && (
-          <button
-            type="button"
-            className={`yic-dot-btn ${activeChapter === 'chapter-4' ? 'is-active' : ''}`}
-            aria-current={activeChapter === 'chapter-4' ? 'step' : undefined}
-            onClick={() => scrollToChapter('chapter-4')}
-            aria-label="Chapter 4: Your months"
-          >
-            <div className="yic-dot-circle" />
-          </button>
-        )}
-        {hasMilestones && (
-          <button
-            type="button"
-            className={`yic-dot-btn ${activeChapter === 'chapter-5' ? 'is-active' : ''}`}
-            aria-current={activeChapter === 'chapter-5' ? 'step' : undefined}
-            onClick={() => scrollToChapter('chapter-5')}
-            aria-label="Chapter 5: Milestones"
-          >
-            <div className="yic-dot-circle" />
-          </button>
-        )}
-      </nav>
+
+
     </div>
   );
 }

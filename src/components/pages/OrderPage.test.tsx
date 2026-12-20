@@ -111,6 +111,29 @@ describe('OrderPage component tests', () => {
     container.remove();
   });
 
+  it('switches from the phone title and keeps one browser entry for the editor', async () => {
+    mockStoreState.orders = [makeOrder('one', 'Archers'), makeOrder('two', 'April')];
+    mockStoreState.currentOrderId = 'one';
+    await act(async () => { root.render(<OrderPage onNavigateToHistory={vi.fn()} />); });
+    const picker = container.querySelector<HTMLSelectElement>('select[aria-label="Switch order"]');
+    if (!picker) throw new Error('Missing order picker');
+    expect(Array.from(picker.options, option => option.value)).toEqual(expect.arrayContaining(['one', 'two', 'new']));
+    const previous = window.history.state;
+    window.history.replaceState({ orderId: 'one' }, '');
+    const length = window.history.length;
+    try {
+      await act(async () => {
+        picker.value = 'two';
+        picker.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+      expect(container.querySelector('.order-header-title')?.textContent).toBe('April');
+      expect(window.history.state.orderId).toBe('two');
+      expect(window.history.length).toBe(length);
+    } finally {
+      window.history.replaceState(previous, '');
+    }
+  });
+
   it('keeps the same order header and navigation across setup and fees', async () => {
     mockStoreState.orders = [makeOrder('order-1', 'Archers', { lots: [makeValidLot('lot', 'Bensa')] })];
     mockStoreState.currentOrderId = 'order-1';
@@ -392,6 +415,7 @@ describe('OrderPage component tests', () => {
     });
 
     expect(mockStoreState.createOrder).toHaveBeenCalledTimes(1);
+    expect(window.history.state.orderId).toBe('order-3');
   });
 
   it('F3 & F4: renders section navigation tabs with navigation landmarks and >=44px touch targets', async () => {

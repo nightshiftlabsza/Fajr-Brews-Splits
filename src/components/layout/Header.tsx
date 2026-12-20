@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '../../store/appStore';
 import type { AppTab } from '../../types';
+import { Icon } from '../ui/Icon';
 import { SplitsLockup } from '../brand/SplitsLockup';
 
 interface HeaderProps {
@@ -125,6 +126,7 @@ export function Header({ currentTab, onTabChange, participantOnly = false, hasSh
             aria-label={tab.label}
             aria-current={currentTab === tab.id ? 'page' : undefined}
           >
+            <Icon name={tab.id === 'order' ? 'cup' : tab.id === 'my-stats' ? 'chart' : tab.id === 'history' ? 'archive' : 'gear'} size={21} />
             <span className="nav-bottom-label">{tab.label}</span>
           </button>
         ))}
@@ -313,83 +315,43 @@ export function Header({ currentTab, onTabChange, participantOnly = false, hasSh
           border-color: var(--color-border-strong);
         }
 
-        .nav-bottom {
-          display: flex;
-          position: fixed;
-          left: 50%;
-          bottom: calc(12px + env(safe-area-inset-bottom, 0));
-          transform: translateX(-50%);
-          z-index: var(--z-header);
-          width: min(calc(100% - 24px), 560px);
-          padding: 8px;
-          gap: 4px;
-          background: color-mix(in srgb, var(--color-surface) 88%, transparent);
-          border: 1px solid color-mix(in srgb, var(--color-border) 90%, transparent);
-          border-radius: 999px;
-          box-shadow: var(--shadow-lg);
-          backdrop-filter: blur(18px);
-        }
-
-        @media (min-width: 768px) {
-          .nav-bottom {
-            display: none;
-          }
-        }
-
-        .nav-bottom-tab {
-          flex: 1;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          min-height: 44px;
-          padding: 10px 6px;
-          border: none;
-          border-radius: 999px;
-          background: transparent;
-          cursor: pointer;
-          position: relative;
-          transition: background-color var(--transition-fast), box-shadow var(--transition-fast);
-        }
-
-        .nav-bottom-tab:active {
-          background: color-mix(in srgb, var(--color-surface-raised) 84%, transparent);
-        }
-
-        .nav-bottom-tab.active {
-          background: color-mix(in srgb, var(--color-surface) 96%, transparent);
-          box-shadow: var(--shadow-xs);
-        }
-
-        .nav-bottom-tab.active::after {
-          content: '';
-          position: absolute;
-          left: 18px;
-          right: 18px;
-          bottom: 6px;
-          height: 2px;
-          border-radius: 999px;
-          background: color-mix(in srgb, var(--color-accent) 68%, transparent);
-        }
-
-        .nav-bottom-label {
-          font-size: var(--text-xs);
-          font-weight: 600;
-          letter-spacing: normal;
-          text-transform: none;
-          color: var(--color-text-muted);
-        }
-
+        .nav-bottom { display: none; }
         @media (max-width: 767px) {
           .nav-bottom {
-            flex-wrap: wrap;
-            border-radius: var(--radius-lg);
+            display: flex;
+            position: fixed;
+            inset: auto 0 0;
+            padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+            z-index: var(--z-header);
+            background: var(--color-surface);
+            border-top: 1px solid var(--color-border);
           }
-          .nav-bottom-tab { flex: 1 1 4.5em; padding-inline: 2px; font-size: var(--text-xs); }
-          .nav-bottom-label { overflow-wrap: normal; }
-        }
-
-        .nav-bottom-tab.active .nav-bottom-label {
-          color: var(--color-text-primary);
+          .nav-bottom-tab {
+            flex: 1;
+            min-width: 0;
+            min-height: 60px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            padding: 6px 1px;
+            background: none;
+            border: 0;
+            color: var(--color-text-secondary);
+            font-size: .75rem;
+            font-weight: 600;
+            line-height: 1.2;
+            cursor: pointer;
+          }
+          .nav-bottom-tab.active {
+            color: var(--color-accent);
+            font-weight: 800;
+            text-decoration: none;
+          }
+          .nav-bottom-tab.active svg { stroke-width: 2.25; }
+          .nav-bottom-tab:active { background: var(--color-surface-raised); }
+          .nav-bottom-tab:focus-visible { outline-offset: -3px; }
         }
       `}</style>
     </>

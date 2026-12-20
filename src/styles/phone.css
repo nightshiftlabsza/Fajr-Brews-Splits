@@ -123,3 +123,209 @@ button, a, input, select, textarea, [role="button"], [role="checkbox"], [role="r
     max-height: 200px;
   }
 }
+
+.phone-order-picker, .phone-order-context, .phone-order-more, .step-tab-short { display: none; }
+
+@media screen and (max-width: 767px) {
+  html { scroll-padding-block: 64px calc(80px + env(safe-area-inset-bottom, 0px)); }
+  .app-shell .app-main {
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .app-shell .app-main:has(.active-order-container) { padding-bottom: env(safe-area-inset-bottom, 0px); }
+  .app-shell .app-main:has(.summary-sticky-bar) { padding-bottom: calc(74px + env(safe-area-inset-bottom, 0px)); }
+  .app-page .page-container, .app-page .stats-container {
+    padding: 16px max(16px, env(safe-area-inset-right)) 24px max(16px, env(safe-area-inset-left));
+  }
+  .app-page .page-container h1 { font-size: 1.4375rem; line-height: 1.25; }
+  .app-page .directory-header, .app-page .journal-heading { margin-bottom: 14px; }
+  .app-page .directory-header .btn, .app-page .directory-row summary, .app-page .settings-tab-btn { min-height: 44px; }
+  .app-page .directory-grid { padding-block: 13px; }
+  .app-page .directory-labels { padding-block: 8px; }
+  .app-page .directory-tools .input, .app-page .settings-invite-form .input { min-height: 46px; }
+  .app-page .directory-tools select { max-width: 46%; }
+  .app-page .directory-tools input::placeholder { color: var(--color-text-secondary); }
+  .app-page .directory-tools label span { display: none; }
+
+  /* The title is the phone's native order selector. */
+  .app-page .order-workspace.active-order-container {
+    padding-top: 8px;
+    grid-template-columns: 36px minmax(0, 1fr);
+  }
+  .order-workspace .active-orders-bar, .order-workspace .fb-order-header .fb-order-header-meta,
+  .order-workspace .fb-order-header-lead > :not(.fb-order-header-info),
+  .order-workspace .order-actions-trigger > :not(.phone-order-more) { display: none; }
+  .order-workspace > .mobile-only { grid-area: 1 / 1; margin-left: -10px; }
+  .order-workspace > .mobile-only svg { width: 21px; height: 21px; }
+  .active-order-container.order-workspace > .fb-order-header {
+    grid-area: 1 / 2;
+    flex-wrap: nowrap;
+    gap: 6px;
+    margin: 0 -8px 0 0;
+    min-width: 0;
+    min-height: 56px;
+  }
+  .order-workspace .fb-order-header .fb-order-header-lead { flex: 1; width: auto; }
+  .order-workspace .fb-order-header-info { position: relative; min-height: 44px; justify-content: center; }
+  .order-workspace .fb-order-header-title-line { flex-wrap: nowrap; gap: 6px; }
+  .order-workspace .fb-order-header h1.order-header-title {
+    font-size: 1.1875rem;
+    text-overflow: ellipsis;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .phone-order-picker, .phone-order-context, .order-workspace .phone-order-more { display: block; }
+  .phone-order-picker { line-height: 0; color: var(--color-accent); }
+  .phone-order-picker select {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .fb-order-header-info:has(select:focus-visible) { outline: var(--focus-ring); outline-offset: 2px; }
+  .phone-order-context { font-size: .8125rem; color: var(--color-text-secondary); }
+  .order-workspace .order-header-actions .order-actions-trigger { width: 44px; padding: 0; justify-content: center; }
+  .order-workspace .order-actions-dropdown {
+    max-height: min(70dvh, 480px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    min-width: min(250px, calc(100vw - 32px));
+  }
+  .order-workspace .dropdown-item, .coffee-options .dropdown-item { min-height: 46px; font-size: .9375rem; }
+  .order-workspace .dropdown-label { font-size: .875rem; text-transform: none; letter-spacing: normal; }
+
+  .order-workspace .step-tabs-nav.order-section-nav {
+    position: sticky;
+    top: env(safe-area-inset-top, 0px);
+    z-index: var(--z-sticky);
+    margin: 4px 0 18px;
+    background: var(--color-bg);
+  }
+  .order-workspace .step-tabs-nav .step-tabs-track { gap: 0; justify-content: space-between; }
+  .order-workspace .step-tab.order-section-tab {
+    gap: 2px;
+    padding: 0 2px;
+    justify-content: center;
+    margin: 0;
+    min-height: 46px;
+    font-size: clamp(.8125rem, 3.6vw, .9375rem);
+  }
+  .order-workspace .step-tab-short { display: block; }
+  .order-workspace .step-tab-label, .order-workspace .step-tab-badge {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    padding: 0;
+  }
+  .order-workspace .step-tab-icon { position: absolute; top: 0; left: calc(50% - 6px); }
+  .order-workspace .step-tab-icon svg { width: 11px; height: 11px; }
+  .order-workspace .step-tab.is-active { font-weight: 800; }
+  .order-workspace .step-tab.is-locked { opacity: 1; color: var(--color-text-muted); }
+  .order-workspace .step-locked-tooltip { max-width: 100%; }
+  .order-workspace .order-section-stage { scroll-margin-top: 64px; }
+  .app-page .setup-payer-control select { appearance: none; padding-right: 36px; }
+  .app-page .setup-bank button.setup-bank-toggle { min-height: 54px; }
+  .app-page .setup-payer-label button { min-width: 44px; min-height: 44px; }
+  .app-page .setup-footer .btn, .app-page .entry-actions .btn-primary,
+  .app-page .lot-section-footer .btn-primary { min-height: 48px; }
+  .app-page .lot-editor-form-stack .lot-specs-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(58px, .68fr);
+    gap: 8px;
+  }
+  .app-page .lot-specs-grid .field-label { font-size: .875rem; }
+  .app-page .lot-specs-grid .input { text-align: left; }
+  .app-page .fee-editor, .app-page .lot-form-panel { scroll-margin-block: 64px; }
+  .app-page .lot-editor-actions, .app-page .fee-editor .entry-actions { flex-wrap: wrap; }
+  .app-page .fee-line { gap: 10px; }
+  .app-page .fee-line .fee-edit { margin: 0; }
+  .app-page .fee-fields { grid-template-columns: minmax(0, 1fr) minmax(106px, 34%); gap: 10px; }
+  .app-page .balance-grid .balance-toggle, .app-page .balance-grid .quick-pdf .btn { min-width: 44px; min-height: 44px; }
+  .app-page .balance-status button { min-height: 44px; }
+  .app-page .balance-list .balance-row { scroll-margin-block: 64px 88px; }
+  .app-page .review-total { overflow-wrap: anywhere; }
+  .app-page .summary-sticky-bar { box-shadow: none; }
+}
+@media screen and (max-width: 360px) {
+  .order-workspace .step-tab.order-section-tab { font-size: .78125rem; padding-inline: 0; }
+  .app-page .lot-editor-form-stack .lot-specs-grid { grid-template-columns: 1fr 1fr; }
+  .app-page .lot-specs-grid .field:first-child { grid-column: 1 / -1; }
+}
+
+@media screen and (max-width: 767px) {
+  .app-shell:has(.past-editor) .nav-bottom { display: none; }
+  .app-shell .app-main:has(.past-editor) { padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px)); }
+  .past-editor > .directory-header,
+  .past-editor .wizard-card-header .section-label, .past-editor .wizard-card-copy,
+  .past-editor .wizard-kicker, .past-editor .wizard-hero .wizard-page-copy,
+  .past-editor .wizard-hero .wizard-badge, .past-editor .wizard-progress-index,
+  .past-editor .wizard-progress-subtitle, .past-editor .wizard-footer-copy[data-valid=true] { display: none; }
+  .past-editor .wizard-shell { gap: 12px; }
+  .past-editor .wizard-step-stack > .wizard-panel,
+  .past-editor .wizard-shell > :is(.wizard-panel, .wizard-hero) {
+    background: none;
+    border: none;
+    box-shadow: none;
+    padding: 0;
+    border-radius: 0;
+  }
+  .past-editor .wizard-panel .wizard-card-header { align-items: center !important; gap: 6px !important; margin: 0; }
+  .past-editor .wizard-panel-muted .wizard-chip-row { gap: 4px; }
+  .past-editor .wizard-shell[data-step=summary] .wizard-panel-muted .wizard-chip-row { display: none; }
+  .past-editor .wizard-card-title { font: 600 .875rem var(--font-body); color: var(--color-text-secondary); }
+  .past-editor .wizard-page-title { font-size: 1.25rem; overflow-wrap: anywhere; }
+  .past-editor .wizard-hero-top { margin-bottom: 10px; }
+  .past-editor .wizard-hero .wizard-progress {
+    display: flex;
+    gap: 0;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--color-border);
+  }
+  .past-editor .wizard-progress .wizard-progress-step {
+    min-height: 44px;
+    border: none;
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
+    background: none;
+    padding: 0 3px;
+    box-shadow: none;
+  }
+  .past-editor .wizard-progress .wizard-progress-step.is-active { border-color: var(--color-accent); color: var(--color-accent); }
+  .past-editor .wizard-footer {
+    background: var(--color-surface);
+    padding: 10px 12px max(10px, env(safe-area-inset-bottom));
+    gap: 6px;
+    border: 0;
+    border-top: 1px solid var(--color-border);
+    border-radius: 0;
+    box-shadow: none;
+    max-height: 36dvh;
+    overflow-y: auto;
+  }
+  .past-editor .wizard-footer-actions { gap: 6px; }
+  .past-editor .wizard-footer-actions .btn { flex: 1 1 auto; min-height: 44px; padding-inline: 6px; }
+  .past-editor .wizard-footer-copy { font-size: .875rem; }
+  .past-editor .fb-cost-accordion { border: 0; border-bottom: 1px solid var(--color-border); border-radius: 0; }
+  .past-editor .fb-cost-accordion-summary { padding-inline: 0; min-height: 46px; }
+  .pending-access-shell .pending-access-card, .pending-access-card .card {
+    box-shadow: none;
+    background: none;
+    border: 0;
+    padding-inline: 0;
+  }
+  .pending-access-card .btn { min-height: 44px !important; }
+  .fb-modal-backdrop .fb-modal-card {
+    border-radius: var(--radius-md);
+    max-height: calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .fb-sheet-portal .fb-sheet-body { overscroll-behavior: contain; }
+  .fb-sheet-portal .fb-sheet-footer { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+  .fb-sheet-portal .fb-sheet-close-btn { min-height: 44px; min-width: 44px; }
+}

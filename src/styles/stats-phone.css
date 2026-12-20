@@ -170,74 +170,74 @@
     display: none;
   }
 
-  .yic-phone-container {
-    position: relative;
-    padding-right: calc(48px + max(var(--space-2), env(safe-area-inset-right)));
-  }
-
-  .yic-phone-scroll {
-    scroll-snap-type: y proximity;
-    overflow-y: auto;
-    -webkit-overflow-scrolling: touch;
-  }
-
-  .yic-chapter-section {
-    scroll-snap-align: start;
-    scroll-margin-top: calc(var(--nav-top-height, 64px) + var(--space-2));
-  }
-
-  .yic-dots-indicator {
-    position: fixed;
-    right: max(var(--space-1), env(safe-area-inset-right));
-    top: 50%;
-    transform: translateY(-50%);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 4px;
-    z-index: var(--z-sticky, 40);
-    padding: 6px 2px;
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-full);
-    box-shadow: var(--shadow-sm);
-  }
-
-  .yic-dot-btn {
-    width: 44px;
-    min-height: 44px;
-    min-width: 44px;
-    min-height: 44px;
-    padding: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+  .yic-phone-container .stats-month-chart { gap: 0; }
+  .yic-phone-container .yic-editorial-shell { gap: 0; grid-template-columns: minmax(0, 1fr); }
+  .yic-phone-container .yic-editorial-shell > * { min-width: 0; }
+  .yic-phone-container .yic-chapter-section,
+  .yic-phone-container .stats-card {
     background: transparent;
     border: none;
-    border-radius: 50%;
-    cursor: pointer;
+    box-shadow: none;
+    border-radius: 0;
+    padding: 16px 0;
+    margin: 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
-
-  .yic-dot-circle {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: var(--color-border-strong);
-    transition: background-color var(--transition-fast), transform var(--transition-fast);
+  .yic-phone-container .yic-chapter-section {
+    border-bottom: 1px solid var(--color-border);
+    scroll-margin-top: env(safe-area-inset-top, 0px);
   }
-
-  .yic-dot-btn.is-active .yic-dot-circle {
-    background: var(--color-accent);
-    transform: scale(1.4);
+  .yic-phone-container .yic-sidebar-sticky > .stats-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 0 0 12px !important;
+  }
+  .yic-phone-container .yic-sidebar-sticky .stats-card-eyebrow,
+  .yic-phone-container .stats-subtitle { display: none; }
+  .yic-phone-container h1.stats-title { font-size: 1.5rem !important; }
+  .yic-phone-container .yic-hero-number { font-size: 2.25rem; }
+  .yic-phone-container .yic-chapter-num {
+    text-transform: none;
+    font-size: 1.0625rem;
+    letter-spacing: normal;
+    margin-bottom: 12px;
+  }
+  .yic-phone-container .yic-dots-indicator {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: env(safe-area-inset-top, 0px);
+    z-index: var(--z-sticky);
+    background: var(--color-bg);
+    border-bottom: 1px solid var(--color-border);
+    overflow-x: auto;
+  }
+  .yic-phone-container .yic-dot-btn {
+    min-height: 44px;
+    min-width: 44px;
+    width: auto;
+    padding: 0 2px;
+    color: var(--color-text-secondary);
+    font-size: .8125rem;
+    border: none;
+    border-bottom: 2px solid transparent;
+    background: none;
+  }
+  .yic-phone-container .yic-dot-btn.is-active {
+    color: var(--color-accent);
+    font-weight: 700;
+    border-color: currentColor;
   }
 }
 
-/* ── Reduced Motion ─────────────────────────────────────── */
 @media (prefers-reduced-motion: reduce) {
   .stats-bottom-sheet,
   .stats-bar-fill,
-  .stats-month-bar,
-  .yic-dot-circle {
+  .stats-month-bar {
     animation: none !important;
     transition: none !important;
   }

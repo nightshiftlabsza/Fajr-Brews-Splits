@@ -234,7 +234,7 @@ export function AuthPage({
                   onChange={(e) => setEmail(e.target.value)}
                   required
                   autoComplete="email"
-                  autoFocus={mode !== 'signup'}
+                  autoFocus={mode !== 'signup' && !window.matchMedia?.('(pointer: coarse)').matches}
                 />
               </FormField>
             </div>
@@ -253,7 +253,7 @@ export function AuthPage({
                   required
                   minLength={mode === 'login' ? undefined : 6}
                   autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-                  autoFocus={mode === 'recovery'}
+                  autoFocus={mode === 'recovery' && !window.matchMedia?.('(pointer: coarse)').matches}
                 />
               </FormField>
             </div>
@@ -347,8 +347,23 @@ export function AuthPage({
           padding: var(--space-8);
         }
 
-        @media (max-width: 480px) {
-          .auth-card { padding: var(--space-6) var(--space-5); }
+        @media (max-width: 600px) {
+          .auth-shell {
+            min-height: 100svh;
+            align-items: flex-start;
+            padding: max(28px, env(safe-area-inset-top)) 22px max(16px, env(safe-area-inset-bottom));
+          }
+          .auth-shell .auth-card {
+            margin: clamp(0px, 10svh - 42px, 56px) auto 0;
+            background: none;
+            border: 0;
+            padding: 0;
+          }
+          .auth-shell .auth-tab, .auth-shell .auth-link { min-height: 44px; }
+          .auth-shell .auth-form .input { background: var(--color-surface); min-height: 48px; }
+          .auth-shell .auth-aux { margin-top: 6px; }
+          .auth-shell .auth-footer { margin-top: 8px; }
+          .auth-card:has(.auth-tabs) .auth-footer { display: none; }
         }
 
         .auth-brand {

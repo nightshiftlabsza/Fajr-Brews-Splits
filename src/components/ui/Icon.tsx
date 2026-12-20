@@ -1,6 +1,7 @@
 import type { CSSProperties, SVGProps } from 'react';
 
 export type IconName =
+  | 'chart'
   | 'cup'
   | 'warning'
   | 'info'
@@ -67,6 +68,13 @@ export function Icon({
   };
 
   switch (name) {
+    case 'chart':
+      return (
+        <svg {...baseProps}>
+          <path d="M3 21h18M5 16v-5m7 5V3m7 13V7" />
+        </svg>
+      );
+
     case 'cup':
       return (
         <svg {...baseProps}>

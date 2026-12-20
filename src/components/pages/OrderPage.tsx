@@ -214,7 +214,10 @@ export function OrderPage({ onNavigateToHistory, listRequest = 0 }: Props) {
       setOrderSections((prev) => ({ ...prev, [activeOrderId]: activeSection }));
     }
     const nextOrder = activeOrders.find((o) => o.id === orderId);
-    const targetSection = !activeOrderId && nextOrder ? getSuggestedWizardStep(nextOrder) : orderSections[orderId];
+    const phone = window.matchMedia?.('(max-width: 767px)').matches;
+    const targetSection = nextOrder && (!activeOrderId || (phone && !orderSections[orderId]))
+      ? getSuggestedWizardStep(nextOrder)
+      : orderSections[orderId];
     if (targetSection) {
       if ((targetSection === 'invoices' || targetSection === 'summary') && (nextOrder?.lots.length ?? 0) === 0) {
         setActiveSection('coffees');
@@ -224,13 +227,16 @@ export function OrderPage({ onNavigateToHistory, listRequest = 0 }: Props) {
     } else if ((activeSection === 'invoices' || activeSection === 'summary') && (nextOrder?.lots.length ?? 0) === 0) {
       setActiveSection('coffees');
     }
-    if (!activeOrderId) window.scrollTo(0, 0);
+    if (!activeOrderId || phone) window.scrollTo(0, 0);
     setBrowsingList(false);
     setActiveOrderId(orderId);
     setCurrentOrderId(orderId);
-    if (typeof window !== 'undefined' && window.history?.pushState) {
-      window.history.pushState({ orderId }, '', window.location.pathname);
-    }
+    rememberOpenOrder(orderId);
+  }
+
+  function rememberOpenOrder(orderId: string) {
+    const action = window.history.state?.orderId ? 'replaceState' : 'pushState';
+    window.history[action]({ orderId }, '', window.location.pathname);
   }
 
   function showOrderList() {
@@ -257,9 +263,17 @@ export function OrderPage({ onNavigateToHistory, listRequest = 0 }: Props) {
 
   // The phone's own back button goes to the list of orders instead of leaving the app
   useEffect(() => {
-    window.addEventListener('popstate', showOrderList);
-    return () => window.removeEventListener('popstate', showOrderList);
-  }, [setCurrentOrderId]);
+    async function leaveOrder() {
+      if (!activeOrderId) return;
+      if (await commitCurrentStep()) {
+        showOrderList();
+      } else {
+        window.history.pushState({ orderId: activeOrderId }, '', window.location.href);
+      }
+    }
+    window.addEventListener('popstate', leaveOrder);
+    return () => window.removeEventListener('popstate', leaveOrder);
+  }, [activeOrderId, setCurrentOrderId]);
 
   async function handleNewOrder() {
     setCreating(true);
@@ -291,6 +305,8 @@ export function OrderPage({ onNavigateToHistory, listRequest = 0 }: Props) {
         setBrowsingList(false);
         setCurrentOrderId(order.id);
         setActiveOrderId(order.id);
+        rememberOpenOrder(order.id);
+        window.scrollTo(0, 0);
         setActiveSection('setup');
       }
     } catch (error) {
@@ -367,6 +383,7 @@ export function OrderPage({ onNavigateToHistory, listRequest = 0 }: Props) {
       setOrderSections((prev) => ({ ...prev, [activeOrderId]: section }));
     }
     setActiveSection(section);
+    if (window.matchMedia?.('(max-width: 767px)').matches) window.scrollTo(0, 0);
   }
 
   const rows = useOrderRows({ orders: currentOrder ? [] : activeOrders, names: personNames, roasters, personal: guest });
@@ -405,7 +422,7 @@ export function OrderPage({ onNavigateToHistory, listRequest = 0 }: Props) {
         if (window.history.state?.orderId) {
           window.history.back();
         } else {
-          showOrderList();
+          void commitCurrentStep().then(saved => { if (saved) showOrderList(); });
         }
       }}
       aria-label="Back to orders list"
@@ -486,7 +503,26 @@ export function OrderPage({ onNavigateToHistory, listRequest = 0 }: Props) {
           )}
           <div className="fb-order-header-info">
             <div className="fb-order-header-title-line">
-              <h1 className="fb-order-header-title order-header-title">{currentOrder.name}</h1>
+              <h1 className="fb-order-header-title order-header-title">{currentOrder.name || 'Untitled order'}</h1>
+              {(activeOrders.length > 1 || !guest) && (
+                <label className="phone-order-picker">
+                  <Icon name="chevron-down" size={16} />
+                  <select aria-label="Switch order" value={currentOrder.id} disabled={creating}
+                    onChange={async event => {
+                      const id = event.target.value;
+                      if (id !== 'new') await handleSelectOrder(id);
+                      else if (await commitCurrentStep()) await handleNewOrder();
+                    }}>
+                    {activeOrders.map(order => (
+                      <option key={order.id} value={order.id}>{order.name || 'Untitled order'} · {formatDateShort(order.orderDate)}</option>
+                    ))}
+                    {!guest && <option value="new">+ New order</option>}
+                  </select>
+                </label>
+              )}
+            </div>
+            <div className="phone-order-context">
+              {formatDateShort(currentOrder.orderDate)} · {currentStatus === 'planning' ? 'Planning' : currentStatus === 'locked' ? 'Locked' : 'Completed'}
             </div>
             <div className="fb-order-header-meta">
               <span>{formatDateShort(currentOrder.orderDate)}</span>
@@ -503,9 +539,11 @@ export function OrderPage({ onNavigateToHistory, listRequest = 0 }: Props) {
             type="button"
             className="btn btn-secondary btn-sm order-actions-trigger"
             onClick={() => setActionsMenuOpen((open) => !open)}
+            aria-label="Order actions"
             aria-controls={actionsMenuOpen ? 'order-options' : undefined}
             aria-expanded={actionsMenuOpen}
           >
+            <Icon className="phone-order-more" name="dots" size={22} />
             <span>Order actions</span>
             <Icon name={actionsMenuOpen ? 'chevron-up' : 'chevron-down'} size={12} />
           </button>

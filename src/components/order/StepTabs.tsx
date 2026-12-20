@@ -225,6 +225,9 @@ export const StepTabs = forwardRef<HTMLElement, StepTabsProps>(function StepTabs
                   </span>
                 )}
                 <span className="step-tab-label">{step.label}</span>
+                <span className="step-tab-short" aria-hidden="true">
+                  {{ setup: 'Setup', coffees: 'Coffees', goods: 'Costs', summary: 'Summary', invoices: 'Invoices' }[step.id]}
+                </span>
                 {step.badgeCount !== undefined && step.badgeCount > 0 && (
                   <span className="step-tab-badge" aria-label={`${step.badgeCount} items`}>
                     {step.badgeCount}
