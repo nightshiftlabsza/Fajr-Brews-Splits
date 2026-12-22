@@ -64,12 +64,30 @@ describe('layoutSticker', () => {
     expect(result.texts.map((item) => item.text)).toEqual(expect.arrayContaining(['ROASTED', '14 DEC 2026']));
   });
 
-  it('scales the logo to at most 40% of the width and 56 px tall, keeping its shape', () => {
+  it('keeps the logo shape within 56 px tall and 40% of the width, or half for a long thin one', () => {
     const wide = layout(base, '40x30', { width: 600, height: 60 }).logo;
-    expect(wide).toMatchObject({ width: 128, height: 12 });
+    expect(wide).toMatchObject({ width: 160, height: 16 });
     const tall = layout(base, '40x30', { width: 100, height: 200 }).logo;
     expect(tall).toMatchObject({ width: 28, height: 56 });
-    expect(layout(base, '50x30', { width: 600, height: 60 }).logo?.width).toBe(160);
+    expect(layout(base, '50x30', { width: 600, height: 60 }).logo?.width).toBe(200);
+    expect(layout(base, '50x30', { width: 300, height: 100 }).logo?.width).toBe(160);
+  });
+
+  it('shrinks a long word before breaking it', () => {
+    const result = layout({ ...base, roasterName: 'Doubleshot Coffee', coffeeName: 'Supercalifragilist' });
+    expect(result.texts.map((item) => item.text)).toEqual(expect.arrayContaining(['Doubleshot', 'Supercalifragilist']));
+  });
+
+  it('keeps two lines of details clear of the dose', () => {
+    const result = layout({
+      ...base, coffeeName: 'Hermanos Aguilera Reserve', tastingNotes: [], doseGrams: 18,
+      country: 'Costa Rica', variety: 'SL28', process: 'Yeast Inoculated Natural',
+    });
+    const dose = result.texts.find((item) => item.text === '18 g');
+    const details = result.texts.find((item) => item.text.includes('Yeast'));
+    if (!dose || !details) throw new Error('missing text');
+    const besideDose = details.y + lineHeight(details.px) > dose.y;
+    expect(besideDose && details.x + measure(details.text, details.px, false) > dose.x - measure('18 g', dose.px, true)).toBe(false);
   });
 
   it('writes the roaster name in bold when there is no logo', () => {
@@ -222,7 +240,7 @@ describe('layoutSticker', () => {
       }
       if (result.logo) {
         expect(result.logo.x).toBeGreaterThanOrEqual(STICKER_MARGIN);
-        expect(result.logo.x + result.logo.width).toBeLessThanOrEqual(width * 0.4 + STICKER_MARGIN);
+        expect(result.logo.x + result.logo.width).toBeLessThanOrEqual(width * 0.5 + STICKER_MARGIN);
         expect(result.logo.y).toBeGreaterThanOrEqual(STICKER_MARGIN);
         expect(result.logo.y + result.logo.height).toBeLessThanOrEqual(STICKER_MARGIN + 56);
       }

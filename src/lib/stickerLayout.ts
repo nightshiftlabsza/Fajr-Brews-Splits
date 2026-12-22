@@ -46,6 +46,8 @@ export interface StickerLayout {
 export const STICKER_MARGIN = 12;
 const TOP_ROW_HEIGHT = 56;
 const TOP_ROW_SHARE = 0.4;
+const WIDE_LOGO_SHARE = 0.5;
+const WIDE_LOGO_RATIO = 4;
 const GAP = 8;
 const SMALL_GAP = 4;
 const NAME_SIZES = [40, 38, 36, 34, 32, 30, 28, 26];
@@ -82,7 +84,7 @@ function ellipsize(text: string, maxWidth: number, px: number, bold: boolean, me
   // Cut between words when there is one to cut at, so no half word is left behind.
   const wordStart = text.lastIndexOf(' ', end - 1);
   if (end > 0 && text[end] !== ' ' && wordStart > 0) end = wordStart;
-  return end > 0 ? text.slice(0, end).trimEnd() + ELLIPSIS : '';
+  return end > 0 ? text.slice(0, end).replace(/[\s·,]+$/, '') + ELLIPSIS : '';
 }
 
 // A line that breaks next to a separator dot should not start or end with it.
@@ -93,6 +95,7 @@ function dropEdgeSeparator(line: string): string {
 interface Wrapped {
   lines: string[];
   cut: boolean;
+  brokenWord: boolean;
 }
 
 // Greedy word wrap. A word wider than a whole line is broken by letter. When text is left
@@ -109,6 +112,7 @@ function wrap(
   const lines: string[] = [];
   let current = '';
   let index = 0;
+  let brokenWord = false;
 
   while (index < words.length) {
     if (lines.length === maxLines - 1) {
@@ -116,7 +120,7 @@ function wrap(
       const width = widthForLine(lines.length);
       const last = ellipsize(rest, width, px, bold, measure);
       lines.push(last);
-      return { lines: lines.map(dropEdgeSeparator), cut: last !== rest };
+      return { lines: lines.map(dropEdgeSeparator), cut: last !== rest, brokenWord };
     }
     const width = widthForLine(lines.length);
     const word = words[index];
@@ -130,12 +134,13 @@ function wrap(
     } else {
       let end = word.length - 1;
       while (end > 1 && measure(word.slice(0, end), px, bold) > width) end -= 1;
+      brokenWord = true;
       lines.push(word.slice(0, end));
       words[index] = word.slice(end);
     }
   }
   if (current) lines.push(current);
-  return { lines: lines.map(dropEdgeSeparator), cut: false };
+  return { lines: lines.map(dropEdgeSeparator), cut: false, brokenWord };
 }
 
 function widest(lines: string[], px: number, bold: boolean, measure: MeasureText): number {
@@ -201,7 +206,8 @@ export function layoutSticker(
   const leftMax = Math.floor(width * TOP_ROW_SHARE);
   let leftUsed: number;
   if (logoSize && logoSize.width > 0 && logoSize.height > 0) {
-    const scale = Math.min(leftMax / logoSize.width, TOP_ROW_HEIGHT / logoSize.height);
+    const logoMax = logoSize.width / logoSize.height >= WIDE_LOGO_RATIO ? Math.floor(width * WIDE_LOGO_SHARE) : leftMax;
+    const scale = Math.min(logoMax / logoSize.width, TOP_ROW_HEIGHT / logoSize.height);
     const logoWidth = Math.max(1, Math.floor(logoSize.width * scale));
     const logoHeight = Math.max(1, Math.floor(logoSize.height * scale));
     logo = { x: left, y: left + Math.floor((TOP_ROW_HEIGHT - logoHeight) / 2), width: logoWidth, height: logoHeight };
@@ -211,7 +217,7 @@ export function layoutSticker(
     let chosen: { px: number; lines: string[] } | null = null;
     for (let px = 24; px >= 16 && !chosen; px -= 2) {
       const fit = wrap(roasterName, () => leftMax, 2, px, true, measure);
-      if (!fit.cut || px === 16) chosen = { px, lines: fit.lines };
+      if ((!fit.cut && !fit.brokenWord) || px === 16) chosen = { px, lines: fit.lines };
     }
     const { px, lines } = chosen ?? { px: 16, lines: [] };
     const top = left + Math.floor((TOP_ROW_HEIGHT - lines.length * lineHeight(px)) / 2);
@@ -297,8 +303,11 @@ export function layoutSticker(
         }
       }
     }
+    // The details may only sit beside the dose when there is room for both.
+    const metaClear = metaLines.every((line, i) =>
+      measure(line, metaPx, false) <= notesWidth(metaTop, metaPx)(i));
     const candidate = { namePx, nameLines: name.lines, metaTop, notesTop, notesPx, notesLines };
-    if (notesFit && !name.cut) {
+    if (notesFit && metaClear && !name.cut && !name.brokenWord) {
       plan = candidate;
       break;
     }
