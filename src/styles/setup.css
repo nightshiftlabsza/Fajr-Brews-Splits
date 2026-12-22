@@ -277,3 +277,5 @@ html:has(.order-workspace) { scrollbar-gutter: stable; }
   .order-workspace .order-tab-chip { white-space: normal; max-width: 100%; }
   .order-workspace .order-actions-dropdown { max-width: calc(100vw - 2rem); }
 }
+.roaster-options .roaster-options-label { min-height: 0; padding-block: var(--space-2) var(--space-1); font-size: var(--text-sm); font-weight: 600; color: var(--color-text-secondary); }
+.roaster-options .roaster-option-logo { border-radius: var(--radius-sm); }

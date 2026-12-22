@@ -109,7 +109,7 @@ describe('OrderSetup roaster flow', () => {
 
     act(() => container.querySelector<HTMLInputElement>('#roaster-search')?.click());
     const addButton = Array.from(container.querySelectorAll<HTMLElement>('[role="option"]'))
-      .find(option => option.textContent?.trim() === 'Add roaster');
+      .find(option => option.textContent?.trim() === "Add a roaster that isn't listed");
     expect(addButton).toBeTruthy();
     act(() => addButton?.click());
 

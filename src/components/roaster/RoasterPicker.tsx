@@ -1,9 +1,16 @@
 import { StatusBanner } from '../ui/StatusBanner';
 import { FormField } from '../ui/FormField';
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { Order, Roaster, RoasterFeatureStatus, RoasterSnapshot } from '../../types';
 import { isValidRoasterLogoFile, normalizeRoasterName } from '../../lib/roasters';
 import { Icon } from '../ui/Icon';
+import { RoasterAvatar } from './RoasterAvatar';
+import {
+  getLibraryLogoUrl,
+  loadRoasterLibrary,
+  searchRoasterLibrary,
+  type LibraryRoaster,
+} from '../../lib/roasterLibrary';
 
 const MAX_LOGO_SIZE_BYTES = 5 * 1024 * 1024;
 
@@ -16,7 +23,7 @@ interface RoasterPickerProps {
   featureMessage?: string | null;
   canManageRoasters: boolean;
   onSelectRoaster: (roaster: Roaster | null) => void;
-  onCreateRoaster: (data: { name: string; logoFile?: File | null }) => Promise<Roaster>;
+  onCreateRoaster: (data: { name: string; logoFile?: File | null; logoUrl?: string }) => Promise<Roaster>;
 }
 
 export function RoasterPicker({
@@ -40,6 +47,10 @@ export function RoasterPicker({
   const [createLogoFile, setCreateLogoFile] = useState<File | null>(null);
   const [createError, setCreateError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [library, setLibrary] = useState<LibraryRoaster[] | null>(null);
+  const [libraryFailed, setLibraryFailed] = useState(false);
+  const [suggestError, setSuggestError] = useState('');
+  const savingSuggestion = useRef(false);
 
   const selectedRoaster = roasters.find((roaster) => roaster.id === selectedRoasterId) ?? null;
   const selectedRoasterDisplay = selectedRoaster ?? (
@@ -90,6 +101,11 @@ export function RoasterPicker({
       });
   }, [roasters, roasterUsage, search]);
 
+  const suggestions = useMemo(
+    () => searchRoasterLibrary(library ?? [], search, roasters.map((roaster) => roaster.name)),
+    [library, roasters, search],
+  );
+
   const duplicateMatch = useMemo(() => {
     const normalizedCreateName = normalizeRoasterName(createName);
     if (!normalizedCreateName) {
@@ -99,15 +115,26 @@ export function RoasterPicker({
     return roasters.find((roaster) => normalizeRoasterName(roaster.name) === normalizedCreateName) ?? null;
   }, [createName, roasters]);
 
-  const choices = visibleRoasters.map(roaster => ({
+  const choices: { id: string; label: string; logoUrl?: string; choose: () => void }[] = visibleRoasters.map(roaster => ({
     label: roaster.name,
     id: roaster.id,
     choose: () => onSelectRoaster(roaster),
   }));
+  const firstSuggestionIndex = choices.length;
+  if (creationAvailable) {
+    for (const suggestion of suggestions) {
+      choices.push({
+        id: `library-${suggestion.id}`,
+        label: suggestion.name,
+        logoUrl: getLibraryLogoUrl(suggestion),
+        choose: () => void saveSuggestion(suggestion),
+      });
+    }
+  }
   if (creationAvailable && !roasters.some(r => normalizeRoasterName(r.name) === normalizeRoasterName(search))) {
     choices.push({
       id: 'create',
-      label: search.trim() ? `Add “${search.trim()}”` : 'Add roaster',
+      label: 'Add a roaster that isn\'t listed',
       choose: () => {
         setCreateName(search.trim());
         setCreateOpen(true);
@@ -116,6 +143,19 @@ export function RoasterPicker({
   }
   if (selectedRoasterDisplay && !search) {
     choices.push({ id: 'clear', label: 'Remove selection', choose: () => onSelectRoaster(null) });
+  }
+
+  async function saveSuggestion(suggestion: LibraryRoaster) {
+    if (savingSuggestion.current) return;
+    savingSuggestion.current = true;
+    setSuggestError('');
+    try {
+      await onCreateRoaster({ name: suggestion.name, logoUrl: getLibraryLogoUrl(suggestion) });
+    } catch (error) {
+      setSuggestError(error instanceof Error ? error.message : 'Failed to save the roaster.');
+    } finally {
+      savingSuggestion.current = false;
+    }
   }
 
   function close() {
@@ -135,6 +175,18 @@ export function RoasterPicker({
     setCreateLogoFile(null);
     window.requestAnimationFrame?.(() => input.current?.focus());
   }
+
+  useEffect(() => {
+    if (!open || !creationAvailable) return;
+    let cancelled = false;
+    loadRoasterLibrary().then((entries) => {
+      if (!cancelled) setLibrary(entries);
+    }).catch(() => {
+      // Suggestions are optional; the saved list and add-by-hand still work.
+      if (!cancelled) setLibraryFailed(true);
+    });
+    return () => { cancelled = true; };
+  }, [open, creationAvailable]);
 
   useEffect(() => {
     if (!open && input.current === document.activeElement) input.current?.select();
@@ -253,6 +305,7 @@ export function RoasterPicker({
           onBlur={close}
           onChange={event => {
             setSearch(event.target.value);
+            setSuggestError('');
             setActive(-1);
             setOpen(true);
           }}
@@ -276,21 +329,28 @@ export function RoasterPicker({
         <Icon name="chevron-down" size={16} />
         {open && (
           <div className="roaster-options" id={listId} role="listbox" aria-label="Roasters">
-            {!visibleRoasters.length && <p role="option" aria-disabled="true" aria-selected="false">{search ? 'No matching roasters' : 'No saved roasters'}</p>}
+            {!visibleRoasters.length && !suggestions.length && !(search && creationAvailable && !library && !libraryFailed) && <p role="option" aria-disabled="true" aria-selected="false">{search ? 'No matching roasters' : 'No saved roasters'}</p>}
             {choices.map((choice, index) => (
-              <div key={choice.id} id={`${listId}-${index}`} role="option"
-                aria-selected={choice.id === selectedRoasterId}
-                className={index === active ? 'is-active' : ''}
-                onMouseDown={event => event.preventDefault()}
-                onClick={() => choose(index)}>
-                {choice.id === 'create' && <Icon name="plus" size={16} />}
-                {choice.label}
-                {choice.id === selectedRoasterId && <Icon name="check" size={16} />}
-              </div>
+              <Fragment key={choice.id}>
+                {index === firstSuggestionIndex && suggestions.length > 0 && (
+                  <p className="roaster-options-label" role="presentation">Suggested roasters</p>
+                )}
+                <div id={`${listId}-${index}`} role="option"
+                  aria-selected={choice.id === selectedRoasterId}
+                  className={index === active ? 'is-active' : ''}
+                  onMouseDown={event => event.preventDefault()}
+                  onClick={() => choose(index)}>
+                  {choice.id === 'create' && <Icon name="plus" size={16} />}
+                  {choice.logoUrl && <RoasterAvatar name={choice.label} logoUrl={choice.logoUrl} size={40} className="roaster-option-logo" />}
+                  {choice.label}
+                  {choice.id === selectedRoasterId && <Icon name="check" size={16} />}
+                </div>
+              </Fragment>
             ))}
           </div>
         )}
       </div>
+      {suggestError && <StatusBanner urgent className="setup-error">{suggestError}</StatusBanner>}
       {inlineWarning && <StatusBanner urgent className="alert alert-warning">{inlineWarning}</StatusBanner>}
     </div>
   );

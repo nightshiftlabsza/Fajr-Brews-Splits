@@ -236,7 +236,7 @@ export function OrderSetup({ order, onContinue, onOrderChange }: Props) {
     setIsRoasterDirty(false);
   }
 
-  async function handleCreateRoaster(data: { name: string; logoFile?: File | null }) {
+  async function handleCreateRoaster(data: { name: string; logoFile?: File | null; logoUrl?: string }) {
     if (isReadOnly) return Promise.reject(new Error('Cannot create roaster for locked order'));
     const roaster = await createRoaster(data);
     await patchOrder({
