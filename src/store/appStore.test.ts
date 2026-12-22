@@ -624,6 +624,26 @@ describe('appStore.updateOrder integrity', () => {
     expect(supabase.__mocks.orderUpdate).not.toHaveBeenCalled();
   });
 
+  it('saves a roast date on a coffee after the order is locked or finished, changing nothing else', async () => {
+    const { useAppStore, supabase } = await loadStore();
+    const locked = { ...makeStoreOrder({ id: 'locked-order', isArchived: false }), status: 'locked' as const };
+    const finished = makeStoreOrder({ id: 'finished-order', isArchived: true });
+    useAppStore.setState({ people: storePeople, orders: [locked, finished] });
+
+    for (const order of [locked, finished]) {
+      await useAppStore.getState().saveCoffeeStickerDetails(order.id, 'lot-1', {
+        roastDate: '2026-12-20', country: 'Colombia', tastingNotes: ['Cherry'],
+      });
+      const saved = useAppStore.getState().orders.find((candidate) => candidate.id === order.id);
+      expect(saved?.lots[0]).toMatchObject({ roastDate: '2026-12-20', country: 'Colombia', tastingNotes: ['Cherry'] });
+      expect(saved?.lots[0].gramsPerBag).toBe(order.lots[0].gramsPerBag);
+      expect(saved?.status).toBe(order.status);
+    }
+    expect(supabase.__mocks.orderUpdate).toHaveBeenCalledTimes(2);
+    await expect(useAppStore.getState().saveCoffeeStickerDetails('locked-order', 'missing', {}))
+      .rejects.toThrow('no longer in the order');
+  });
+
   it('updates the targeted archived order without using or changing the current draft', async () => {
     const { useAppStore, supabase } = await loadStore();
     const archivedOrder = makeStoreOrder({ id: 'archived-order', isArchived: true });

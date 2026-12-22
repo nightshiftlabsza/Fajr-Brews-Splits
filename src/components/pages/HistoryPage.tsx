@@ -14,6 +14,7 @@ import { RoasterExport } from '../order/RoasterExport';
 import { CoffeeLotsSection } from '../order/CoffeeLotsSection';
 import { GoodsAndFees } from '../order/GoodsAndFees';
 import { CoffeeCostSummary } from '../order/CoffeeCostSummary';
+import { CoffeeStickers } from '../order/CoffeeStickers';
 import { orderIncludesPerson } from '../../lib/myStats';
 import { resolveOrderRoaster } from '../../lib/roasters';
 import { MAX_IMPORT_FILE_BYTES } from '../../lib/importValidation';
@@ -300,6 +301,8 @@ export function HistoryPage({ participantOnly = false }: Props) {
               </StatusBanner>
             )}
           </section>
+
+          <CoffeeStickers order={selectedOrder} />
 
           {selectedOrderResult?.isValid && (
             <SettlementPacks

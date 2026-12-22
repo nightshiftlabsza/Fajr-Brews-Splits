@@ -2477,3 +2477,125 @@ button, label, h1, h2, h3, .alert { overflow-wrap: anywhere; }
 }
 .fb-person-picker-actions, .fb-person-picker-action-links { flex-wrap: wrap; }
 .fb-person-picker-name, .fb-person-picker-meta, .fb-picker-option { overflow-wrap: anywhere; }
+
+/* Stickers */
+.coffee-stickers-list {
+  list-style: none;
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.coffee-stickers-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.coffee-stickers-row .btn {
+  min-height: 44px;
+}
+
+.coffee-stickers-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.sticker-preview {
+  display: flex;
+  justify-content: center;
+  padding: var(--space-3);
+  margin-bottom: var(--space-4);
+  background: var(--color-surface-raised);
+  border-radius: var(--radius-md);
+}
+
+.sticker-preview-image {
+  display: block;
+  width: 100%;
+  max-width: 400px;
+  height: auto;
+  background: #fff;
+  border: 1px solid var(--color-border-strong);
+}
+
+.sticker-preview-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 120px;
+  color: var(--color-text-muted);
+}
+
+.sticker-fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+}
+
+.sticker-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+
+.sticker-date-row {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.sticker-date-row .input {
+  flex: 1;
+  min-width: 0;
+}
+
+.sticker-date-row .btn,
+.sticker-link {
+  min-height: 44px;
+}
+
+.sticker-link {
+  align-self: flex-start;
+}
+
+.sticker-size-options {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.sticker-size-option {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.sticker-size-option.is-selected {
+  border-color: var(--color-accent);
+  font-weight: 600;
+}
+
+.sticker-steps {
+  margin: var(--space-5) 0 0;
+  padding-left: var(--space-5);
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+}
+
+.sticker-sheet .fb-sheet-footer .btn {
+  flex: 1;
+  min-height: 48px;
+}

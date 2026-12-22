@@ -18,7 +18,7 @@ function loadLogo(url: string | undefined): Promise<HTMLImageElement | null> {
   });
 }
 
-function toPureBlackAndWhite(context: CanvasRenderingContext2D, width: number, height: number): void {
+export function toPureBlackAndWhite(context: CanvasRenderingContext2D, width: number, height: number): void {
   const image = context.getImageData(0, 0, width, height);
   const { data } = image;
   for (let i = 0; i < data.length; i += 4) {

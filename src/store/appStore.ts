@@ -15,6 +15,7 @@ import {
   upsertRoasterById,
 } from '../lib/storeState';
 import { assertCanPersistOrder } from '../lib/orderIntegrity';
+import type { StickerCoffeeDetails } from '../lib/stickerSheet';
 import { getNextActiveOrderId, getPreferredActiveOrderId, normalizeOrderStatus, syncOrderStatusFlags } from '../lib/orderLifecycle';
 import { createRoasterSnapshot, normalizeRoasterName } from '../lib/roasters';
 import {
@@ -297,6 +298,7 @@ interface AppStore {
   createOrder: (data: Omit<Order, 'id' | 'workspaceId' | 'status' | 'isArchived' | 'createdBy' | 'createdAt' | 'updatedAt'> & { id?: string; status?: OrderStatus; isArchived?: boolean }) => Promise<Order | null>;
   updateOrder: (id: string, data: Partial<Order>, expectedLots?: CoffeeLot[]) => Promise<void>;
   patchOrder: (id: string, data: Partial<Order>) => Promise<void>;
+  saveCoffeeStickerDetails: (orderId: string, lotId: string, details: StickerCoffeeDetails) => Promise<void>;
   updateOrderStatus: (id: string, status: OrderStatus) => Promise<void>;
   archiveOrder: (id: string) => Promise<void>;
   deleteOrder: (id: string) => Promise<void>;
@@ -1518,6 +1520,12 @@ export const useAppStore = create<AppStore>((set, get) => ({
 
   patchOrder: async (id, data) => {
     await get().updateOrder(id, data);
+  },
+
+  saveCoffeeStickerDetails: async (orderId, lotId, details) => {
+    const order = get().orders.find((candidate) => candidate.id === orderId);
+    if (!order?.lots.some((lot) => lot.id === lotId)) throw new Error('This coffee is no longer in the order.');
+    await get().updateOrder(orderId, { lots: order.lots.map((lot) => (lot.id === lotId ? { ...lot, ...details } : lot)) });
   },
 
   updateOrderStatus: async (id, status) => {

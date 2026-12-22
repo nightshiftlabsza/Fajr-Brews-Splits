@@ -11,6 +11,7 @@ import { getNextActiveOrderId } from '../../lib/orderLifecycle';
 import { SettlementPacks } from './SettlementPacks';
 import { RoasterExport } from './RoasterExport';
 import { CoffeeCostSummary } from './CoffeeCostSummary';
+import { CoffeeStickers } from './CoffeeStickers';
 import { ConfirmModal } from '../ui/ConfirmModal';
 
 interface Props {
@@ -145,6 +146,7 @@ export function OrderSummary({ order, onInvoices, onFinalize }: Props) {
           )}
           <div className="review-audit">
             <CoffeeCostSummary result={result} title="Cost breakdown" />
+            <CoffeeStickers order={order} />
             {isOwner && <RoasterExport order={order} />}
             {isOwner && <div className="review-desktop-actions">{finish}</div>}
           </div>
