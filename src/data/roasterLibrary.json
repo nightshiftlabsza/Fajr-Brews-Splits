@@ -6,6 +6,18 @@
     "website": "https://arabica.ae"
   },
   {
+    "id": "3fe-coffee",
+    "name": "3fe",
+    "region": "Europe",
+    "website": "https://3fe.com"
+  },
+  {
+    "id": "africa-black-coffee",
+    "name": "Africa Black Coffee",
+    "region": "South Africa",
+    "website": "https://africablack.coffee"
+  },
+  {
     "id": "alchemist-coffee",
     "name": "Alchemist Coffee",
     "region": "Asia",
@@ -16,6 +28,12 @@
     "name": "Alchemy Coffee",
     "region": "Europe",
     "website": "https://alchemycoffee.co.uk"
+  },
+  {
+    "id": "alchemy-roasters",
+    "name": "Alchemy Coffee Roasters",
+    "region": "South Africa",
+    "website": "https://www.alchemyroasters.co.za"
   },
   {
     "id": "allpress-espresso",
@@ -42,6 +60,12 @@
     "website": "https://apollocoffee.co"
   },
   {
+    "id": "apothecary-coffee",
+    "name": "Apothecary Coffee Co",
+    "region": "South Africa",
+    "website": "https://apothecarycoffee.co.za"
+  },
+  {
     "id": "april-coffee",
     "name": "April Coffee",
     "region": "Europe",
@@ -64,12 +88,6 @@
     "name": "Bard Coffee",
     "region": "North America",
     "website": "https://bardcoffee.com"
-  },
-  {
-    "id": "barista-coffee-roasters",
-    "name": "Barista Coffee Roasters",
-    "region": "Asia",
-    "website": "https://barista.com"
   },
   {
     "id": "bean-bag-coffee",
@@ -108,16 +126,28 @@
     "website": "https://blackcat.co"
   },
   {
+    "id": "bloem-coffee",
+    "name": "Bloem Coffee",
+    "region": "South Africa",
+    "website": "https://bloemcoffee.co.za"
+  },
+  {
     "id": "blue-bottle-coffee",
     "name": "Blue Bottle Coffee",
     "region": "Asia",
-    "website": "https://bluebottlecoffee.jp"
+    "website": "https://bluebottlecoffee.com"
   },
   {
     "id": "blue-tokai",
     "name": "Blue Tokai",
     "region": "Asia",
     "website": "https://bluetokaicoffee.com"
+  },
+  {
+    "id": "bluebird-coffee-roastery",
+    "name": "Bluebird Coffee Roastery",
+    "region": "South Africa",
+    "website": "https://www.bluebirdcoffeeroastery.co.za"
   },
   {
     "id": "blueprint-coffee",
@@ -132,12 +162,6 @@
     "website": "https://bluestonelane.com"
   },
   {
-    "id": "bodhi-coffee",
-    "name": "Bodhi Coffee",
-    "region": "Australia and New Zealand",
-    "website": "https://bodhi.com.au"
-  },
-  {
     "id": "bonanza-coffee",
     "name": "Bonanza Coffee",
     "region": "Europe",
@@ -148,6 +172,12 @@
     "name": "Boon Coffee",
     "region": "UAE",
     "website": "https://booncoffee.com"
+  },
+  {
+    "id": "bootlegger-coffee-company",
+    "name": "Bootlegger Coffee Company",
+    "region": "South Africa",
+    "website": "https://www.bootlegger.coffee"
   },
   {
     "id": "bootleggers-coffee",
@@ -168,10 +198,16 @@
     "website": "https://brooklynroasting.com"
   },
   {
+    "id": "buna-coffee",
+    "name": "Buna Coffee",
+    "region": "South Africa",
+    "website": "https://bunacoffee.co.za"
+  },
+  {
     "id": "cafe-amazon",
     "name": "Cafe Amazon",
     "region": "Asia",
-    "website": "https://cafe-amazon.com"
+    "website": "https://www.cafe-amazon.com"
   },
   {
     "id": "cafe-grumpy",
@@ -180,22 +216,10 @@
     "website": "https://cafegrumpy.com"
   },
   {
-    "id": "cafe-imports",
-    "name": "Cafe Imports",
-    "region": "North America",
-    "website": "https://cafeimports.com"
-  },
-  {
     "id": "cafe-integral",
     "name": "Cafe Integral",
     "region": "North America",
     "website": "https://cafeintegral.com"
-  },
-  {
-    "id": "cafe-lomi",
-    "name": "Cafe Lomi",
-    "region": "Europe",
-    "website": "https://lomi.com"
   },
   {
     "id": "cafe-rider",
@@ -204,10 +228,16 @@
     "website": "https://caferider.com"
   },
   {
-    "id": "calendar-coffee",
-    "name": "Calendar Coffee",
+    "id": "camber-coffee",
+    "name": "Camber Coffee",
     "region": "North America",
-    "website": "https://calendar.co"
+    "website": "https://cambercoffee.com"
+  },
+  {
+    "id": "cantata-tea-and-coffee",
+    "name": "Cantata Tea & Coffee",
+    "region": "UAE",
+    "website": "https://cantata.ae"
   },
   {
     "id": "cape-coffee-beans",
@@ -234,6 +264,12 @@
     "website": "https://catandcloud.com"
   },
   {
+    "id": "cedar-coffee-roasters",
+    "name": "Cedar Coffee Roasters",
+    "region": "South Africa",
+    "website": "https://cedarcoffeeroasters.com"
+  },
+  {
     "id": "clifton-coffee-roasters",
     "name": "Clifton Coffee Roasters",
     "region": "Europe",
@@ -250,6 +286,12 @@
     "name": "Coaltown Coffee",
     "region": "Europe",
     "website": "https://coaltowncoffee.co.uk"
+  },
+  {
+    "id": "coastal-coffee-roasters",
+    "name": "Coastal Coffee Roasters",
+    "region": "South Africa",
+    "website": "https://coastalcoffeeroasters.co.za"
   },
   {
     "id": "code-black-coffee",
@@ -312,12 +354,6 @@
     "website": "https://commonmancoffeeroasters.com"
   },
   {
-    "id": "common-room-coffee",
-    "name": "Common Room Coffee",
-    "region": "Asia",
-    "website": "https://commonroom.jp"
-  },
-  {
     "id": "copenhagen-coffee-lab",
     "name": "Copenhagen Coffee Lab",
     "region": "Europe",
@@ -342,12 +378,6 @@
     "website": "https://coutumecafe.com"
   },
   {
-    "id": "crema-coffee-sa",
-    "name": "Crema Coffee SA",
-    "region": "South Africa",
-    "website": "https://crema.co.za"
-  },
-  {
     "id": "crows-coffee",
     "name": "Crows Coffee",
     "region": "North America",
@@ -360,10 +390,22 @@
     "website": "https://cultivarcoffee.com"
   },
   {
+    "id": "culture-coffee",
+    "name": "Culture Coffee",
+    "region": "South Africa",
+    "website": "https://www.culture-coffee.co.za"
+  },
+  {
     "id": "cuppers-choice",
     "name": "Cuppers Choice",
     "region": "Europe",
     "website": "https://cupperschoice.coffee"
+  },
+  {
+    "id": "cypher-urban-roastery",
+    "name": "Cypher Urban Roastery",
+    "region": "UAE",
+    "website": "https://bycypher.com"
   },
   {
     "id": "dak-coffee-roasters",
@@ -426,6 +468,12 @@
     "website": "https://dorp.co.za"
   },
   {
+    "id": "drop-coffee",
+    "name": "Drop Coffee",
+    "region": "Europe",
+    "website": "https://www.dropcoffee.com"
+  },
+  {
     "id": "dukes-coffee-roasters",
     "name": "Dukes Coffee Roasters",
     "region": "Australia and New Zealand",
@@ -438,16 +486,16 @@
     "website": "https://emiraticoffee.com"
   },
   {
-    "id": "equal-coffee",
-    "name": "Equal Coffee",
-    "region": "Australia and New Zealand",
-    "website": "https://equal.com.au"
-  },
-  {
     "id": "equator-coffees",
     "name": "Equator Coffees",
     "region": "North America",
     "website": "https://equatorcoffees.com"
+  },
+  {
+    "id": "espresso-lab-micro-roasters",
+    "name": "Espresso Lab Micro Roasters",
+    "region": "South Africa",
+    "website": "https://espressolabmicroroasters.com"
   },
   {
     "id": "everyday-coffee",
@@ -498,12 +546,6 @@
     "website": "https://fourbarrelcoffee.com"
   },
   {
-    "id": "frankie-and-johnny-s",
-    "name": "Frankie and Johnny's",
-    "region": "Europe",
-    "website": "https://frankieandjohnnys.com"
-  },
-  {
     "id": "fresh-roast-sa",
     "name": "Fresh Roast SA",
     "region": "South Africa",
@@ -514,12 +556,6 @@
     "name": "Friedhats",
     "region": "Europe",
     "website": "https://friedhats.com"
-  },
-  {
-    "id": "fritz-coffee-company",
-    "name": "Fritz Coffee Company",
-    "region": "Asia",
-    "website": "https://fritz.com"
   },
   {
     "id": "fuglen-coffee-roasters",
@@ -552,12 +588,6 @@
     "website": "https://geshavillage.com"
   },
   {
-    "id": "giddy-coffee",
-    "name": "Giddy Coffee",
-    "region": "Europe",
-    "website": "https://giddy.com"
-  },
-  {
     "id": "gimme-coffee",
     "name": "Gimme Coffee",
     "region": "North America",
@@ -568,6 +598,18 @@
     "name": "Glitch Coffee",
     "region": "Asia",
     "website": "https://glitchcoffee.com"
+  },
+  {
+    "id": "gold-box-roastery",
+    "name": "Gold Box Roastery",
+    "region": "UAE",
+    "website": "https://goldboxroastery.com"
+  },
+  {
+    "id": "grandmother-coffee-roastery",
+    "name": "Grandmother Coffee Roastery",
+    "region": "UAE",
+    "website": "https://grandmotherroastery.com"
   },
   {
     "id": "greater-goods-coffee",
@@ -594,16 +636,22 @@
     "website": "https://handlebarcoffee.com"
   },
   {
-    "id": "hands-on-coffee",
-    "name": "Hands On Coffee",
-    "region": "Europe",
-    "website": "https://handson.nl"
+    "id": "harvester-coffee",
+    "name": "Harvester Coffee Co",
+    "region": "UAE",
+    "website": "https://harvestercoffeecompany.com"
   },
   {
     "id": "hatch-coffee",
     "name": "Hatch Coffee",
     "region": "North America",
-    "website": "https://hatch.com"
+    "website": "https://hatchcrafted.com"
+  },
+  {
+    "id": "hazz-coffee",
+    "name": "Hazz Coffee",
+    "region": "South Africa",
+    "website": "https://www.hazz.co.za"
   },
   {
     "id": "heart-coffee-roasters",
@@ -618,12 +666,6 @@
     "website": "https://heilandt.de"
   },
   {
-    "id": "hexagone-cafe",
-    "name": "Hexagone Cafe",
-    "region": "Europe",
-    "website": "https://hexagone.com"
-  },
-  {
     "id": "hola-coffee",
     "name": "Hola Coffee",
     "region": "Europe",
@@ -634,6 +676,24 @@
     "name": "Hoppenworth and Ploch",
     "region": "Europe",
     "website": "https://hoppenworth-ploch.de"
+  },
+  {
+    "id": "huckleberry-roasters",
+    "name": "Huckleberry Roasters",
+    "region": "North America",
+    "website": "https://huckleberryroasters.com"
+  },
+  {
+    "id": "humble-coffee",
+    "name": "Humble Coffee",
+    "region": "South Africa",
+    "website": "https://www.humblecoffee.co.za"
+  },
+  {
+    "id": "industry-beans",
+    "name": "Industry Beans",
+    "region": "Australia and New Zealand",
+    "website": "https://industrybeans.com"
   },
   {
     "id": "ineffable-coffee",
@@ -666,28 +726,28 @@
     "website": "https://johanochnystrom.se"
   },
   {
+    "id": "kaffa-roasteri",
+    "name": "Kaffa Roasteri",
+    "region": "Europe",
+    "website": "https://kaffa.no"
+  },
+  {
     "id": "kaffe-1668",
     "name": "Kaffe 1668",
     "region": "Europe",
     "website": "https://kaffe1668.com"
   },
   {
-    "id": "kafferosteriet",
-    "name": "Kafferosteriet",
-    "region": "Europe",
-    "website": "https://kafferosteriet.com"
+    "id": "kairos-coffee-assembly",
+    "name": "Kairos Coffee Assembly",
+    "region": "UAE",
+    "website": "https://kairoscoffeedxb.com"
   },
   {
     "id": "kamili-coffee",
     "name": "Kamili Coffee",
     "region": "South Africa",
     "website": "https://kamilicoffee.co.za"
-  },
-  {
-    "id": "kinfolk-coffee",
-    "name": "Kinfolk Coffee",
-    "region": "Australia and New Zealand",
-    "website": "https://kinfolk.com"
   },
   {
     "id": "kiss-the-hippo",
@@ -738,16 +798,22 @@
     "website": "https://lacabra.dk"
   },
   {
+    "id": "la-colombe",
+    "name": "La Colombe",
+    "region": "North America",
+    "website": "https://www.lacolombe.com"
+  },
+  {
     "id": "land-of-a-thousand-hills",
     "name": "Land of a Thousand Hills",
     "region": "North America",
     "website": "https://landofathousandhills.com"
   },
   {
-    "id": "lazy-bones-coffee",
-    "name": "Lazy Bones Coffee",
+    "id": "legado-coffee",
+    "name": "Legado Coffee",
     "region": "South Africa",
-    "website": "https://lazybones.com"
+    "website": "https://legadocoffee.com"
   },
   {
     "id": "light-up-coffee",
@@ -798,6 +864,18 @@
     "website": "https://manhattancoffeeroasters.com"
   },
   {
+    "id": "manna-roastery",
+    "name": "Manna Roastery",
+    "region": "South Africa",
+    "website": "https://mannaroastery.com"
+  },
+  {
+    "id": "market-lane-coffee",
+    "name": "Market Lane Coffee",
+    "region": "Australia and New Zealand",
+    "website": "https://marketlane.com.au"
+  },
+  {
     "id": "maruyama-coffee",
     "name": "Maruyama Coffee",
     "region": "Asia",
@@ -828,6 +906,12 @@
     "website": "https://methodicalcoffee.com"
   },
   {
+    "id": "mikro-coffee",
+    "name": "Mikro Coffee",
+    "region": "South Africa",
+    "website": "https://mikrocoffeeco.co.za"
+  },
+  {
     "id": "mocopan",
     "name": "Mocopan",
     "region": "Australia and New Zealand",
@@ -846,12 +930,6 @@
     "website": "https://mokka.coffee"
   },
   {
-    "id": "mokxa",
-    "name": "Mokxa",
-    "region": "Europe",
-    "website": "https://mokxa.com"
-  },
-  {
     "id": "monogram-coffee",
     "name": "Monogram Coffee",
     "region": "North America",
@@ -862,6 +940,12 @@
     "name": "Morgon Coffee Roasters",
     "region": "Europe",
     "website": "https://morgoncoffeeroasters.com"
+  },
+  {
+    "id": "mostra-coffee",
+    "name": "Mostra Coffee",
+    "region": "North America",
+    "website": "https://mostracoffee.com"
   },
   {
     "id": "mother-tongue-coffee",
@@ -906,6 +990,12 @@
     "website": "https://noblecoffeeroasting.com"
   },
   {
+    "id": "nomad-coffee-barcelona",
+    "name": "Nomad Coffee",
+    "region": "Europe",
+    "website": "https://nomadcoffee.es"
+  },
+  {
     "id": "nomad-roasters",
     "name": "Nomad Roasters",
     "region": "UAE",
@@ -936,6 +1026,12 @@
     "website": "https://onacoffee.com.au"
   },
   {
+    "id": "onyx-coffee-lab",
+    "name": "Onyx Coffee Lab",
+    "region": "North America",
+    "website": "https://onyxcoffeelab.com"
+  },
+  {
     "id": "origin-coffee-roasters",
     "name": "Origin Coffee Roasters",
     "region": "Europe",
@@ -948,10 +1044,10 @@
     "website": "https://origincoffee.co.nz"
   },
   {
-    "id": "ozio-coffee",
-    "name": "Ozio Coffee",
-    "region": "Europe",
-    "website": "https://ozio.com"
+    "id": "origin-roasting",
+    "name": "Origin Coffee Roasting",
+    "region": "South Africa",
+    "website": "https://originroasting.co.za"
   },
   {
     "id": "ozone-coffee-roasters",
@@ -982,6 +1078,18 @@
     "name": "Pallet Coffee Roasters",
     "region": "North America",
     "website": "https://palletcoffeeroasters.com"
+  },
+  {
+    "id": "passenger-coffee",
+    "name": "Passenger Coffee",
+    "region": "North America",
+    "website": "https://passengercoffee.com"
+  },
+  {
+    "id": "pause-coffee",
+    "name": "Pause Coffee",
+    "region": "South Africa",
+    "website": "https://pausecoffee.co.za"
   },
   {
     "id": "peoples-coffee",
@@ -1059,7 +1167,7 @@
     "id": "ritual-coffee-roasters",
     "name": "Ritual Coffee Roasters",
     "region": "North America",
-    "website": "https://ritual.com"
+    "website": "https://ritualroasters.com"
   },
   {
     "id": "rival-brothers",
@@ -1068,10 +1176,10 @@
     "website": "https://rivalbrothers.com"
   },
   {
-    "id": "rosebank-roasters",
-    "name": "Rosebank Roasters",
-    "region": "South Africa",
-    "website": "https://rosebank.co.za"
+    "id": "roest",
+    "name": "Roest",
+    "region": "Europe",
+    "website": "https://roest.coffee"
   },
   {
     "id": "roseline-coffee",
@@ -1092,16 +1200,16 @@
     "website": "https://rossocoffee.com.au"
   },
   {
+    "id": "round-hill-roastery",
+    "name": "Round Hill Roastery",
+    "region": "Europe",
+    "website": "https://roundhillroastery.com"
+  },
+  {
     "id": "ruby-coffee-roasters",
     "name": "Ruby Coffee Roasters",
     "region": "North America",
     "website": "https://rubycoffeeroasters.com"
-  },
-  {
-    "id": "ruffino-coffee",
-    "name": "Ruffino Coffee",
-    "region": "Europe",
-    "website": "https://ruffino.com"
   },
   {
     "id": "rum-baba",
@@ -1116,34 +1224,28 @@
     "website": "https://rumblecoffee.com.au"
   },
   {
+    "id": "sadie-coffee",
+    "name": "Sadie Coffee",
+    "region": "South Africa",
+    "website": "https://www.sadiecoffee.co.za"
+  },
+  {
     "id": "saint-james-coffee",
     "name": "Saint James Coffee",
     "region": "North America",
     "website": "https://saintjamescoffee.com"
   },
   {
-    "id": "sandy-coffee",
-    "name": "Sandy Coffee",
-    "region": "UAE",
-    "website": "https://sandycoffee.com"
-  },
-  {
-    "id": "seesaw-coffee",
-    "name": "Seesaw Coffee",
-    "region": "Asia",
-    "website": "https://seesaw.com"
+    "id": "seam-coffee",
+    "name": "Seam Coffee",
+    "region": "South Africa",
+    "website": "https://seam.co.za"
   },
   {
     "id": "sensory-lab",
     "name": "Sensory Lab",
     "region": "Australia and New Zealand",
     "website": "https://sensorylab.com.au"
-  },
-  {
-    "id": "seven-beans",
-    "name": "Seven Beans",
-    "region": "Asia",
-    "website": "https://sevenbeans.in"
   },
   {
     "id": "seven-fortunes",
@@ -1158,6 +1260,12 @@
     "website": "https://sevenseeds.com.au"
   },
   {
+    "id": "sey-coffee",
+    "name": "Sey Coffee",
+    "region": "North America",
+    "website": "https://seycoffee.com"
+  },
+  {
     "id": "sightglass-coffee",
     "name": "Sightglass Coffee",
     "region": "North America",
@@ -1168,6 +1276,18 @@
     "name": "Simple Kaffa",
     "region": "Asia",
     "website": "https://simplekaffa.com"
+  },
+  {
+    "id": "single-o",
+    "name": "Single O",
+    "region": "Australia and New Zealand",
+    "website": "https://singleo.com.au"
+  },
+  {
+    "id": "sorcery-coffee",
+    "name": "Sorcery Coffee",
+    "region": "South Africa",
+    "website": "https://sorcerycoffee.co.za"
   },
   {
     "id": "specialty-batch",
@@ -1194,10 +1314,10 @@
     "website": "https://standoutcoffee.com"
   },
   {
-    "id": "starling-coffee",
-    "name": "Starling Coffee",
-    "region": "North America",
-    "website": "https://starling.co"
+    "id": "stereo-coffee",
+    "name": "Stereo Coffee",
+    "region": "South Africa",
+    "website": "https://stereocoffee.co.za"
   },
   {
     "id": "strada-coffee",
@@ -1218,6 +1338,18 @@
     "website": "https://subko.coffee"
   },
   {
+    "id": "sugarbird-coffee",
+    "name": "Sugarbird Coffee",
+    "region": "South Africa",
+    "website": "https://sugarbird.coffee"
+  },
+  {
+    "id": "sweet-bloom-coffee",
+    "name": "Sweet Bloom Coffee Roasters",
+    "region": "North America",
+    "website": "https://sweetbloomcoffee.com"
+  },
+  {
     "id": "sweet-maria-s",
     "name": "Sweet Maria's",
     "region": "North America",
@@ -1233,7 +1365,7 @@
     "id": "tanamera-coffee",
     "name": "Tanamera Coffee",
     "region": "Asia",
-    "website": "https://tanameracoffee.com"
+    "website": "https://shop.tanameracoffee.co.id"
   },
   {
     "id": "tandem-coffee-maine",
@@ -1242,16 +1374,16 @@
     "website": "https://tandemcoffee.com"
   },
   {
-    "id": "tandem-coffee-roasters",
-    "name": "Tandem Coffee Roasters",
-    "region": "Europe",
-    "website": "https://tandem.co.uk"
-  },
-  {
     "id": "terarosa",
     "name": "Terarosa",
     "region": "Asia",
     "website": "https://terarosa.com"
+  },
+  {
+    "id": "terbodore-coffee",
+    "name": "Terbodore Coffee",
+    "region": "South Africa",
+    "website": "https://www.terbodore.com"
   },
   {
     "id": "terres-de-cafe",
@@ -1270,6 +1402,18 @@
     "name": "The Barn",
     "region": "Europe",
     "website": "https://thebarn.de"
+  },
+  {
+    "id": "the-coffee-lab",
+    "name": "The Coffee Lab",
+    "region": "UAE",
+    "website": "https://www.thecoffeelab.ae"
+  },
+  {
+    "id": "the-espresso-lab",
+    "name": "The Espresso Lab",
+    "region": "UAE",
+    "website": "https://theespressolab.com"
   },
   {
     "id": "the-sum-of-us",
@@ -1294,6 +1438,12 @@
     "name": "Timbertrain Coffee",
     "region": "North America",
     "website": "https://timbertrain.ca"
+  },
+  {
+    "id": "titanium-coffee",
+    "name": "Titanium Coffee",
+    "region": "South Africa",
+    "website": "https://www.titaniumcoffee.co.za"
   },
   {
     "id": "toby-s-estate",
@@ -1326,6 +1476,12 @@
     "website": "https://topecacoffee.com"
   },
   {
+    "id": "treat-coffee-roasters",
+    "name": "Treat Coffee Roasters",
+    "region": "South Africa",
+    "website": "https://www.treatcoffeeroasters.com"
+  },
+  {
     "id": "tres-cafes",
     "name": "Tres Cafes",
     "region": "Europe",
@@ -1336,6 +1492,18 @@
     "name": "Tribe Coffee Roasters",
     "region": "South Africa",
     "website": "https://tribecoffee.co.za"
+  },
+  {
+    "id": "tribeca-coffee",
+    "name": "Tribeca Coffee",
+    "region": "South Africa",
+    "website": "https://tribeca.co.za"
+  },
+  {
+    "id": "truth-coffee",
+    "name": "Truth Coffee Roasting",
+    "region": "South Africa",
+    "website": "https://truth.coffee"
   },
   {
     "id": "tulum-coffee",
@@ -1354,6 +1522,12 @@
     "name": "Veneziano Coffee",
     "region": "Australia and New Zealand",
     "website": "https://venezianocoffee.com.au"
+  },
+  {
+    "id": "verve-coffee-roasters",
+    "name": "Verve Coffee Roasters",
+    "region": "North America",
+    "website": "https://www.vervecoffee.com"
   },
   {
     "id": "vigilante-coffee",
@@ -1395,13 +1569,19 @@
     "id": "wolff-coffee",
     "name": "Wolff Coffee",
     "region": "Australia and New Zealand",
-    "website": "https://wolff.com"
+    "website": "https://wolffcoffeeroasters.com.au"
   },
   {
     "id": "workshop-coffee",
     "name": "Workshop Coffee",
     "region": "Europe",
     "website": "https://workshopcoffee.com"
+  },
+  {
+    "id": "yaawk-coffee",
+    "name": "Yaawk Coffee",
+    "region": "South Africa",
+    "website": "https://yaawkcoffee.co.za"
   },
   {
     "id": "yes-plz-coffee",
