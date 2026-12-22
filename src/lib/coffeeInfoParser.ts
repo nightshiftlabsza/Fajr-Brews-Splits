@@ -1,3 +1,6 @@
+import type { LabelledField } from './coffeeLabels';
+import { findCountry, matchLabel } from './coffeeLabels';
+
 export interface CoffeeInfo {
   name?: string;
   roasterName?: string;
@@ -13,28 +16,6 @@ export interface CoffeeInfo {
 }
 
 export type CoffeeInfoFields = Omit<CoffeeInfo, 'sourceUrl'>;
-
-type LabelledField = 'country' | 'region' | 'producer' | 'altitude' | 'variety' | 'process' | 'notes';
-
-const LABELS: Record<string, LabelledField> = {
-  origin: 'country',
-  country: 'country',
-  region: 'region',
-  producer: 'producer',
-  farm: 'producer',
-  'producer/farm': 'producer',
-  'farm/producer': 'producer',
-  altitude: 'altitude',
-  varietal: 'variety',
-  variety: 'variety',
-  cultivar: 'variety',
-  process: 'process',
-  processing: 'process',
-  'tasting notes': 'notes',
-  'flavour notes': 'notes',
-  'flavor notes': 'notes',
-  notes: 'notes',
-};
 
 const MAX_VALUE_LENGTH = 200;
 const MAX_NOTES = 6;
@@ -73,22 +54,12 @@ function htmlToLines(html: string): string[] {
   const text = html
     .replace(/<!--[\s\S]*?-->/g, '')
     .replace(/<(script|style|head)\b[\s\S]*?<\/\1\s*>/gi, '')
-    .replace(/<\/?(?:p|div|li|ul|ol|tr|td|th|table|br|hr|dt|dd|dl|h[1-6]|section|article|header|footer|blockquote)\b[^>]*>/gi, '\n')
+    .replace(/<\/?(?:p|div|li|ul|ol|tr|td|th|table|span|br|hr|dt|dd|dl|h[1-6]|section|article|header|footer|blockquote)\b[^>]*>/gi, '\n')
     .replace(/<[^>]*>/g, '');
   return decodeEntities(text)
     .split('\n')
     .map((line) => line.replace(/\s+/g, ' ').trim())
     .filter(Boolean);
-}
-
-function labelFor(text: string): LabelledField | undefined {
-  const key = text
-    .replace(/:\s*$/, '')
-    .toLowerCase()
-    .replace(/\s*\/\s*/g, '/')
-    .replace(/\s+/g, ' ')
-    .trim();
-  return LABELS[key];
 }
 
 function usable(value: string): boolean {
@@ -97,20 +68,21 @@ function usable(value: string): boolean {
 
 function readLabelledPairs(html: string): Partial<Record<LabelledField, string>> {
   const lines = htmlToLines(html);
+  const matches = lines.map((line) => matchLabel(line));
   const found: Partial<Record<LabelledField, string>> = {};
-  lines.forEach((line, index) => {
-    const colon = line.indexOf(':');
-    const sameLine = colon > 0 ? labelFor(line.slice(0, colon)) : undefined;
-    if (sameLine) {
-      const value = line.slice(colon + 1).trim();
-      if (usable(value) && !found[sameLine]) found[sameLine] = value;
-      return;
+  matches.forEach((match, index) => {
+    if (!match || found[match.field]) return;
+    let value = match.value;
+    if (!value) {
+      let at = index + 1;
+      if (lines[at]?.toLowerCase() === match.label.toLowerCase()) at += 1;
+      value = lines[at] !== undefined && matches[at] === undefined ? lines[at] : '';
+    } else if (!match.separated) {
+      // "Process Honey" with no separator is only trusted inside a run of label lines, so menu text isn't read as a detail.
+      const inRun = matches[index - 1] !== undefined || matches[index + 1] !== undefined;
+      if (!inRun || /^\p{Ll}/u.test(value)) return;
     }
-    const field = labelFor(line);
-    const next = lines[index + 1];
-    if (field && !found[field] && next !== undefined && usable(next) && !labelFor(next)) {
-      found[field] = next;
-    }
+    if (usable(value)) found[match.field] = value;
   });
   return found;
 }
@@ -127,7 +99,7 @@ function splitNotes(value: string): string[] | undefined {
 function fromLabelledPairs(html: string): CoffeeInfoFields {
   const pairs = readLabelledPairs(html);
   return {
-    country: pairs.country,
+    country: pairs.country ?? (pairs.region ? findCountry(pairs.region) : undefined),
     region: pairs.region,
     producer: pairs.producer,
     altitude: pairs.altitude,
@@ -151,18 +123,31 @@ function metaContent(html: string, property: string): string | undefined {
   return undefined;
 }
 
-function stripSiteSuffix(title: string, siteName: string | undefined): string {
-  if (!siteName) return title;
-  const match = title.match(/^(.*\S)\s+[-\u2013\u2014|\u00B7]\s+(.+)$/);
-  return match && match[2].toLowerCase() === siteName.toLowerCase() ? match[1] : title;
+function squash(text: string): string {
+  return text.toLowerCase().replace(/[^a-z0-9]/g, '');
 }
 
-function fromOpenGraph(html: string): CoffeeInfoFields {
+function splitTitle(title: string, siteName: string | undefined, host: string | undefined): { name: string; site?: string } {
+  const match = title.match(/^(.*\S)\s+[-\u2013\u2014|\u00B7]\s+(.+)$/);
+  if (!match) return { name: title };
+  const suffix = squash(match[2]);
+  const isSite =
+    suffix.length > 0 && (suffix === squash(siteName ?? '') || (host !== undefined && squash(host).includes(suffix)));
+  return isSite ? { name: match[1], site: match[2] } : { name: title };
+}
+
+function titleTag(html: string): string | undefined {
+  const match = /<title\b[^>]*>([\s\S]*?)<\/title\s*>/i.exec(html);
+  return match ? clean(match[1]) || undefined : undefined;
+}
+
+function fromTitles(html: string, host: string | undefined): CoffeeInfoFields {
   const siteName = metaContent(html, 'og:site_name');
-  const title = metaContent(html, 'og:title');
+  const title = metaContent(html, 'og:title') ?? titleTag(html);
+  const split = title ? splitTitle(title, siteName, host) : undefined;
   return {
-    name: title ? stripSiteSuffix(title, siteName) : undefined,
-    roasterName: siteName,
+    name: split?.name,
+    roasterName: siteName ?? split?.site,
     imageUrl: metaContent(html, 'og:image'),
   };
 }
@@ -225,8 +210,10 @@ export function mergeCoffeeFields(...sources: CoffeeInfoFields[]): CoffeeInfoFie
   return merged;
 }
 
-export function parseCoffeePage(html: string): CoffeeInfoFields {
-  return mergeCoffeeFields(fromJsonLd(html), fromLabelledPairs(html), fromOpenGraph(html));
+export function parseCoffeePage(html: string, host?: string): CoffeeInfoFields {
+  const fields = mergeCoffeeFields(fromJsonLd(html), fromLabelledPairs(html), fromTitles(html, host));
+  const country = fields.country ?? (fields.name ? findCountry(fields.name) : undefined);
+  return country ? { ...fields, country } : fields;
 }
 
 export function parseShopifyProduct(json: string): CoffeeInfoFields {

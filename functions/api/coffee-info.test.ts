@@ -28,9 +28,30 @@ function request(link: string | null, token: string | null = 'good-token'): Requ
   return new Request(url, token ? { headers: { Authorization: `Bearer ${token}` } } : {});
 }
 
-function mockFetch(pages: Record<string, () => Response>) {
+const DNS = 'https://cloudflare-dns.com/dns-query';
+
+function dnsAnswer(address: string): Response {
+  return Response.json({ Status: 0, Answer: [{ type: address.includes(':') ? 28 : 1, data: address }] });
+}
+
+function isBackgroundCall(input: RequestInfo | URL): boolean {
+  const href = String(input);
+  return href.startsWith(DNS) || href.includes('/auth/v1/user');
+}
+
+function pageCalls(fetchFn: { mock: { calls: unknown[][] } }): string[] {
+  return fetchFn.mock.calls.map(([input]) => String(input)).filter((href) => !isBackgroundCall(href));
+}
+
+function mockFetch(pages: Record<string, () => Response>, dns: Record<string, () => Response> = {}) {
   return vi.fn(async (input: RequestInfo | URL, _init?: RequestInit) => {
     const href = String(input);
+    if (href.startsWith(DNS)) {
+      const query = new URL(href).searchParams;
+      const answer = dns[query.get('name') ?? ''];
+      if (answer) return answer();
+      return query.get('type') === 'A' ? dnsAnswer('93.184.216.34') : Response.json({ Status: 0 });
+    }
     if (href === 'https://proj.supabase.co/auth/v1/user') return Response.json({ id: 'user-1' });
     const page = pages[href];
     return page ? page() : new Response('missing', { status: 404 });
@@ -60,11 +81,12 @@ describe('handleCoffeeInfo', () => {
       tastingNotes: ['Cherry Filled Doughnut', 'Chocolate Milk', 'Vanilla'],
       sourceUrl: PAGE_URL,
     });
-    const authCall = fetchFn.mock.calls[0];
-    expect(authCall[1]).toMatchObject({
+    const authCall = fetchFn.mock.calls.find(([input]) => String(input).includes('/auth/v1/user'));
+    expect(authCall?.[1]).toMatchObject({
       headers: { apikey: 'sb_publishable_test', Authorization: 'Bearer good-token' },
     });
-    expect(fetchFn.mock.calls[1][1]).toMatchObject({ redirect: 'manual', headers: { 'User-Agent': 'FajrBrewsSplits/1.0' } });
+    const pageCall = fetchFn.mock.calls.find(([input]) => String(input) === PAGE_URL);
+    expect(pageCall?.[1]).toMatchObject({ redirect: 'manual', headers: { 'User-Agent': 'FajrBrewsSplits/1.0' } });
   });
 
   it('says so when the server is not set up', async () => {
@@ -107,7 +129,7 @@ describe('handleCoffeeInfo', () => {
     const fetchFn = mockFetch({});
     const response = await handleCoffeeInfo(request(link), ENV, fetchFn);
     expect(response.status).toBe(400);
-    expect(fetchFn).toHaveBeenCalledTimes(1);
+    expect(pageCalls(fetchFn)).toEqual([]);
   });
 
   it('follows a safe redirect and reports the final link', async () => {
@@ -126,19 +148,44 @@ describe('handleCoffeeInfo', () => {
     const fetchFn = mockFetch({ [PAGE_URL]: () => redirect(target) });
     const response = await handleCoffeeInfo(request(PAGE_URL), ENV, fetchFn);
     expect(response.status).toBe(422);
-    expect(fetchFn.mock.calls.map(([input]) => String(input))).not.toContain(target);
+    expect(pageCalls(fetchFn)).not.toContain(target);
+  });
+
+  it.each([
+    ['a private address', () => dnsAnswer('10.0.0.5')],
+    ['loopback', () => dnsAnswer('127.0.0.1')],
+    ['a private IPv6 address', () => dnsAnswer('fd00::1')],
+    ['an address that cannot be looked up', () => new Response('nope', { status: 500 })],
+    ['no address at all', () => Response.json({ Status: 3 })],
+  ])('returns 422 without fetching when the name points to %s', async (_label, answer) => {
+    const fetchFn = mockFetch({ [PAGE_URL]: () => html(DAK_PAGE) }, { 'dak.example.com': answer });
+    const response = await handleCoffeeInfo(request(PAGE_URL), ENV, fetchFn);
+    expect(response.status).toBe(422);
+    expect(pageCalls(fetchFn)).toEqual([]);
+  });
+
+  it('checks the name behind a redirect too', async () => {
+    const target = 'https://sneaky.example.net/x';
+    const fetchFn = mockFetch(
+      { [PAGE_URL]: () => redirect(target), [target]: () => html(DAK_PAGE) },
+      { 'sneaky.example.net': () => dnsAnswer('169.254.169.254') },
+    );
+    const response = await handleCoffeeInfo(request(PAGE_URL), ENV, fetchFn);
+    expect(response.status).toBe(422);
+    expect(pageCalls(fetchFn)).toEqual([PAGE_URL]);
   });
 
   it('gives up after 3 redirects', async () => {
     let hops = 0;
     const fetchFn = vi.fn(async (input: RequestInfo | URL, _init?: RequestInit) => {
       if (String(input).includes('/auth/v1/user')) return Response.json({});
+      if (String(input).startsWith(DNS)) return dnsAnswer('93.184.216.34');
       hops += 1;
       return redirect(`https://dak.example.com/hop${hops}`);
     });
     const response = await handleCoffeeInfo(request(PAGE_URL), ENV, fetchFn);
     expect(response.status).toBe(422);
-    expect(fetchFn).toHaveBeenCalledTimes(1 + 4);
+    expect(pageCalls(fetchFn)).toHaveLength(4);
   });
 
   it('only reads the first 1.5 MB of a huge page', async () => {
@@ -180,6 +227,7 @@ describe('handleCoffeeInfo', () => {
     vi.useFakeTimers();
     const fetchFn = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
       if (String(input).includes('/auth/v1/user')) return Promise.resolve(Response.json({}));
+      if (String(input).startsWith(DNS)) return Promise.resolve(dnsAnswer('93.184.216.34'));
       return new Promise<Response>((_resolve, reject) => {
         init?.signal?.addEventListener('abort', () => reject(new Error('aborted')));
       });
@@ -213,6 +261,6 @@ describe('handleCoffeeInfo', () => {
     const shopUrl = 'https://dak.example.com/products/cream-donut';
     const fetchFn = mockFetch({ [shopUrl]: () => html(DAK_PAGE) });
     await handleCoffeeInfo(request(shopUrl), ENV, fetchFn);
-    expect(fetchFn).toHaveBeenCalledTimes(2);
+    expect(pageCalls(fetchFn)).toEqual([shopUrl]);
   });
 });

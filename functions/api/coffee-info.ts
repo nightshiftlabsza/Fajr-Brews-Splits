@@ -1,4 +1,4 @@
-import type { CoffeeInfoFields } from '../../src/lib/coffeeInfoParser';
+import type { CoffeeInfo, CoffeeInfoFields } from '../../src/lib/coffeeInfoParser';
 import {
   hasCoffeeDetails,
   lacksDetails,
@@ -6,7 +6,7 @@ import {
   parseCoffeePage,
   parseShopifyProduct,
 } from '../../src/lib/coffeeInfoParser';
-import { parseSafeUrl } from '../../src/lib/safeUrl';
+import { parseSafeUrl, resolvesToPublicAddress } from '../../src/lib/safeUrl';
 
 interface Env {
   SUPABASE_URL?: string;
@@ -57,6 +57,7 @@ async function readPage(start: URL, fetchFn: FetchFn): Promise<{ url: URL; body:
   try {
     let url = start;
     for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
+      if (!(await resolvesToPublicAddress(url.hostname, fetchFn, controller.signal))) return null;
       const response = await fetchFn(url.href, {
         redirect: 'manual',
         signal: controller.signal,
@@ -113,10 +114,16 @@ export async function handleCoffeeInfo(request: Request, env: Env, fetchFn: Fetc
   const link = parseSafeUrl(new URL(request.url).searchParams.get('url') ?? '');
   if (!link) return fail("That link doesn't look right.", 400);
 
-  const page = await readPage(link, fetchFn);
-  if (!page) return fail("Couldn't read that page.", 422);
+  const info = await readCoffeeLink(link, fetchFn);
+  if (!info) return fail("Couldn't read that page.", 422);
+  return json(info, 200, 'private, max-age=600');
+}
 
-  const fromPage = parseCoffeePage(page.body);
+export async function readCoffeeLink(link: URL, fetchFn: FetchFn): Promise<CoffeeInfo | null> {
+  const page = await readPage(link, fetchFn);
+  if (!page) return null;
+
+  const fromPage = parseCoffeePage(page.body, page.url.hostname);
   let fromShopify: CoffeeInfoFields = {};
   const handle = /\/products\/([^/]+)/.exec(page.url.pathname)?.[1];
   if (handle && !handle.endsWith('.json') && lacksDetails(fromPage)) {
@@ -125,8 +132,7 @@ export async function handleCoffeeInfo(request: Request, env: Env, fetchFn: Fetc
   }
 
   const fields = mergeCoffeeFields(fromPage, fromShopify);
-  if (!hasCoffeeDetails(fields)) return fail("Couldn't read that page.", 422);
-  return json({ ...fields, sourceUrl: page.url.href }, 200, 'private, max-age=600');
+  return hasCoffeeDetails(fields) ? { ...fields, sourceUrl: page.url.href } : null;
 }
 
 export const onRequestGet = (context: { request: Request; env: Env }): Promise<Response> =>

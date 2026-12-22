@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseSafeUrl } from './safeUrl';
+import { isPrivateAddress, parseSafeUrl } from './safeUrl';
 
 describe('parseSafeUrl', () => {
   it('accepts a normal https link', () => {
@@ -31,4 +31,20 @@ describe('parseSafeUrl', () => {
   ])('rejects %s', (_label, link) => {
     expect(parseSafeUrl(link)).toBeNull();
   });
+});
+
+describe('isPrivateAddress', () => {
+  it.each([
+    '0.0.0.0', '10.1.2.3', '100.64.0.1', '127.0.0.1', '169.254.169.254', '172.16.0.1', '172.31.255.255',
+    '192.168.1.1', '198.18.0.1', '224.0.0.1', '255.255.255.255', '::', '::1', 'fd00::1', 'fc00::1', 'fe80::1', '::ffff:10.0.0.5',
+  ])('treats %s as private', (ip) => {
+    expect(isPrivateAddress(ip)).toBe(true);
+  });
+
+  it.each(['93.184.216.34', '8.8.8.8', '172.32.0.1', '100.63.0.1', '2606:4700:4700::1111', '::ffff:8.8.8.8'])(
+    'treats %s as public',
+    (ip) => {
+      expect(isPrivateAddress(ip)).toBe(false);
+    },
+  );
 });

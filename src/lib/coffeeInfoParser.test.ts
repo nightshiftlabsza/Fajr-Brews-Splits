@@ -84,6 +84,65 @@ describe('parseCoffeePage', () => {
   });
 });
 
+describe('parseCoffeePage on other page layouts', () => {
+  it('reads label lines with no separator when they sit in a block', () => {
+    const html = '<div><p>Producer The Aguilera Family</p><p>Region West Valley, Costa Rica</p><p>Altitude 1500 masl</p><p>Varietal SL28</p><p>Process Honey</p></div>';
+    expect(parseCoffeePage(html)).toMatchObject({
+      producer: 'The Aguilera Family',
+      region: 'West Valley, Costa Rica',
+      country: 'Costa Rica',
+      altitude: '1500 masl',
+      variety: 'SL28',
+      process: 'Honey',
+    });
+  });
+
+  it('does not read a lone menu line as a detail', () => {
+    const html = '<nav><a>Origin Coffee Roasters</a><a>Our process is simple</a></nav><p>Hello</p>';
+    expect(hasCoffeeDetails(parseCoffeePage(html))).toBe(false);
+  });
+
+  it('reads "Label |" lines', () => {
+    const html = '<p>Origin | Chalatenango, El Salvador</p><p>Process | Honey</p><p>Variety | Pacamara</p><p>Elevation | 1700 MASL</p>';
+    expect(parseCoffeePage(html)).toMatchObject({ country: 'Chalatenango, El Salvador', process: 'Honey', variety: 'Pacamara', altitude: '1700 MASL' });
+  });
+
+  it('reads German labels', () => {
+    const html = '<p>Herkunft: Äthiopien</p><p>Varietät: Local Heirloom</p><p>Aufbereitung: Gewaschen</p><p>Anbauhöhe: 1500 - 1800m</p><p>Geschmack: Pfirsich, Jasmin</p>';
+    expect(parseCoffeePage(html)).toMatchObject({
+      country: 'Äthiopien',
+      variety: 'Local Heirloom',
+      process: 'Gewaschen',
+      altitude: '1500 - 1800m',
+      tastingNotes: ['Pfirsich', 'Jasmin'],
+    });
+  });
+
+  it('skips a heading that repeats the label', () => {
+    expect(parseCoffeePage('<h4>Country of Origin</h4><p>Country of Origin</p><p>Colombia</p>').country).toBe('Colombia');
+  });
+
+  it('takes the country from the region or the name when there is no country line', () => {
+    expect(parseCoffeePage('<p>Region: Nariño, Colombia</p>').country).toBe('Colombia');
+    expect(parseCoffeePage('<meta property="og:title" content="Kenya Rungeto Kii"><p>Process: Washed</p>').country).toBe('Kenya');
+  });
+
+  it('reads flavour profile as tasting notes', () => {
+    expect(parseCoffeePage('<p>FLAVOUR PROFILE</p><p>Strawberry, yoghurt, caramel</p>').tastingNotes).toEqual(['Strawberry', 'yoghurt', 'caramel']);
+  });
+
+  it('takes the name and roaster from the title tag, removing the site name that matches the web address', () => {
+    const html = '<head><title>Cream Donut &#8211; Dak Coffee Roasters</title></head><p>Origin</p><p>Colombia</p>';
+    expect(parseCoffeePage(html, 'www.dakcoffeeroasters.com')).toMatchObject({ name: 'Cream Donut', roasterName: 'Dak Coffee Roasters' });
+    expect(parseCoffeePage(html).name).toBe('Cream Donut \u2013 Dak Coffee Roasters');
+  });
+
+  it('keeps a title that only looks like it has a site name', () => {
+    const html = '<title>Ethiopia - Guji</title>';
+    expect(parseCoffeePage(html, 'www.sevenseeds.com').name).toBe('Ethiopia - Guji');
+  });
+});
+
 describe('parseShopifyProduct', () => {
   it('reads labelled pairs from body_html and takes the name from title', () => {
     const body = JSON.stringify({
