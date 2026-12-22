@@ -1,0 +1,1418 @@
+[
+  {
+    "id": "arabica",
+    "name": "% Arabica",
+    "region": "UAE",
+    "website": "https://arabica.ae"
+  },
+  {
+    "id": "alchemist-coffee",
+    "name": "Alchemist Coffee",
+    "region": "Asia",
+    "website": "https://alchemist.com.sg"
+  },
+  {
+    "id": "alchemy-coffee",
+    "name": "Alchemy Coffee",
+    "region": "Europe",
+    "website": "https://alchemycoffee.co.uk"
+  },
+  {
+    "id": "allpress-espresso",
+    "name": "Allpress Espresso",
+    "region": "Europe",
+    "website": "https://allpressespresso.com"
+  },
+  {
+    "id": "anchorhead-coffee",
+    "name": "Anchorhead Coffee",
+    "region": "North America",
+    "website": "https://anchorheadcoffee.com"
+  },
+  {
+    "id": "anodyne-coffee",
+    "name": "Anodyne Coffee",
+    "region": "North America",
+    "website": "https://anodynecoffee.com"
+  },
+  {
+    "id": "apollo-coffee",
+    "name": "Apollo Coffee",
+    "region": "Asia",
+    "website": "https://apollocoffee.co"
+  },
+  {
+    "id": "april-coffee",
+    "name": "April Coffee",
+    "region": "Europe",
+    "website": "https://aprilcoffeeroasters.com"
+  },
+  {
+    "id": "araku-coffee",
+    "name": "Araku Coffee",
+    "region": "Asia",
+    "website": "https://arakucoffee.in"
+  },
+  {
+    "id": "axil-coffee-roasters",
+    "name": "Axil Coffee Roasters",
+    "region": "Australia and New Zealand",
+    "website": "https://axilcoffee.com.au"
+  },
+  {
+    "id": "bard-coffee",
+    "name": "Bard Coffee",
+    "region": "North America",
+    "website": "https://bardcoffee.com"
+  },
+  {
+    "id": "barista-coffee-roasters",
+    "name": "Barista Coffee Roasters",
+    "region": "Asia",
+    "website": "https://barista.com"
+  },
+  {
+    "id": "bean-bag-coffee",
+    "name": "Bean Bag Coffee",
+    "region": "UAE",
+    "website": "https://beanbag.ae"
+  },
+  {
+    "id": "bean-there-coffee",
+    "name": "Bean There Coffee",
+    "region": "South Africa",
+    "website": "https://beanthere.co.za"
+  },
+  {
+    "id": "bird-rock-coffee-roasters",
+    "name": "Bird Rock Coffee Roasters",
+    "region": "North America",
+    "website": "https://birdrockcoffee.com"
+  },
+  {
+    "id": "black-and-white-coffee-roasters",
+    "name": "Black and White Coffee Roasters",
+    "region": "North America",
+    "website": "https://blackwhiteroasters.com"
+  },
+  {
+    "id": "black-baza-coffee",
+    "name": "Black Baza Coffee",
+    "region": "Asia",
+    "website": "https://blackbazacoffee.com"
+  },
+  {
+    "id": "black-cat-coffee",
+    "name": "Black Cat Coffee",
+    "region": "North America",
+    "website": "https://blackcat.co"
+  },
+  {
+    "id": "blue-bottle-coffee",
+    "name": "Blue Bottle Coffee",
+    "region": "Asia",
+    "website": "https://bluebottlecoffee.jp"
+  },
+  {
+    "id": "blue-tokai",
+    "name": "Blue Tokai",
+    "region": "Asia",
+    "website": "https://bluetokaicoffee.com"
+  },
+  {
+    "id": "blueprint-coffee",
+    "name": "Blueprint Coffee",
+    "region": "North America",
+    "website": "https://blueprintcoffee.com"
+  },
+  {
+    "id": "bluestone-lane",
+    "name": "Bluestone Lane",
+    "region": "North America",
+    "website": "https://bluestonelane.com"
+  },
+  {
+    "id": "bodhi-coffee",
+    "name": "Bodhi Coffee",
+    "region": "Australia and New Zealand",
+    "website": "https://bodhi.com.au"
+  },
+  {
+    "id": "bonanza-coffee",
+    "name": "Bonanza Coffee",
+    "region": "Europe",
+    "website": "https://bonanzacoffee.de"
+  },
+  {
+    "id": "boon-coffee",
+    "name": "Boon Coffee",
+    "region": "UAE",
+    "website": "https://booncoffee.com"
+  },
+  {
+    "id": "bootleggers-coffee",
+    "name": "Bootleggers Coffee",
+    "region": "South Africa",
+    "website": "https://bootleggerscoffee.com"
+  },
+  {
+    "id": "broadsheet-coffee",
+    "name": "Broadsheet Coffee",
+    "region": "North America",
+    "website": "https://broadsheetcoffee.com"
+  },
+  {
+    "id": "brooklyn-roasting-company",
+    "name": "Brooklyn Roasting Company",
+    "region": "North America",
+    "website": "https://brooklynroasting.com"
+  },
+  {
+    "id": "cafe-amazon",
+    "name": "Cafe Amazon",
+    "region": "Asia",
+    "website": "https://cafe-amazon.com"
+  },
+  {
+    "id": "cafe-grumpy",
+    "name": "Cafe Grumpy",
+    "region": "North America",
+    "website": "https://cafegrumpy.com"
+  },
+  {
+    "id": "cafe-imports",
+    "name": "Cafe Imports",
+    "region": "North America",
+    "website": "https://cafeimports.com"
+  },
+  {
+    "id": "cafe-integral",
+    "name": "Cafe Integral",
+    "region": "North America",
+    "website": "https://cafeintegral.com"
+  },
+  {
+    "id": "cafe-lomi",
+    "name": "Cafe Lomi",
+    "region": "Europe",
+    "website": "https://lomi.com"
+  },
+  {
+    "id": "cafe-rider",
+    "name": "Cafe Rider",
+    "region": "UAE",
+    "website": "https://caferider.com"
+  },
+  {
+    "id": "calendar-coffee",
+    "name": "Calendar Coffee",
+    "region": "North America",
+    "website": "https://calendar.co"
+  },
+  {
+    "id": "cape-coffee-beans",
+    "name": "Cape Coffee Beans",
+    "region": "South Africa",
+    "website": "https://capecoffeebeans.co.za"
+  },
+  {
+    "id": "cartwheel-coffee",
+    "name": "Cartwheel Coffee",
+    "region": "Europe",
+    "website": "https://cartwheelcoffee.com"
+  },
+  {
+    "id": "case-study-coffee",
+    "name": "Case Study Coffee",
+    "region": "North America",
+    "website": "https://casestudycoffee.com"
+  },
+  {
+    "id": "cat-and-cloud",
+    "name": "Cat and Cloud",
+    "region": "North America",
+    "website": "https://catandcloud.com"
+  },
+  {
+    "id": "clifton-coffee-roasters",
+    "name": "Clifton Coffee Roasters",
+    "region": "Europe",
+    "website": "https://cliftoncoffee.co.uk"
+  },
+  {
+    "id": "climpson-and-sons",
+    "name": "Climpson and Sons",
+    "region": "Europe",
+    "website": "https://climpsonandsons.com"
+  },
+  {
+    "id": "coaltown-coffee",
+    "name": "Coaltown Coffee",
+    "region": "Europe",
+    "website": "https://coaltowncoffee.co.uk"
+  },
+  {
+    "id": "code-black-coffee",
+    "name": "Code Black Coffee",
+    "region": "Australia and New Zealand",
+    "website": "https://codeblackcoffee.com.au"
+  },
+  {
+    "id": "coffee-bros",
+    "name": "Coffee Bros",
+    "region": "North America",
+    "website": "https://coffeebros.com"
+  },
+  {
+    "id": "coffee-collective",
+    "name": "Coffee Collective",
+    "region": "Europe",
+    "website": "https://coffeecollective.dk"
+  },
+  {
+    "id": "coffee-hit",
+    "name": "Coffee Hit",
+    "region": "Australia and New Zealand",
+    "website": "https://coffeehit.com.au"
+  },
+  {
+    "id": "coffee-island",
+    "name": "Coffee Island",
+    "region": "Europe",
+    "website": "https://coffeeisland.com"
+  },
+  {
+    "id": "coffee-supreme",
+    "name": "Coffee Supreme",
+    "region": "Australia and New Zealand",
+    "website": "https://coffeesupreme.com"
+  },
+  {
+    "id": "colombo-coffee",
+    "name": "Colombo Coffee",
+    "region": "South Africa",
+    "website": "https://colombo.coffee"
+  },
+  {
+    "id": "colonna-coffee",
+    "name": "Colonna Coffee",
+    "region": "Europe",
+    "website": "https://colonnacoffee.com"
+  },
+  {
+    "id": "common-grounds",
+    "name": "Common Grounds",
+    "region": "UAE",
+    "website": "https://commongroundsdubai.com"
+  },
+  {
+    "id": "common-man-coffee-roasters",
+    "name": "Common Man Coffee Roasters",
+    "region": "Asia",
+    "website": "https://commonmancoffeeroasters.com"
+  },
+  {
+    "id": "common-room-coffee",
+    "name": "Common Room Coffee",
+    "region": "Asia",
+    "website": "https://commonroom.jp"
+  },
+  {
+    "id": "copenhagen-coffee-lab",
+    "name": "Copenhagen Coffee Lab",
+    "region": "Europe",
+    "website": "https://copenhagencoffeelab.com"
+  },
+  {
+    "id": "corvus-coffee",
+    "name": "Corvus Coffee",
+    "region": "North America",
+    "website": "https://corvuscoffee.com"
+  },
+  {
+    "id": "counter-culture-coffee",
+    "name": "Counter Culture Coffee",
+    "region": "North America",
+    "website": "https://counterculturecoffee.com"
+  },
+  {
+    "id": "coutume",
+    "name": "Coutume",
+    "region": "Europe",
+    "website": "https://coutumecafe.com"
+  },
+  {
+    "id": "crema-coffee-sa",
+    "name": "Crema Coffee SA",
+    "region": "South Africa",
+    "website": "https://crema.co.za"
+  },
+  {
+    "id": "crows-coffee",
+    "name": "Crows Coffee",
+    "region": "North America",
+    "website": "https://crowscoffee.com"
+  },
+  {
+    "id": "cultivar-coffee",
+    "name": "Cultivar Coffee",
+    "region": "North America",
+    "website": "https://cultivarcoffee.com"
+  },
+  {
+    "id": "cuppers-choice",
+    "name": "Cuppers Choice",
+    "region": "Europe",
+    "website": "https://cupperschoice.coffee"
+  },
+  {
+    "id": "dak-coffee-roasters",
+    "name": "Dak Coffee Roasters",
+    "region": "Europe",
+    "website": "https://dakcoffeeroasters.com"
+  },
+  {
+    "id": "dark-arts-coffee",
+    "name": "Dark Arts Coffee",
+    "region": "Europe",
+    "website": "https://darkartscoffee.co.uk"
+  },
+  {
+    "id": "dark-matter-coffee",
+    "name": "Dark Matter Coffee",
+    "region": "North America",
+    "website": "https://darkmattercoffee.com"
+  },
+  {
+    "id": "dayglow-coffee",
+    "name": "Dayglow Coffee",
+    "region": "Europe",
+    "website": "https://dayglowcoffee.com"
+  },
+  {
+    "id": "dear-coffee",
+    "name": "Dear Coffee",
+    "region": "South Africa",
+    "website": "https://dear.coffee"
+  },
+  {
+    "id": "deluxe-coffeeworks",
+    "name": "Deluxe Coffeeworks",
+    "region": "South Africa",
+    "website": "https://deluxecoffeeworks.co.za"
+  },
+  {
+    "id": "devocion",
+    "name": "Devocion",
+    "region": "North America",
+    "website": "https://devocion.com"
+  },
+  {
+    "id": "ditta-artigianale",
+    "name": "Ditta Artigianale",
+    "region": "Europe",
+    "website": "https://dittaartigianale.it"
+  },
+  {
+    "id": "doppio-coffee",
+    "name": "Doppio Coffee",
+    "region": "Europe",
+    "website": "https://doppiocoffee.co.uk"
+  },
+  {
+    "id": "dorp-roasters",
+    "name": "Dorp Roasters",
+    "region": "South Africa",
+    "website": "https://dorp.co.za"
+  },
+  {
+    "id": "dukes-coffee-roasters",
+    "name": "Dukes Coffee Roasters",
+    "region": "Australia and New Zealand",
+    "website": "https://dukescoffee.com.au"
+  },
+  {
+    "id": "emirati-coffee-roastery",
+    "name": "Emirati Coffee Roastery",
+    "region": "UAE",
+    "website": "https://emiraticoffee.com"
+  },
+  {
+    "id": "equal-coffee",
+    "name": "Equal Coffee",
+    "region": "Australia and New Zealand",
+    "website": "https://equal.com.au"
+  },
+  {
+    "id": "equator-coffees",
+    "name": "Equator Coffees",
+    "region": "North America",
+    "website": "https://equatorcoffees.com"
+  },
+  {
+    "id": "everyday-coffee",
+    "name": "Everyday Coffee",
+    "region": "Australia and New Zealand",
+    "website": "https://everydaycoffee.com"
+  },
+  {
+    "id": "everyman-coffee",
+    "name": "Everyman Coffee",
+    "region": "Australia and New Zealand",
+    "website": "https://everymancoffee.com"
+  },
+  {
+    "id": "fika-fika-cafe",
+    "name": "Fika Fika Cafe",
+    "region": "Asia",
+    "website": "https://fikafikacafe.com"
+  },
+  {
+    "id": "five-elephant",
+    "name": "Five Elephant",
+    "region": "Europe",
+    "website": "https://fiveelephant.com"
+  },
+  {
+    "id": "five-senses-coffee",
+    "name": "Five Senses Coffee",
+    "region": "Australia and New Zealand",
+    "website": "https://fivesenses.com.au"
+  },
+  {
+    "id": "flight-coffee",
+    "name": "Flight Coffee",
+    "region": "Australia and New Zealand",
+    "website": "https://flightcoffee.co.nz"
+  },
+  {
+    "id": "fortitude-coffee",
+    "name": "Fortitude Coffee",
+    "region": "Europe",
+    "website": "https://fortitudecoffee.com"
+  },
+  {
+    "id": "four-barrel-coffee",
+    "name": "Four Barrel Coffee",
+    "region": "North America",
+    "website": "https://fourbarrelcoffee.com"
+  },
+  {
+    "id": "frankie-and-johnny-s",
+    "name": "Frankie and Johnny's",
+    "region": "Europe",
+    "website": "https://frankieandjohnnys.com"
+  },
+  {
+    "id": "fresh-roast-sa",
+    "name": "Fresh Roast SA",
+    "region": "South Africa",
+    "website": "https://freshroast.coffee"
+  },
+  {
+    "id": "friedhats",
+    "name": "Friedhats",
+    "region": "Europe",
+    "website": "https://friedhats.com"
+  },
+  {
+    "id": "fritz-coffee-company",
+    "name": "Fritz Coffee Company",
+    "region": "Asia",
+    "website": "https://fritz.com"
+  },
+  {
+    "id": "fuglen-coffee-roasters",
+    "name": "Fuglen Coffee Roasters",
+    "region": "Europe",
+    "website": "https://fuglencoffee.no"
+  },
+  {
+    "id": "f-brica-coffee-roasters",
+    "name": "Fábrica Coffee Roasters",
+    "region": "Europe",
+    "website": "https://fabricacoffeeroasters.com"
+  },
+  {
+    "id": "genovese-coffee",
+    "name": "Genovese Coffee",
+    "region": "Australia and New Zealand",
+    "website": "https://genovese.com.au"
+  },
+  {
+    "id": "george-howell-coffee",
+    "name": "George Howell Coffee",
+    "region": "North America",
+    "website": "https://georgehowellcoffee.com"
+  },
+  {
+    "id": "gesha-village",
+    "name": "Gesha Village",
+    "region": "Europe",
+    "website": "https://geshavillage.com"
+  },
+  {
+    "id": "giddy-coffee",
+    "name": "Giddy Coffee",
+    "region": "Europe",
+    "website": "https://giddy.com"
+  },
+  {
+    "id": "gimme-coffee",
+    "name": "Gimme Coffee",
+    "region": "North America",
+    "website": "https://gimmecoffee.com"
+  },
+  {
+    "id": "glitch-coffee",
+    "name": "Glitch Coffee",
+    "region": "Asia",
+    "website": "https://glitchcoffee.com"
+  },
+  {
+    "id": "greater-goods-coffee",
+    "name": "Greater Goods Coffee",
+    "region": "North America",
+    "website": "https://greatergoodsroasting.com"
+  },
+  {
+    "id": "gridlock-coffee",
+    "name": "Gridlock Coffee",
+    "region": "Australia and New Zealand",
+    "website": "https://gridlockcoffee.com.au"
+  },
+  {
+    "id": "ground-control",
+    "name": "Ground Control",
+    "region": "Australia and New Zealand",
+    "website": "https://groundcontrol.com.au"
+  },
+  {
+    "id": "handlebar-coffee",
+    "name": "Handlebar Coffee",
+    "region": "North America",
+    "website": "https://handlebarcoffee.com"
+  },
+  {
+    "id": "hands-on-coffee",
+    "name": "Hands On Coffee",
+    "region": "Europe",
+    "website": "https://handson.nl"
+  },
+  {
+    "id": "hatch-coffee",
+    "name": "Hatch Coffee",
+    "region": "North America",
+    "website": "https://hatch.com"
+  },
+  {
+    "id": "heart-coffee-roasters",
+    "name": "Heart Coffee Roasters",
+    "region": "North America",
+    "website": "https://heartroasters.com"
+  },
+  {
+    "id": "heilandt",
+    "name": "Heilandt",
+    "region": "Europe",
+    "website": "https://heilandt.de"
+  },
+  {
+    "id": "hexagone-cafe",
+    "name": "Hexagone Cafe",
+    "region": "Europe",
+    "website": "https://hexagone.com"
+  },
+  {
+    "id": "hola-coffee",
+    "name": "Hola Coffee",
+    "region": "Europe",
+    "website": "https://hola.coffee"
+  },
+  {
+    "id": "hoppenworth-and-ploch",
+    "name": "Hoppenworth and Ploch",
+    "region": "Europe",
+    "website": "https://hoppenworth-ploch.de"
+  },
+  {
+    "id": "ineffable-coffee",
+    "name": "Ineffable Coffee",
+    "region": "Europe",
+    "website": "https://ineffablecoffee.com"
+  },
+  {
+    "id": "intelligentsia",
+    "name": "Intelligentsia",
+    "region": "North America",
+    "website": "https://intelligentsia.com"
+  },
+  {
+    "id": "irving-farm",
+    "name": "Irving Farm",
+    "region": "North America",
+    "website": "https://irvingfarm.com"
+  },
+  {
+    "id": "joe-coffee-company",
+    "name": "Joe Coffee Company",
+    "region": "North America",
+    "website": "https://joecoffeecompany.com"
+  },
+  {
+    "id": "johan-and-nystrom",
+    "name": "Johan and Nystrom",
+    "region": "Europe",
+    "website": "https://johanochnystrom.se"
+  },
+  {
+    "id": "kaffe-1668",
+    "name": "Kaffe 1668",
+    "region": "Europe",
+    "website": "https://kaffe1668.com"
+  },
+  {
+    "id": "kafferosteriet",
+    "name": "Kafferosteriet",
+    "region": "Europe",
+    "website": "https://kafferosteriet.com"
+  },
+  {
+    "id": "kamili-coffee",
+    "name": "Kamili Coffee",
+    "region": "South Africa",
+    "website": "https://kamilicoffee.co.za"
+  },
+  {
+    "id": "kinfolk-coffee",
+    "name": "Kinfolk Coffee",
+    "region": "Australia and New Zealand",
+    "website": "https://kinfolk.com"
+  },
+  {
+    "id": "kiss-the-hippo",
+    "name": "Kiss the Hippo",
+    "region": "Europe",
+    "website": "https://kissthehippo.com"
+  },
+  {
+    "id": "klatch-coffee",
+    "name": "Klatch Coffee",
+    "region": "North America",
+    "website": "https://klatchcoffee.com"
+  },
+  {
+    "id": "kokako-organic-coffee",
+    "name": "Kokako Organic Coffee",
+    "region": "Australia and New Zealand",
+    "website": "https://kokako.co.nz"
+  },
+  {
+    "id": "kopi-kenangan",
+    "name": "Kopi Kenangan",
+    "region": "Asia",
+    "website": "https://kopikenangan.com"
+  },
+  {
+    "id": "koppi",
+    "name": "Koppi",
+    "region": "Europe",
+    "website": "https://koppi.se"
+  },
+  {
+    "id": "kuma-coffee",
+    "name": "Kuma Coffee",
+    "region": "North America",
+    "website": "https://kumacoffee.com"
+  },
+  {
+    "id": "kurasu",
+    "name": "Kurasu",
+    "region": "Asia",
+    "website": "https://kurasu.kyoto"
+  },
+  {
+    "id": "la-cabra",
+    "name": "La Cabra",
+    "region": "Europe",
+    "website": "https://lacabra.dk"
+  },
+  {
+    "id": "land-of-a-thousand-hills",
+    "name": "Land of a Thousand Hills",
+    "region": "North America",
+    "website": "https://landofathousandhills.com"
+  },
+  {
+    "id": "lazy-bones-coffee",
+    "name": "Lazy Bones Coffee",
+    "region": "South Africa",
+    "website": "https://lazybones.com"
+  },
+  {
+    "id": "light-up-coffee",
+    "name": "Light Up Coffee",
+    "region": "Asia",
+    "website": "https://lightupcoffee.com"
+  },
+  {
+    "id": "little-wolf-coffee",
+    "name": "Little Wolf Coffee",
+    "region": "North America",
+    "website": "https://littlewolf.coffee"
+  },
+  {
+    "id": "lomi",
+    "name": "Lomi",
+    "region": "Europe",
+    "website": "https://lomi.paris"
+  },
+  {
+    "id": "louisa-coffee",
+    "name": "Louisa Coffee",
+    "region": "Asia",
+    "website": "https://louisacoffee.co"
+  },
+  {
+    "id": "madcap-coffee",
+    "name": "Madcap Coffee",
+    "region": "North America",
+    "website": "https://madcapcoffee.com"
+  },
+  {
+    "id": "magnolia-coffee",
+    "name": "Magnolia Coffee",
+    "region": "North America",
+    "website": "https://magnoliacoffeeco.com"
+  },
+  {
+    "id": "mame-coffee",
+    "name": "Mame Coffee",
+    "region": "Europe",
+    "website": "https://mame.coffee"
+  },
+  {
+    "id": "manhattan-coffee-roasters",
+    "name": "Manhattan Coffee Roasters",
+    "region": "Europe",
+    "website": "https://manhattancoffeeroasters.com"
+  },
+  {
+    "id": "maruyama-coffee",
+    "name": "Maruyama Coffee",
+    "region": "Asia",
+    "website": "https://maruyamacoffee.com"
+  },
+  {
+    "id": "mecca-coffee",
+    "name": "Mecca Coffee",
+    "region": "Australia and New Zealand",
+    "website": "https://meccacoffee.com.au"
+  },
+  {
+    "id": "merit-coffee",
+    "name": "Merit Coffee",
+    "region": "North America",
+    "website": "https://meritcoffee.com"
+  },
+  {
+    "id": "merlo-coffee",
+    "name": "Merlo Coffee",
+    "region": "Australia and New Zealand",
+    "website": "https://merlo.com.au"
+  },
+  {
+    "id": "methodical-coffee",
+    "name": "Methodical Coffee",
+    "region": "North America",
+    "website": "https://methodicalcoffee.com"
+  },
+  {
+    "id": "mocopan",
+    "name": "Mocopan",
+    "region": "Australia and New Zealand",
+    "website": "https://mocopan.com.au"
+  },
+  {
+    "id": "mokha-1450",
+    "name": "Mokha 1450",
+    "region": "UAE",
+    "website": "https://mokha1450.com"
+  },
+  {
+    "id": "mokka-roasters",
+    "name": "Mokka Roasters",
+    "region": "Europe",
+    "website": "https://mokka.coffee"
+  },
+  {
+    "id": "mokxa",
+    "name": "Mokxa",
+    "region": "Europe",
+    "website": "https://mokxa.com"
+  },
+  {
+    "id": "monogram-coffee",
+    "name": "Monogram Coffee",
+    "region": "North America",
+    "website": "https://monogramcoffee.com"
+  },
+  {
+    "id": "morgon-coffee-roasters",
+    "name": "Morgon Coffee Roasters",
+    "region": "Europe",
+    "website": "https://morgoncoffeeroasters.com"
+  },
+  {
+    "id": "mother-tongue-coffee",
+    "name": "Mother Tongue Coffee",
+    "region": "North America",
+    "website": "https://mothertonguecoffee.com"
+  },
+  {
+    "id": "motherland-coffee",
+    "name": "Motherland Coffee",
+    "region": "South Africa",
+    "website": "https://motherlandcoffee.co.za"
+  },
+  {
+    "id": "naked-coffee",
+    "name": "Naked Coffee",
+    "region": "South Africa",
+    "website": "https://nakedcoffee.co.za"
+  },
+  {
+    "id": "namusairo-coffee",
+    "name": "Namusairo Coffee",
+    "region": "Asia",
+    "website": "https://namusairo.com"
+  },
+  {
+    "id": "neighbourhood-coffee",
+    "name": "Neighbourhood Coffee",
+    "region": "Europe",
+    "website": "https://neighbourhoodcoffee.com"
+  },
+  {
+    "id": "nightjar-coffee-roasters",
+    "name": "Nightjar Coffee Roasters",
+    "region": "UAE",
+    "website": "https://nightjar.coffee"
+  },
+  {
+    "id": "noble-coffee-roasting",
+    "name": "Noble Coffee Roasting",
+    "region": "North America",
+    "website": "https://noblecoffeeroasting.com"
+  },
+  {
+    "id": "nomad-roasters",
+    "name": "Nomad Roasters",
+    "region": "UAE",
+    "website": "https://nomadroasters.com"
+  },
+  {
+    "id": "nomadic-coffee",
+    "name": "Nomadic Coffee",
+    "region": "North America",
+    "website": "https://nomadiccoffee.com"
+  },
+  {
+    "id": "nordbeans",
+    "name": "Nordbeans",
+    "region": "Europe",
+    "website": "https://nordbeans.com"
+  },
+  {
+    "id": "north-star-coffee-roasters",
+    "name": "North Star Coffee Roasters",
+    "region": "Europe",
+    "website": "https://northstarroast.com"
+  },
+  {
+    "id": "ona-coffee",
+    "name": "Ona Coffee",
+    "region": "Europe",
+    "website": "https://onacoffee.com.au"
+  },
+  {
+    "id": "origin-coffee-roasters",
+    "name": "Origin Coffee Roasters",
+    "region": "Europe",
+    "website": "https://origincoffee.co.uk"
+  },
+  {
+    "id": "origin-coffee-roasting",
+    "name": "Origin Coffee Roasting",
+    "region": "Australia and New Zealand",
+    "website": "https://origincoffee.co.nz"
+  },
+  {
+    "id": "ozio-coffee",
+    "name": "Ozio Coffee",
+    "region": "Europe",
+    "website": "https://ozio.com"
+  },
+  {
+    "id": "ozone-coffee-roasters",
+    "name": "Ozone Coffee Roasters",
+    "region": "Europe",
+    "website": "https://ozonecoffee.co.uk"
+  },
+  {
+    "id": "pablo-and-rusty-s",
+    "name": "Pablo and Rusty's",
+    "region": "Australia and New Zealand",
+    "website": "https://pabloandrustys.com.au"
+  },
+  {
+    "id": "pachamama-coffee",
+    "name": "Pachamama Coffee",
+    "region": "North America",
+    "website": "https://pachamamacoffee.coop"
+  },
+  {
+    "id": "padre-coffee",
+    "name": "Padre Coffee",
+    "region": "Australia and New Zealand",
+    "website": "https://padrecoffee.com.au"
+  },
+  {
+    "id": "pallet-coffee-roasters",
+    "name": "Pallet Coffee Roasters",
+    "region": "North America",
+    "website": "https://palletcoffeeroasters.com"
+  },
+  {
+    "id": "peoples-coffee",
+    "name": "Peoples Coffee",
+    "region": "Australia and New Zealand",
+    "website": "https://peoplescoffee.co.nz"
+  },
+  {
+    "id": "phil-and-sebastian",
+    "name": "Phil and Sebastian",
+    "region": "North America",
+    "website": "https://philsebastian.com"
+  },
+  {
+    "id": "pilot-coffee-roasters",
+    "name": "Pilot Coffee Roasters",
+    "region": "North America",
+    "website": "https://pilotcoffeeroasters.com"
+  },
+  {
+    "id": "plot-roasting",
+    "name": "Plot Roasting",
+    "region": "Europe",
+    "website": "https://plotroasting.com"
+  },
+  {
+    "id": "pop-culture-coffee",
+    "name": "Pop Culture Coffee",
+    "region": "North America",
+    "website": "https://popculturecoffee.com"
+  },
+  {
+    "id": "pourhouse-coffee",
+    "name": "Pourhouse Coffee",
+    "region": "North America",
+    "website": "https://pourhouse.coffee"
+  },
+  {
+    "id": "prolog-coffee",
+    "name": "Prolog Coffee",
+    "region": "Europe",
+    "website": "https://prologcoffee.com"
+  },
+  {
+    "id": "proud-mary-coffee",
+    "name": "Proud Mary Coffee",
+    "region": "Australia and New Zealand",
+    "website": "https://proudmarycoffee.com.au"
+  },
+  {
+    "id": "quarter-horse-coffee",
+    "name": "Quarter Horse Coffee",
+    "region": "Europe",
+    "website": "https://quarterhorsecoffee.com"
+  },
+  {
+    "id": "raw-coffee-company",
+    "name": "Raw Coffee Company",
+    "region": "UAE",
+    "website": "https://rawcoffeecompany.com"
+  },
+  {
+    "id": "reanimator-coffee",
+    "name": "Reanimator Coffee",
+    "region": "North America",
+    "website": "https://reanimatorcoffee.com"
+  },
+  {
+    "id": "revolver-coffee",
+    "name": "Revolver Coffee",
+    "region": "North America",
+    "website": "https://revolvercoffee.ca"
+  },
+  {
+    "id": "ritual-coffee-roasters",
+    "name": "Ritual Coffee Roasters",
+    "region": "North America",
+    "website": "https://ritual.com"
+  },
+  {
+    "id": "rival-brothers",
+    "name": "Rival Brothers",
+    "region": "North America",
+    "website": "https://rivalbrothers.com"
+  },
+  {
+    "id": "rosebank-roasters",
+    "name": "Rosebank Roasters",
+    "region": "South Africa",
+    "website": "https://rosebank.co.za"
+  },
+  {
+    "id": "roseline-coffee",
+    "name": "Roseline Coffee",
+    "region": "North America",
+    "website": "https://roselinecoffee.com"
+  },
+  {
+    "id": "rosetta-roastery",
+    "name": "Rosetta Roastery",
+    "region": "South Africa",
+    "website": "https://rosettaroastery.com"
+  },
+  {
+    "id": "rosso-coffee",
+    "name": "Rosso Coffee",
+    "region": "Australia and New Zealand",
+    "website": "https://rossocoffee.com.au"
+  },
+  {
+    "id": "ruby-coffee-roasters",
+    "name": "Ruby Coffee Roasters",
+    "region": "North America",
+    "website": "https://rubycoffeeroasters.com"
+  },
+  {
+    "id": "ruffino-coffee",
+    "name": "Ruffino Coffee",
+    "region": "Europe",
+    "website": "https://ruffino.com"
+  },
+  {
+    "id": "rum-baba",
+    "name": "Rum Baba",
+    "region": "Europe",
+    "website": "https://rumbaba.nl"
+  },
+  {
+    "id": "rumble-coffee",
+    "name": "Rumble Coffee",
+    "region": "Australia and New Zealand",
+    "website": "https://rumblecoffee.com.au"
+  },
+  {
+    "id": "saint-james-coffee",
+    "name": "Saint James Coffee",
+    "region": "North America",
+    "website": "https://saintjamescoffee.com"
+  },
+  {
+    "id": "sandy-coffee",
+    "name": "Sandy Coffee",
+    "region": "UAE",
+    "website": "https://sandycoffee.com"
+  },
+  {
+    "id": "seesaw-coffee",
+    "name": "Seesaw Coffee",
+    "region": "Asia",
+    "website": "https://seesaw.com"
+  },
+  {
+    "id": "sensory-lab",
+    "name": "Sensory Lab",
+    "region": "Australia and New Zealand",
+    "website": "https://sensorylab.com.au"
+  },
+  {
+    "id": "seven-beans",
+    "name": "Seven Beans",
+    "region": "Asia",
+    "website": "https://sevenbeans.in"
+  },
+  {
+    "id": "seven-fortunes",
+    "name": "Seven Fortunes",
+    "region": "UAE",
+    "website": "https://sevenfortunes.com"
+  },
+  {
+    "id": "seven-seeds",
+    "name": "Seven Seeds",
+    "region": "Australia and New Zealand",
+    "website": "https://sevenseeds.com.au"
+  },
+  {
+    "id": "sightglass-coffee",
+    "name": "Sightglass Coffee",
+    "region": "North America",
+    "website": "https://sightglasscoffee.com"
+  },
+  {
+    "id": "simple-kaffa",
+    "name": "Simple Kaffa",
+    "region": "Asia",
+    "website": "https://simplekaffa.com"
+  },
+  {
+    "id": "specialty-batch",
+    "name": "Specialty Batch",
+    "region": "UAE",
+    "website": "https://specialtybatch.com"
+  },
+  {
+    "id": "square-mile-coffee",
+    "name": "Square Mile Coffee",
+    "region": "Europe",
+    "website": "https://shop.squaremilecoffee.com"
+  },
+  {
+    "id": "st-ali",
+    "name": "ST ALi",
+    "region": "Australia and New Zealand",
+    "website": "https://stali.com.au"
+  },
+  {
+    "id": "standout-coffee",
+    "name": "Standout Coffee",
+    "region": "Australia and New Zealand",
+    "website": "https://standoutcoffee.com"
+  },
+  {
+    "id": "starling-coffee",
+    "name": "Starling Coffee",
+    "region": "North America",
+    "website": "https://starling.co"
+  },
+  {
+    "id": "strada-coffee",
+    "name": "Strada Coffee",
+    "region": "Australia and New Zealand",
+    "website": "https://stradacoffee.com"
+  },
+  {
+    "id": "stumptown-coffee-roasters",
+    "name": "Stumptown Coffee Roasters",
+    "region": "North America",
+    "website": "https://stumptowncoffee.com"
+  },
+  {
+    "id": "subko-coffee",
+    "name": "Subko Coffee",
+    "region": "Asia",
+    "website": "https://subko.coffee"
+  },
+  {
+    "id": "sweet-maria-s",
+    "name": "Sweet Maria's",
+    "region": "North America",
+    "website": "https://sweetmarias.com"
+  },
+  {
+    "id": "syra-coffee",
+    "name": "Syra Coffee",
+    "region": "Europe",
+    "website": "https://syracoffee.com"
+  },
+  {
+    "id": "tanamera-coffee",
+    "name": "Tanamera Coffee",
+    "region": "Asia",
+    "website": "https://tanameracoffee.com"
+  },
+  {
+    "id": "tandem-coffee-maine",
+    "name": "Tandem Coffee Maine",
+    "region": "North America",
+    "website": "https://tandemcoffee.com"
+  },
+  {
+    "id": "tandem-coffee-roasters",
+    "name": "Tandem Coffee Roasters",
+    "region": "Europe",
+    "website": "https://tandem.co.uk"
+  },
+  {
+    "id": "terarosa",
+    "name": "Terarosa",
+    "region": "Asia",
+    "website": "https://terarosa.com"
+  },
+  {
+    "id": "terres-de-cafe",
+    "name": "Terres de Cafe",
+    "region": "Europe",
+    "website": "https://terresdecafe.com"
+  },
+  {
+    "id": "terroir-coffee",
+    "name": "Terroir Coffee",
+    "region": "Europe",
+    "website": "https://terroir.dk"
+  },
+  {
+    "id": "the-barn",
+    "name": "The Barn",
+    "region": "Europe",
+    "website": "https://thebarn.de"
+  },
+  {
+    "id": "the-sum-of-us",
+    "name": "The Sum of Us",
+    "region": "UAE",
+    "website": "https://thesumofusdubai.com"
+  },
+  {
+    "id": "third-wave-coffee",
+    "name": "Third Wave Coffee",
+    "region": "Asia",
+    "website": "https://thirdwavecoffee.in"
+  },
+  {
+    "id": "tim-wendelboe",
+    "name": "Tim Wendelboe",
+    "region": "Europe",
+    "website": "https://timwendelboe.no"
+  },
+  {
+    "id": "timbertrain-coffee",
+    "name": "Timbertrain Coffee",
+    "region": "North America",
+    "website": "https://timbertrain.ca"
+  },
+  {
+    "id": "toby-s-estate",
+    "name": "Toby's Estate",
+    "region": "Australia and New Zealand",
+    "website": "https://tobysestate.com.au"
+  },
+  {
+    "id": "tom-and-serg",
+    "name": "Tom and Serg",
+    "region": "UAE",
+    "website": "https://tomandserg.com"
+  },
+  {
+    "id": "tomcafe",
+    "name": "Tomcafe",
+    "region": "Europe",
+    "website": "https://tomcafe.fr"
+  },
+  {
+    "id": "tomorrow-coffee",
+    "name": "Tomorrow Coffee",
+    "region": "North America",
+    "website": "https://tomorrowcoffee.com"
+  },
+  {
+    "id": "topeca-coffee",
+    "name": "Topeca Coffee",
+    "region": "North America",
+    "website": "https://topecacoffee.com"
+  },
+  {
+    "id": "tres-cafes",
+    "name": "Tres Cafes",
+    "region": "Europe",
+    "website": "https://trescafes.com"
+  },
+  {
+    "id": "tribe-coffee-roasters",
+    "name": "Tribe Coffee Roasters",
+    "region": "South Africa",
+    "website": "https://tribecoffee.co.za"
+  },
+  {
+    "id": "tulum-coffee",
+    "name": "Tulum Coffee",
+    "region": "Asia",
+    "website": "https://tulumcoffee.com"
+  },
+  {
+    "id": "variety-coffee-roasters",
+    "name": "Variety Coffee Roasters",
+    "region": "North America",
+    "website": "https://varietycoffeeroasters.com"
+  },
+  {
+    "id": "veneziano-coffee",
+    "name": "Veneziano Coffee",
+    "region": "Australia and New Zealand",
+    "website": "https://venezianocoffee.com.au"
+  },
+  {
+    "id": "vigilante-coffee",
+    "name": "Vigilante Coffee",
+    "region": "North America",
+    "website": "https://vigilantecoffee.com"
+  },
+  {
+    "id": "wake-coffee",
+    "name": "Wake Coffee",
+    "region": "Asia",
+    "website": "https://wakecoffee.com"
+  },
+  {
+    "id": "water-avenue-coffee",
+    "name": "Water Avenue Coffee",
+    "region": "North America",
+    "website": "https://wateravenuecoffee.com"
+  },
+  {
+    "id": "weekenders-coffee",
+    "name": "Weekenders Coffee",
+    "region": "Asia",
+    "website": "https://weekenderscoffee.com"
+  },
+  {
+    "id": "white-label-coffee",
+    "name": "White Label Coffee",
+    "region": "Europe",
+    "website": "https://whitelabelcoffee.nl"
+  },
+  {
+    "id": "wide-open-road",
+    "name": "Wide Open Road",
+    "region": "Australia and New Zealand",
+    "website": "https://wideopenroad.com.au"
+  },
+  {
+    "id": "wolff-coffee",
+    "name": "Wolff Coffee",
+    "region": "Australia and New Zealand",
+    "website": "https://wolff.com"
+  },
+  {
+    "id": "workshop-coffee",
+    "name": "Workshop Coffee",
+    "region": "Europe",
+    "website": "https://workshopcoffee.com"
+  },
+  {
+    "id": "yes-plz-coffee",
+    "name": "Yes Plz Coffee",
+    "region": "North America",
+    "website": "https://yesplz.coffee"
+  },
+  {
+    "id": "yunnan-coffee-traders",
+    "name": "Yunnan Coffee Traders",
+    "region": "Asia",
+    "website": "https://yunnancoffeetraders.com"
+  }
+]

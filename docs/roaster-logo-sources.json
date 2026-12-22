@@ -1,0 +1,946 @@
+[
+  {
+    "id": "arabica",
+    "logoSource": "https://arabica.ae/wp-content/uploads/2025/09/arabica_logo.jpg"
+  },
+  {
+    "id": "alchemist-coffee",
+    "logoSource": "https://alchemist.global/cdn/shop/files/Alchemist_LOGO_White.png?v=1689848543&width=2000"
+  },
+  {
+    "id": "alchemy-coffee",
+    "logoSource": "https://alchemycoffee.co.uk/wp-content/uploads/Alchemy-Logo.png"
+  },
+  {
+    "id": "allpress-espresso",
+    "logoSource": "https://allpress.com/assets/allpress-logo.svg"
+  },
+  {
+    "id": "anchorhead-coffee",
+    "logoSource": "https://anchorheadcoffee.com/cdn/shop/files/Anchorhead-logo-transparent.png?v=1646333746&width=400"
+  },
+  {
+    "id": "anodyne-coffee",
+    "logoSource": "https://anodynecoffee.com/cdn/shop/files/ANODYNE-BANNER-LOGO-TRANSPARENT-SM.png?v=1682958522&width=500"
+  },
+  {
+    "id": "apollo-coffee",
+    "logoSource": "https://apollocoffee.co/cdn/shop/files/Logo_black_cddf8a27-58ca-4f68-942d-9588394063e1_180x.png?v=1630526345"
+  },
+  {
+    "id": "april-coffee",
+    "logoSource": "https://www.aprilcoffeeroasters.com/images/april-website-logo-three.svg?dpl=dpl_AHgLvJgQCpWxeoWemwNWp5VKJv7s"
+  },
+  {
+    "id": "araku-coffee",
+    "logoSource": "https://www.arakucoffee.in/cdn/shop/files/logo-araku_805x.svg?v=1686736125"
+  },
+  {
+    "id": "axil-coffee-roasters",
+    "logoSource": "https://axilcoffee.com.au/cdn/shop/files/logo-white.png?v=1690948028&width=879"
+  },
+  {
+    "id": "bard-coffee",
+    "logoSource": "https://www.bardcoffee.com/cdn/shop/files/bardtextonly_1291x.png?v=1613693603"
+  },
+  {
+    "id": "barista-coffee-roasters",
+    "logoSource": "https://www.barista.com/media/logo/default/barista_logo.png"
+  },
+  {
+    "id": "bean-bag-coffee",
+    "logoSource": "https://beanbag.ae/wp-content/uploads/2021/09/test_beanbag.png"
+  },
+  {
+    "id": "bean-there-coffee",
+    "logoSource": "https://cdn.shopify.com/s/files/1/0891/6965/8149/files/Bean-There-Coffee-Company-Logo-60.webp?v=1739884281"
+  },
+  {
+    "id": "bird-rock-coffee-roasters",
+    "logoSource": "https://www.birdrockcoffee.com/cdn/shop/files/Van_Blue.png?v=1770659864&width=500"
+  },
+  {
+    "id": "black-and-white-coffee-roasters",
+    "logoSource": "https://www.blackwhiteroasters.com/cdn/shop/files/B_W_Coin_3x_6.png?v=1722276256&width=1765"
+  },
+  {
+    "id": "black-baza-coffee",
+    "logoSource": "https://www.blackbazacoffee.com/cdn/shop/files/ReBrand_LogoP_3Lines.png?v=1797318324&width=500"
+  },
+  {
+    "id": "black-cat-coffee",
+    "logoSource": "https://blackcat.co/wp-content/uploads/2024/02/blackcat_icon_4.svg"
+  },
+  {
+    "id": "blue-bottle-coffee",
+    "logoSource": "https://store.bluebottlecoffee.jp/cdn/shop/files/logo2000_1100_rgb_39d7718c-6449-4d7e-8655-f1dd806bc30d_110x@2x.png"
+  },
+  {
+    "id": "blue-tokai",
+    "logoSource": "https://bluetokaicoffee.com/cdn/shop/files/logo-footer.png?v=1688108473&width=190"
+  },
+  {
+    "id": "blueprint-coffee",
+    "logoSource": "https://blueprintcoffee.com/wp-content/uploads/2025/03/blueprint-coffee-logo-white.png"
+  },
+  {
+    "id": "bluestone-lane",
+    "logoSource": "https://bluestonelane.com/wp-content/uploads/2015/11/cropped-bl-favicon-5122.png"
+  },
+  {
+    "id": "bodhi-coffee",
+    "logoSource": "https://bodhi.com.au/wp-content/uploads/2023/08/cropped-Bodhis-icon-512-180x180.jpg"
+  },
+  {
+    "id": "bonanza-coffee",
+    "logoSource": "https://bonanzacoffee.de/cdn/shop/files/bonanza_logo_transparent.png?v=1756372893&width=65"
+  },
+  {
+    "id": "boon-coffee",
+    "logoSource": "https://www.booncoffee.com/brand/logo-lockup.webp"
+  },
+  {
+    "id": "bootleggers-coffee",
+    "logoSource": "https://bootleggerscoffee.com/cdn/shop/files/Bootleggers_logo_2.png?v=1788298248&width=800"
+  },
+  {
+    "id": "broadsheet-coffee",
+    "logoSource": "https://broadsheetcoffee.com/cdn/shop/files/Broadsheet_Logo_Horizontal_White_2x_18572ff9-3286-4630-b9d9-857bc33dabb7.png?v=1726489485&width=500"
+  },
+  {
+    "id": "brooklyn-roasting-company",
+    "logoSource": "https://www.brooklynroasting.com/cdn/shop/files/New_1_500x.svg?v=1695895007"
+  },
+  {
+    "id": "cafe-amazon",
+    "logoSource": "https://www.cafe-amazon.com/_next/static/media/amz-nav-logo.5520ca5d.png"
+  },
+  {
+    "id": "cafe-grumpy",
+    "logoSource": "https://cdn11.bigcommerce.com/s-c8vytv86xy/images/stencil/original/grumpy-site-logo-2s_1786728637__86904.original.png"
+  },
+  {
+    "id": "cafe-imports",
+    "logoSource": "https://www.cafeimports.com/assets/images/logo-white.png"
+  },
+  {
+    "id": "cafe-integral",
+    "logoSource": "https://images.squarespace-cdn.com/content/v1/50ce0513e4b0c301a8234314/dd283ad6-109a-45f3-88b9-094a64d7b61c/CI_LOGO_2_LINE_THICK.png?format=1500w"
+  },
+  {
+    "id": "cafe-lomi",
+    "logoSource": "https://lomi.com/cdn/shop/files/Lomi_TM_Green_cropped_73e64047-f5c7-4161-8c92-fdacc55c31f3.png?v=1664296005&width=400"
+  },
+  {
+    "id": "cafe-rider",
+    "logoSource": "https://caferider.com/cdn/shop/files/CR_logo-01_d8bbb533-05d6-4153-8e0e-6c69aaf7ccc5_2059x.png?v=1691327855"
+  },
+  {
+    "id": "calendar-coffee",
+    "logoSource": "https://www.calendar.com/static-pages/static/calendar-logo-a29dc6df495356da5e3d26f5127d4b6d.svg"
+  },
+  {
+    "id": "cape-coffee-beans",
+    "logoSource": "https://capecoffeebeans.co.za/cdn/shop/t/1/assets/logo.png?v=60063924090966176291796367299"
+  },
+  {
+    "id": "cartwheel-coffee",
+    "logoSource": "https://cartwheelcoffee.com/cdn/shop/files/coffee_roasters_blacksvg.svg?v=1748107700&width=600"
+  },
+  {
+    "id": "case-study-coffee",
+    "logoSource": "https://www.casestudycoffee.com/cdn/shop/files/2019_logo_dark_nocircle_120x.png?v=1613583180"
+  },
+  {
+    "id": "cat-and-cloud",
+    "logoSource": "https://catandcloud.com/cdn/shop/files/duo_tone.svg?v=1788543105&width=500"
+  },
+  {
+    "id": "clifton-coffee-roasters",
+    "logoSource": "https://cliftoncoffee.co.uk/cdn/shop/files/new-logo-white.png?v=1763543184&width=500"
+  },
+  {
+    "id": "climpson-and-sons",
+    "logoSource": "https://climpsonandsons.com/cdn/shop/files/Climpson_Sons_SocialSharingImage.png"
+  },
+  {
+    "id": "coaltown-coffee",
+    "logoSource": "https://www.coaltowncoffee.co.uk/cdn/shop/files/Coaltown-Logo-Longform-Black_0100d20d-16f3-4a87-875d-75f1d6e22b65.png?v=1765801967&width=1060"
+  },
+  {
+    "id": "code-black-coffee",
+    "logoSource": "https://codeblackcoffee.com.au/cdn/shop/files/cb-logo-white.svg?v=1765919216&width=270"
+  },
+  {
+    "id": "coffee-bros",
+    "logoSource": "https://coffeebros.com/cdn/shop/files/CoffeeBros_logo_seconday_RoastRed_SoMe-webp-logo-png_200x.png?v=1677070910"
+  },
+  {
+    "id": "coffee-collective",
+    "logoSource": "https://coffeecollective.dk/cdn/shop/files/Coffee_Collective_logo_black.svg?v=1781777167&width=500"
+  },
+  {
+    "id": "coffee-hit",
+    "logoSource": "https://coffeehit.com.au/cdn/shop/files/CoffeeHit_Logo_650x100_bfa0ae00-fb8c-45c1-a6e9-a416ca6ef034_1600x.png?v=1677043084"
+  },
+  {
+    "id": "coffee-island",
+    "logoSource": "https://www.coffeeisland.com/wp-content/uploads/2026/11/CI_logo_black_on_yellow.png"
+  },
+  {
+    "id": "coffee-supreme",
+    "logoSource": "https://coffeesupreme.com/cdn/shop/files/Coffee-Supreme_Home-brand_Coldcup_Front_V2_640x.png?v=1762396130"
+  },
+  {
+    "id": "colombo-coffee",
+    "logoSource": "https://colombo.coffee/wp-content/uploads/2021/12/Black-Colombo-store-logo.jpg"
+  },
+  {
+    "id": "colonna-coffee",
+    "logoSource": "https://colonnacoffee.com/cdn/shop/files/Colonna_PNG_796x.png?v=1780561760"
+  },
+  {
+    "id": "common-grounds",
+    "logoSource": "https://eatx.com/wp-content/uploads/2025/12/eatx_commongrounds-logo_2-1024x1024.png"
+  },
+  {
+    "id": "common-man-coffee-roasters",
+    "logoSource": "https://commonmancoffeeroasters.com/cdn/shop/files/logo-acronym-black.png?v=1673504480"
+  },
+  {
+    "id": "common-room-coffee",
+    "logoSource": "https://commonroom.jp/wp-content/uploads/2016/10/commonroom_hederlogo.png"
+  },
+  {
+    "id": "copenhagen-coffee-lab",
+    "logoSource": "https://copenhagencoffeelab.com/cdn/shop/files/CCL_Logo_Black.png?v=1774272389&width=3002"
+  },
+  {
+    "id": "corvus-coffee",
+    "logoSource": "https://www.corvuscoffee.com/cdn/shop/files/Birdless_202ef2df-ec8f-46ff-8ffa-210e2a03684c-01_570x.png?v=1701190825"
+  },
+  {
+    "id": "counter-culture-coffee",
+    "logoSource": "https://counterculturecoffee.com/cdn/shop/files/CCC_Favicon_512x512.png?v=1651866699"
+  },
+  {
+    "id": "coutume",
+    "logoSource": "https://coutumecafe.com/cdn/shop/files/LOGO.png?v=1779191858&width=1920"
+  },
+  {
+    "id": "crema-coffee-sa",
+    "logoSource": "https://cremadesign.co.za/wp-content/themes/cremacustom/dist/images/crema-logo.svg"
+  },
+  {
+    "id": "crows-coffee",
+    "logoSource": "https://crowscoffee.com/wp-content/uploads/2018/05/crowslogoblack.png"
+  },
+  {
+    "id": "cultivar-coffee",
+    "logoSource": "https://www.cultivarcoffee.com/cdn/shop/files/Logo_-_Cultivar_Coffee_Roasting_Co_1_3c8ba84b-23ac-47d6-8fbc-e257f0fe53ff.png"
+  },
+  {
+    "id": "cuppers-choice",
+    "logoSource": "https://cupperschoice.coffee/cdn/shop/files/Cuppers_Choice_520x200_1075e595-4824-43bc-84c1-62bd54fdbdb9_340x.png?v=1667312114"
+  },
+  {
+    "id": "dak-coffee-roasters",
+    "logoSource": "https://d1j9xh2330ho4m.cloudfront.net/uploads/2026/01/dak_logo_white.svg"
+  },
+  {
+    "id": "dark-arts-coffee",
+    "logoSource": "https://www.darkartscoffee.co.uk/cdn/shop/files/COOPER_BLACK_LOGO_1LINE_copy.png?v=1797577684&width=500"
+  },
+  {
+    "id": "dark-matter-coffee",
+    "logoSource": "https://www.darkmattercoffee.com/cdn/shop/files/DMC_LOGO_white_2025.png?v=1729888124&width=2274"
+  },
+  {
+    "id": "dayglow-coffee",
+    "logoSource": "https://dayglow.coffee/cdn/shop/files/Dayglow-logo.svg?v=1725860011&width=500"
+  },
+  {
+    "id": "dear-coffee",
+    "logoSource": "https://dear.coffee/wp-content/uploads/2025/03/dear.coffee_Logo.png"
+  },
+  {
+    "id": "deluxe-coffeeworks",
+    "logoSource": "https://deluxecoffeeworks.co.za/cdn/shop/files/Horizontal_Logo.svg?v=1715161204&width=500"
+  },
+  {
+    "id": "devocion",
+    "logoSource": "https://d17lvxud83eqj6.cloudfront.net/8b44cdb5-595e-4c91-9d1d-436986737403.png"
+  },
+  {
+    "id": "ditta-artigianale",
+    "logoSource": "https://www.dittaartigianale.it/cdn/shop/files/logo-ditta.png?v=1748359459&width=500"
+  },
+  {
+    "id": "doppio-coffee",
+    "logoSource": "https://doppiocoffee.co.uk/wp-content/uploads/2017/05/Logo-dc-ret.png"
+  },
+  {
+    "id": "dorp-roasters",
+    "logoSource": "https://dorp.co.za/wp-content/uploads/2025/04/dorp-logo.webp"
+  },
+  {
+    "id": "dukes-coffee-roasters",
+    "logoSource": "https://www.dukescoffee.com.au/cdn/shop/files/Dukes_Coffee_logo.svg?v=1766984203&width=500"
+  },
+  {
+    "id": "emirati-coffee-roastery",
+    "logoSource": "https://cdn.shopify.com/s/files/1/0025/3322/8643/files/logo_23e95417-e868-4de7-96b3-74c3eebc48a2_180x.png?v=1577283770"
+  },
+  {
+    "id": "equal-coffee",
+    "logoSource": "https://equalgroup.com/images/logo_eQual.gif"
+  },
+  {
+    "id": "equator-coffees",
+    "logoSource": "https://www.equatorcoffees.com/cdn/shop/files/EQ_TIGER_LOCKUP_HORIZ_RED_RGB_1.png?v=1774713615&width=500"
+  },
+  {
+    "id": "everyday-coffee",
+    "logoSource": "https://www.everydaycoffee.com/cdn/shop/files/Logo_Black_with_White_Border_175x.jpg?v=1614756795"
+  },
+  {
+    "id": "everyman-coffee",
+    "logoSource": "https://everymancoffee.com/cdn/shop/files/Everyman_Coffee_website_logo_temporary_Dec_22_2023_1_2550x.png?v=1704501099"
+  },
+  {
+    "id": "fika-fika-cafe",
+    "logoSource": "https://img.shoplineapp.com/media/image_clips/5c8b169e6b9cd9003b92aeab/original.png?1552619166"
+  },
+  {
+    "id": "five-elephant",
+    "logoSource": "https://www.fiveelephant.com/cdn/shop/files/logo.png?crop=center&height=130&v=1629112067&width=200"
+  },
+  {
+    "id": "five-senses-coffee",
+    "logoSource": "https://fivesenses.com.au/cdn/shop/t/26/assets/logo-five-senses-full.svg?v=109536186065341649261776127898"
+  },
+  {
+    "id": "flight-coffee",
+    "logoSource": "https://flightcoffee.co.nz/cdn/shop/files/Flight_Coffee_Logo.png?v=1613568868&width=264"
+  },
+  {
+    "id": "fortitude-coffee",
+    "logoSource": "https://images.squarespace-cdn.com/content/v1/52f251e2e4b06151dc71f5d5/c22500b9-55b2-4713-b20a-0768de883e56/LOGO+transparent.png"
+  },
+  {
+    "id": "four-barrel-coffee",
+    "logoSource": "https://www.fourbarrelcoffee.com/cdn/shop/files/white_four_barrel.png?v=1687808050&width=500"
+  },
+  {
+    "id": "frankie-and-johnny-s",
+    "logoSource": "https://images.squarespace-cdn.com/content/v1/672a1efd042f391e0813863e/69633f75-8bd7-46ba-a8d4-93e0de425110/logo.png?format=1500w"
+  },
+  {
+    "id": "fresh-roast-sa",
+    "logoSource": "https://www.freshroast.coffee/img/logo.png"
+  },
+  {
+    "id": "friedhats",
+    "logoSource": "https://cdn.shopify.com/oxygen-v2/30330/23834/49449/4217598/assets/logo-Dw6-IS-9.jpg"
+  },
+  {
+    "id": "fritz-coffee-company",
+    "logoSource": "https://fritz.com/cdn/shop/files/Logo_40_JahreFRITZ.svg?v=1783335024&width=454"
+  },
+  {
+    "id": "fuglen-coffee-roasters",
+    "logoSource": "https://www.fuglencoffee.no/cdn/shop/files/1A_FUGLEN_LOGO_SYMBOL_PMS.png?v=1645104414&width=500"
+  },
+  {
+    "id": "f-brica-coffee-roasters",
+    "logoSource": "https://fabricacoffeeroasters.com/cdn/shop/files/logo_fabrica.svg?v=1757331139&width=500"
+  },
+  {
+    "id": "genovese-coffee",
+    "logoSource": "https://genovese.com.au/wp-content/uploads/Genovese-Rev_sig_rotate.png"
+  },
+  {
+    "id": "george-howell-coffee",
+    "logoSource": "https://georgehowellcoffee.com/cdn/shop/files/logo-white.png?v=1761849680&width=405"
+  },
+  {
+    "id": "gesha-village",
+    "logoSource": "https://www.geshavillage.com/wp-content/uploads/2021/03/Gesha-Logo.png"
+  },
+  {
+    "id": "giddy-coffee",
+    "logoSource": "https://www.giddy.com/assets/images/giddy-logo-white.png"
+  },
+  {
+    "id": "gimme-coffee",
+    "logoSource": "https://gimmecoffee.com/cdn/shop/files/TGW_Gimme-logo_WHITE.png?v=1716318728"
+  },
+  {
+    "id": "glitch-coffee",
+    "logoSource": "https://glitchcoffee.com/img/glitch.logo.png"
+  },
+  {
+    "id": "greater-goods-coffee",
+    "logoSource": "https://greatergoodsroasting.com/cdn/shop/files/GG-Logo-new_212x.svg?v=1682612120"
+  },
+  {
+    "id": "gridlock-coffee",
+    "logoSource": "https://www.gridlockcoffee.com.au/resources/30b3e6e1/image-widget/AA5C6A08-4404-4234-A7CB-E11A34C1D2C1/logo.png"
+  },
+  {
+    "id": "ground-control",
+    "logoSource": "https://i0.wp.com/groundcontrol.com.au/wp-content/uploads/2018/01/gcla-header-logo.png?fit=79%2C55&ssl=1"
+  },
+  {
+    "id": "handlebar-coffee",
+    "logoSource": "https://handlebarcoffee.com/wp-content/themes/handlebar/images/handlebar_coffee_logo_white.png"
+  },
+  {
+    "id": "hands-on-coffee",
+    "logoSource": "https://www.handsonict.nl/hs-fs/hubfs/Logo%20wit%20Hello%20Professionals.png?width=1300&height=650&name=Logo%20wit%20Hello%20Professionals.png"
+  },
+  {
+    "id": "hatch-coffee",
+    "logoSource": "https://edge.sitecorecloud.io/hatchltd1-hatchcorpsi44ab-prod-552d/media/Images/Hatch/Corporate-Site/Global/Hatch-Corporate-Logo.png?h=25&iar=0&w=150"
+  },
+  {
+    "id": "heart-coffee-roasters",
+    "logoSource": "https://www.heartroasters.com/cdn/shop/files/heart_logo_2019_40834455-7edf-448d-aa36-e1abb0d9fd61_50x.jpg?v=1630555740"
+  },
+  {
+    "id": "heilandt",
+    "logoSource": "https://www.heilandt.de/cdn/shop/files/logo-heilandt_website.svg?v=1704714803&width=500"
+  },
+  {
+    "id": "hexagone-cafe",
+    "logoSource": "https://cdn.domainmarket.com/domain-logos/h/hexagone.com/logo.png?v=1796766896"
+  },
+  {
+    "id": "hola-coffee",
+    "logoSource": "https://hola.coffee/cdn/shop/files/v1amarillomarron_bdb2208e-6908-496f-8850-caeb3aa3311f_688x.png?v=1690895179"
+  },
+  {
+    "id": "hoppenworth-and-ploch",
+    "logoSource": "https://hoppenworth-ploch.de/cdn/shop/files/logo_schwarz_transparent_87e3fe2c-cac4-4067-b283-e14280a4ea72_2268x.png?v=1731082261"
+  },
+  {
+    "id": "ineffable-coffee",
+    "logoSource": "https://ineffablecoffee.com/cdn/shop/files/logo_ineffable_nuevo_1.svg?v=1729063546&width=135"
+  },
+  {
+    "id": "intelligentsia",
+    "logoSource": "https://www.intelligentsia.com/cdn/shop/t/452/assets/apple-touch-icon.png?v=73553057658412949801797633883"
+  },
+  {
+    "id": "irving-farm",
+    "logoSource": "https://irvingfarmcoffee.com/cdn/shop/files/IFC-horizontal-black-01.png"
+  },
+  {
+    "id": "joe-coffee-company",
+    "logoSource": "https://cdn.shopify.com/s/files/1/0937/4338/2821/files/Specialty_Blue_RGB.jpg?v=1750097326"
+  },
+  {
+    "id": "johan-and-nystrom",
+    "logoSource": "https://johanochnystrom.se/cdn/shop/files/johan-och-nystrom-logo-2023_black-tagline_1000x.png?v=1738485477"
+  },
+  {
+    "id": "kaffe-1668",
+    "logoSource": "https://www.kaffe1668.com/project/imgs/logo.jpg"
+  },
+  {
+    "id": "kafferosteriet",
+    "logoSource": "https://www.lofbergs.se/wp-content/themes/lofbergs/dist/images/favicons/apple-icon-57x57.png"
+  },
+  {
+    "id": "kamili-coffee",
+    "logoSource": "https://www.kamilicoffee.co.za/images/Kamili-Coffee-Roasted-Perfection-01.png"
+  },
+  {
+    "id": "kinfolk-coffee",
+    "logoSource": "https://ik.imagekit.io/kinfolk/wp-content/themes/kinfolk/src/img/favicon/apple-touch-icon.png"
+  },
+  {
+    "id": "kiss-the-hippo",
+    "logoSource": "https://kissthehippo.com/cdn/shop/files/KissTheHippo-512x512px.jpg?v=1777469092&width=600"
+  },
+  {
+    "id": "klatch-coffee",
+    "logoSource": "https://www.klatchcoffee.com/cdn/shop/files/038b82fb7591ca6726e3777abb439ff684fb2df3-223x38.svg?v=1711575658&width=223"
+  },
+  {
+    "id": "kokako-organic-coffee",
+    "logoSource": "https://www.kokako.co.nz/cdn/shop/t/28/assets/logo.svg?v=123440252815318025851637456742"
+  },
+  {
+    "id": "kopi-kenangan",
+    "logoSource": "https://id-kk-web.oss-ap-southeast-5.aliyuncs.com/public/website/v2/site/logo-kopi-kenangan.webp"
+  },
+  {
+    "id": "koppi",
+    "logoSource": "https://koppi.se/cdn/shop/files/Koppi_script_pink.png?v=1676320421&width=500"
+  },
+  {
+    "id": "kuma-coffee",
+    "logoSource": "https://www.kumacoffee.com/cdn/shop/files/KUMA-LOGO-RED_1_180x.webp?v=1778237212"
+  },
+  {
+    "id": "kurasu",
+    "logoSource": "https://kurasu.kyoto/cdn/shop/files/kurasu_logo_500_1600x.png?v=1649914746"
+  },
+  {
+    "id": "la-cabra",
+    "logoSource": "https://lacabra.com/cdn/shop/files/La_Cabra_Logo_430x_160a0fb3-acb3-496a-a8ea-1f9022219280.png?v=1708335451&width=500"
+  },
+  {
+    "id": "land-of-a-thousand-hills",
+    "logoSource": "https://landofathousandhills.com/cdn/shop/files/loath-logo-round_360x.png?v=1613794893"
+  },
+  {
+    "id": "lazy-bones-coffee",
+    "logoSource": "https://lazybones.com/wp-content/uploads/2019/01/lazyboneslogo-trans-small.png"
+  },
+  {
+    "id": "light-up-coffee",
+    "logoSource": "https://lightupcoffee.com/cdn/shop/files/logo_125x.png?v=1632747128"
+  },
+  {
+    "id": "little-wolf-coffee",
+    "logoSource": "https://littlewolf.coffee/cdn/shop/files/LOGO_copy_3x_2a08bc5d-61b0-4e21-81a2-eabe9afeb815_441x.png?v=1613662133"
+  },
+  {
+    "id": "lomi",
+    "logoSource": "https://lomi.cafe/icons/apple-touch-icon.png"
+  },
+  {
+    "id": "louisa-coffee",
+    "logoSource": "https://www.louisacoffee.co/assets/img/logo-light.png"
+  },
+  {
+    "id": "madcap-coffee",
+    "logoSource": "https://tapita.io/pb/pub/media/spb/usr/8739/wysiwyg/69387813104/MadcapCoffee-Vertical_1_.jpg"
+  },
+  {
+    "id": "magnolia-coffee",
+    "logoSource": "https://magnoliacoffeeco.com/cdn/shop/files/Group_47.svg?v=1726810914&width=500"
+  },
+  {
+    "id": "mame-coffee",
+    "logoSource": "https://mame.coffee/cdn/shop/files/MAME_Logo_-_Black.png?v=1777882240&width=500"
+  },
+  {
+    "id": "manhattan-coffee-roasters",
+    "logoSource": "https://manhattancoffeeroasters.com/wp-content/themes/manhattancoffee/assets/images/logo.svg"
+  },
+  {
+    "id": "maruyama-coffee",
+    "logoSource": "https://official.maruyamacoffee.com/wp/wp-content/themes/maruyama-coffee/dist/images/common/logo--black.svg"
+  },
+  {
+    "id": "mecca-coffee",
+    "logoSource": "https://www.mecca.coffee/cdn/shop/files/mecca_logo_-_Edited.webp?v=1756279867&width=1358"
+  },
+  {
+    "id": "merit-coffee",
+    "logoSource": "https://meritcoffee.com/cdn/shop/files/Asset_16Asset.png?v=1689692091"
+  },
+  {
+    "id": "merlo-coffee",
+    "logoSource": "https://www.merlo.com.au/cdn/shop/files/Merlo_Primary_Logo_RGB_Positive.png?v=1706497326&width=500"
+  },
+  {
+    "id": "methodical-coffee",
+    "logoSource": "https://methodicalcoffee.com/cdn/shop/files/methodical-logo.svg?v=1724874522&width=1351"
+  },
+  {
+    "id": "mocopan",
+    "logoSource": "https://mocopan.com.au/wp-content/uploads/2021/09/mocopan-logo-cream.svg"
+  },
+  {
+    "id": "mokha-1450",
+    "logoSource": "https://www.mokha1450.com/cdn/shop/files/mokha-logo.svg?v=1741609948&width=500"
+  },
+  {
+    "id": "mokka-roasters",
+    "logoSource": "https://mokka.coffee/wp-content/uploads/2023/11/mokka-logos_for_app-01-new.png"
+  },
+  {
+    "id": "mokxa",
+    "logoSource": "https://i0.wp.com/mokxa.com/wp-content/uploads/2025/04/nav-logo-2.png?fit=543%2C154&ssl=1"
+  },
+  {
+    "id": "monogram-coffee",
+    "logoSource": "https://monogramcoffee.com/cdn/shop/files/MonogramFullLogo_Grey.svg?v=1752529402&width=365"
+  },
+  {
+    "id": "morgon-coffee-roasters",
+    "logoSource": "https://www.morgoncoffeeroasters.com/cdn/shop/files/morgon_logo_vit_v1_6c10bd65-59e0-42ac-8f90-eb487302992f.png?v=1675946252&width=2048"
+  },
+  {
+    "id": "mother-tongue-coffee",
+    "logoSource": "https://www.mothertonguecoffee.com/cdn/shop/files/MTC_PY_1888x.png?v=1676550741"
+  },
+  {
+    "id": "motherland-coffee",
+    "logoSource": "https://www.motherlandcoffee.com/wp-content/uploads/2021/08/motherland-coffee-logo.jpeg"
+  },
+  {
+    "id": "naked-coffee",
+    "logoSource": "https://nakedcoffee.co.za/cdn/shop/files/Naked_Black.png?v=1684762772&width=500"
+  },
+  {
+    "id": "namusairo-coffee",
+    "logoSource": "https://www.namusairo.com/_images/logo.png"
+  },
+  {
+    "id": "neighbourhood-coffee",
+    "logoSource": "https://www.neighbourhoodcoffee.com/cdn/shop/files/Neighbourhood_log_and_name_1_290x.png?v=1614298303"
+  },
+  {
+    "id": "nightjar-coffee-roasters",
+    "logoSource": "https://www.nightjar.coffee/cdn/shop/files/nightjar-logo-purple-text-v3.svg?v=1747228281&width=500"
+  },
+  {
+    "id": "noble-coffee-roasting",
+    "logoSource": "https://images.squarespace-cdn.com/content/v1/56abf10162cd94e9880a2561/1547845991556-UPHO73FWDKEBLURFKOFU/Artboard+46%402x.png"
+  },
+  {
+    "id": "nomad-roasters",
+    "logoSource": "https://nomadroasters.com/cdn/shop/files/IMG_7404.png?v=1766121526&width=500"
+  },
+  {
+    "id": "nomadic-coffee",
+    "logoSource": "https://nomadiccoffee.com/cdn/shop/files/nmdc_co_ff_ee-wht-65.png?v=1783206039&width=500"
+  },
+  {
+    "id": "nordbeans",
+    "logoSource": "https://www.nordbeans.com/templates/images/logo.png"
+  },
+  {
+    "id": "north-star-coffee-roasters",
+    "logoSource": "https://www.northstarroast.com/cdn/shop/files/North-star-logo-white.png?v=1657122860&width=500"
+  },
+  {
+    "id": "ona-coffee",
+    "logoSource": "https://onacoffee.com.au/cdn/shop/files/ona_logo_dark.svg?v=1787619238&width=500"
+  },
+  {
+    "id": "origin-coffee-roasters",
+    "logoSource": "https://www.origincoffee.co.uk/cdn/shop/files/favicon_1_05f9dad0-5a79-4447-b1cd-d73ad8fb6233.png?v=1743772069&width=600"
+  },
+  {
+    "id": "origin-coffee-roasting",
+    "logoSource": "https://origincoffee.co.nz/cdn/shop/files/origin-logo-transparent-20261118.png?v=1794959321&width=500"
+  },
+  {
+    "id": "ozio-coffee",
+    "logoSource": "https://ozio.com/cdn/shop/files/Ozio_Logo_May_15.png?v=1778886241&width=600"
+  },
+  {
+    "id": "ozone-coffee-roasters",
+    "logoSource": "https://ozonecoffee.co.uk/cdn/shop/t/52/assets/logo.svg?v=52897915636256834851750933358"
+  },
+  {
+    "id": "pablo-and-rusty-s",
+    "logoSource": "https://pabloandrustys.com.au/cdn/shop/files/P_RFull_534C_2000px_CenterAligned-01_2_1_1470x.png?v=1738596965"
+  },
+  {
+    "id": "pachamama-coffee",
+    "logoSource": "https://cdn.shopify.com/s/files/1/0088/5676/4496/files/1781215559988-pachamamacoffee.png?v=1781215561"
+  },
+  {
+    "id": "padre-coffee",
+    "logoSource": "https://www.padrecoffee.com.au/cdn/shop/files/Padre_crown_White.png?v=1768368848&width=500"
+  },
+  {
+    "id": "pallet-coffee-roasters",
+    "logoSource": "https://palletcoffeeroasters.com/cdn/shop/files/PCRpallet-black_1_1000x1000.svg?v=1741321859"
+  },
+  {
+    "id": "peoples-coffee",
+    "logoSource": "https://peoplescoffee.co.nz/cdn/shop/files/Green_Wordmark.png?v=1716862136&width=1100"
+  },
+  {
+    "id": "phil-and-sebastian",
+    "logoSource": "https://philsebastian.com/cdn/shop/files/secondary-logo-black.svg?v=12344042765350412605"
+  },
+  {
+    "id": "pilot-coffee-roasters",
+    "logoSource": "https://pilotcoffeeroasters.com/cdn/shop/t/122/assets/pilot-coffee-roaster-logo.png?v=176825286659222470411797024845"
+  },
+  {
+    "id": "plot-roasting",
+    "logoSource": "https://plotroasting.com/cdn/shop/files/PLOT_Logo_Stacked_White.svg?v=1792506263&width=1000"
+  },
+  {
+    "id": "pop-culture-coffee",
+    "logoSource": "https://www.popculturecoffee.com/cdn/shop/files/POP_logo_gold_on_white.png?v=1707966389&width=600"
+  },
+  {
+    "id": "pourhouse-coffee",
+    "logoSource": "https://pourhouse.coffee/cdn/shop/products/PH_Coffee_06-02.png?v=1614707493&width=1080"
+  },
+  {
+    "id": "prolog-coffee",
+    "logoSource": "https://www.prologcoffee.com/cdn/shop/files/prolog_logo_blue_200x66.png?v=1614320553"
+  },
+  {
+    "id": "proud-mary-coffee",
+    "logoSource": "https://www.proudmarycoffee.com.au/cdn/shop/files/logo-new_cec94558-e7a4-450d-a83e-0ac32fb8694e_600x.png?v=1729739961"
+  },
+  {
+    "id": "quarter-horse-coffee",
+    "logoSource": "https://quarterhorsecoffee.com/cdn/shop/files/QuarterHorseCoffee_logo_black_180x.png?v=1772552156"
+  },
+  {
+    "id": "raw-coffee-company",
+    "logoSource": "https://rawcoffeecompany.com/cdn/shop/files/RAW-Coffee-Company_RAW-Logo-White.png?v=1752212321&width=5693"
+  },
+  {
+    "id": "reanimator-coffee",
+    "logoSource": "https://www.reanimatorcoffee.com/cdn/shop/files/REANIMATOR-CUP-Logo-Foam.png"
+  },
+  {
+    "id": "revolver-coffee",
+    "logoSource": "https://revolvercoffee.ca/cdn/shop/files/r_logotype_6_1000x1000.jpg?v=1620855822"
+  },
+  {
+    "id": "ritual-coffee-roasters",
+    "logoSource": "https://ritual.com/cdn/shop/files/Logo.svg?v=1766566154&width=500"
+  },
+  {
+    "id": "rival-brothers",
+    "logoSource": "https://rivalbros.com/cdn/shop/files/rival-bros-logo.png?v=1748051657&width=862"
+  },
+  {
+    "id": "rosebank-roasters",
+    "logoSource": "https://www.rosebank.co.za/images/logo.png"
+  },
+  {
+    "id": "roseline-coffee",
+    "logoSource": "https://roselinecoffee.com/cdn/shop/files/roseline-favicon.png?v=1697237344&width=180"
+  },
+  {
+    "id": "rosetta-roastery",
+    "logoSource": "https://www.rosettaroastery.com/cdn/shop/files/rosetta-header-logo-1.png?v=1678455435&width=500"
+  },
+  {
+    "id": "rosso-coffee",
+    "logoSource": "https://rossoroastingco.com.au/cdn/shop/files/Rosso_Logo_Text_Black-01.png?v=1779164414&width=1000"
+  },
+  {
+    "id": "ruby-coffee-roasters",
+    "logoSource": "https://rubycoffeeroasters.com/cdn/shop/files/Ruby-Primary-Red-Invert_400x.png?v=1614319054"
+  },
+  {
+    "id": "ruffino-coffee",
+    "logoSource": "https://www.ruffino.it/cdn/shop/files/Logo_Ruffino_compressed_Neg.svg?v=1784626206&width=280"
+  },
+  {
+    "id": "rum-baba",
+    "logoSource": "https://rumbaba.nl/cdn/shop/files/logo-donker-groen_500x.png?v=1795688744"
+  },
+  {
+    "id": "rumble-coffee",
+    "logoSource": "https://www.rumblecoffee.com.au/cdn/shop/files/Secondary_Logo_-_Dark_1500x.png?v=1701522642"
+  },
+  {
+    "id": "saint-james-coffee",
+    "logoSource": "https://saintjamescoffee.com/images/97b0ea9453.png"
+  },
+  {
+    "id": "sandy-coffee",
+    "logoSource": "https://sandycoffee.com/cdn/shop/files/Sandy_CoffeeLogo_1_b5fc294b-ece6-4020-b5dc-cae7723515a3.png?v=1763650990&width=500"
+  },
+  {
+    "id": "seesaw-coffee",
+    "logoSource": "https://seesaw.com/wp-content/uploads/2025/09/Seesaw-Logotype-PMS2090.png"
+  },
+  {
+    "id": "sensory-lab",
+    "logoSource": "https://sensorylab.com.au/cdn/shop/files/sensory-lab-logo_775a9b1d-7a17-4b7d-b78a-324eebeb94b2.png?v=1620781876&width=500"
+  },
+  {
+    "id": "seven-beans",
+    "logoSource": "https://sevenbeans.in/Community/images/logo.png"
+  },
+  {
+    "id": "seven-fortunes",
+    "logoSource": "https://sevenfortunes.com/wp-content/uploads/2026/04/cropped-Favicon-180x180.webp"
+  },
+  {
+    "id": "seven-seeds",
+    "logoSource": "https://sevenseeds.com.au/cdn/shop/files/Seven-Seeds-Wordmark-Stacked.png?v=1723261709&width=500"
+  },
+  {
+    "id": "sightglass-coffee",
+    "logoSource": "https://sightglasscoffee.com/cdn/shop/files/Sightglass-logo-digital-800x800.png?v=1746833002&width=500"
+  },
+  {
+    "id": "simple-kaffa",
+    "logoSource": "https://simplekaffa.com/static/images/logo.svg"
+  },
+  {
+    "id": "specialty-batch",
+    "logoSource": "https://specialtybatch.com/wp-content/uploads/2021/04/logo.png"
+  },
+  {
+    "id": "square-mile-coffee",
+    "logoSource": "https://shop.squaremilecoffee.com/cdn/shop/files/SQM_Logos_1.svg?v=1700495500&width=500"
+  },
+  {
+    "id": "st-ali",
+    "logoSource": "https://stali.com.au/cdn/shop/files/sa-logo.png?v=1712035500&width=500"
+  },
+  {
+    "id": "standout-coffee",
+    "logoSource": "https://www.standoutcoffee.com/cdn/shop/files/Standout_Coffe_Logo_Final2_6e67a484-838a-4f95-9bf6-823e1ebd36e5.png?v=1653031152&width=1240"
+  },
+  {
+    "id": "starling-coffee",
+    "logoSource": "https://starling.co/wp-content/uploads/2026/11/starling-logo.png"
+  },
+  {
+    "id": "strada-coffee",
+    "logoSource": "https://i0.wp.com/stradacoffee.com/wp-content/uploads/2025/05/cropped-logos.png?fit=512%2C512&ssl=1"
+  },
+  {
+    "id": "stumptown-coffee-roasters",
+    "logoSource": "https://customers.seomanager.com/knowledgegraph/logo/stumptowncoffee_myshopify_com_logo.png"
+  },
+  {
+    "id": "subko-coffee",
+    "logoSource": "https://www.subko.coffee/cdn/shop/files/subko_png_logo_2x_cfb73125-bccc-4011-b894-b8d9dec6d340.png?v=1676363945"
+  },
+  {
+    "id": "sweet-maria-s",
+    "logoSource": "https://www.sweetmarias.com/cdn/shop/files/header-logo-sw-2x.png?v=1774507102&width=500"
+  },
+  {
+    "id": "syra-coffee",
+    "logoSource": "https://syra.coffee/cdn/shop/files/New_logo_Mesa_de_trabajo_1_copy.png?v=1687425148&width=500"
+  },
+  {
+    "id": "tanamera-coffee",
+    "logoSource": "https://www.tanameracoffee.co.id/logo/tanamerah.png"
+  },
+  {
+    "id": "tandem-coffee-maine",
+    "logoSource": "https://customers.seomanager.com/knowledgegraph/logo/tandemcoffee_myshopify_com_logo.png"
+  },
+  {
+    "id": "tandem-coffee-roasters",
+    "logoSource": "https://cdn.prod.website-files.com/62a364a1705cce548303c9aa/64c1253d475fa344a5d8e7d8_Tandem-Logo.svg"
+  },
+  {
+    "id": "terarosa",
+    "logoSource": "https://www.terarosa.com/common/img/logo.png?ver=202606010839"
+  },
+  {
+    "id": "terres-de-cafe",
+    "logoSource": "https://www.terresdecafe.com/modules/pm_advancedtopmenu/menu_icons/20-fr.png"
+  },
+  {
+    "id": "terroir-coffee",
+    "logoSource": "https://terroir.com.au/wp-content/uploads/2026/09/Site-Logo-Terroir.png"
+  },
+  {
+    "id": "the-barn",
+    "logoSource": "https://cdn.shopify.com/s/files/1/0831/4141/files/barn_logo_large_house.png?v=1623942603"
+  },
+  {
+    "id": "the-sum-of-us",
+    "logoSource": "https://eatx.com/wp-content/uploads/2026/10/TSOU_LOGO-MAIN-1024x1024.png"
+  },
+  {
+    "id": "third-wave-coffee",
+    "logoSource": "https://thirdwavecoffee.in/cdn/shop/files/TWC_logo_without_R-01.png?v=1695243143&width=1200"
+  },
+  {
+    "id": "tim-wendelboe",
+    "logoSource": "https://timwendelboe.no/cdn/shop/files/timwendelboeLogo.png?v=1756719442&width=2000"
+  },
+  {
+    "id": "timbertrain-coffee",
+    "logoSource": "https://timbertrain.ca/cdn/shop/files/timbertrain_coffee_roasters_logo_white.svg?v=1753235472&width=500"
+  },
+  {
+    "id": "toby-s-estate",
+    "logoSource": "https://cdn11.bigcommerce.com/s-m2isrqnxtu/images/stencil/180x85/logoo_1764610599__23227.original.png"
+  },
+  {
+    "id": "tom-and-serg",
+    "logoSource": "https://eatx.com/wp-content/uploads/2025/12/eatx_tomserg-logo_2-1024x174.png"
+  },
+  {
+    "id": "tomcafe",
+    "logoSource": "https://www.tomcafe.fr/wp-content/uploads/2024/01/TOM-Cafe-Bar-Restaurant-\u2022-Plage-de-Pors-Carn-\u2022-Penmarch-Logo.png"
+  },
+  {
+    "id": "tomorrow-coffee",
+    "logoSource": "https://media.base44.com/images/public/6ac06c44ff6af23bc5c7a84b/849005cf8_logo.png/v1/fit/w_180,h_180/849005cf8_logo.png"
+  },
+  {
+    "id": "topeca-coffee",
+    "logoSource": "https://topecacoffee.com/cdn/shop/files/Topeca_Full_Logo-01_e32603b0-410c-44a6-a9cf-4abb23f9a3e2.png?v=1638988715&width=256"
+  },
+  {
+    "id": "tres-cafes",
+    "logoSource": "https://back.ww-cdn.com/superstatic/version/4157806/iphone/10/photo/root_swipe_header_elements_148881376432_image@iphone6plus.png?v=1745559262"
+  },
+  {
+    "id": "tribe-coffee-roasters",
+    "logoSource": "https://tribecoffee.co.za/cdn/shop/files/tribe-logo.svg?v=1732012039&width=1000"
+  },
+  {
+    "id": "tulum-coffee",
+    "logoSource": "https://www.tulum.coffee/cdn/shop/files/TULUM_1080_x_615_px.png?v=1671352291&width=500"
+  },
+  {
+    "id": "variety-coffee-roasters",
+    "logoSource": "https://varietycoffeeroasters.com/cdn/shop/files/logo_4x_c52ac320-fcc6-4cda-b0ff-0f0f89c474a6_1552x.png?v=1634655211"
+  },
+  {
+    "id": "veneziano-coffee",
+    "logoSource": "https://venezianocoffee.com.au/cdn/shop/files/VCR_LOGO_TEXT_BLUE.png?v=1738208656&width=500"
+  },
+  {
+    "id": "vigilante-coffee",
+    "logoSource": "https://www.vigilantecoffee.com/cdn/shop/files/Vigilante_Coffee_Logo_400x.png?v=1613787657"
+  },
+  {
+    "id": "wake-coffee",
+    "logoSource": "https://wakecoffee.com/cdn/shop/files/Wake_Logo_9a7370e2-8e2a-434f-9674-1c16f84fd6be_x50.png?v=1643667923"
+  },
+  {
+    "id": "water-avenue-coffee",
+    "logoSource": "https://wateravenuecoffee.com/cdn/shop/files/Water_Avenue_Coffee_Logo_Horizontal_Black_1234x.png?v=1682536977"
+  },
+  {
+    "id": "weekenders-coffee",
+    "logoSource": "https://www.weekenderscoffee.com/image/logo.png"
+  },
+  {
+    "id": "white-label-coffee",
+    "logoSource": "https://whitelabelcoffee.nl/build/images/pages/welcome/logo_welcome.png"
+  },
+  {
+    "id": "wide-open-road",
+    "logoSource": "https://cdn.shopify.com/s/files/1/2156/0003/files/wordmark.png"
+  },
+  {
+    "id": "wolff-coffee",
+    "logoSource": "https://wolff.com/wp-content/uploads/2026/05/LOGO_sticky_wolff02.png"
+  },
+  {
+    "id": "workshop-coffee",
+    "logoSource": "https://workshopcoffee.com/cdn/shop/files/WS_Logomark_Black.png?v=1674728046&width=500"
+  },
+  {
+    "id": "yes-plz-coffee",
+    "logoSource": "https://yesplz.cdn.prismic.io/yesplz/725552e5-ad4b-462c-a6ed-70baf89c2be0_LOGO+white.svg"
+  },
+  {
+    "id": "yunnan-coffee-traders",
+    "logoSource": "https://yunnancoffeetraders.com/wp-content/uploads/2024/09/yct-logo-1.png#50"
+  }
+]
