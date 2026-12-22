@@ -19,6 +19,7 @@ describe('roaster library data', () => {
   it('loads once and every entry has a logo file', async () => {
     const data = await loadRoasterLibrary();
     expect(data.length).toBeGreaterThan(200);
+    expect(new Set(data.map((r) => r.name.toLowerCase())).size).toBe(data.length);
     const missing = data.filter((r) => !existsSync(`public${getLibraryLogoUrl(r)}`));
     expect(missing).toEqual([]);
     expect(await loadRoasterLibrary()).toBe(data);
