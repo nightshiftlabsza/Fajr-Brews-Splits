@@ -464,3 +464,17 @@
 
 .coffee-heading, .lot-section-footer, .fb-assign-footer { flex-wrap: wrap; }
 .fb-assign-person-lead { cursor: pointer; min-height: 24px; }
+
+.coffee-link-row { display: flex; gap: var(--space-2); }
+.coffee-link-row .input { flex: 1; min-width: 0; }
+.coffee-link-row .btn, .coffee-link-message .btn, .coffee-details-fields summary { min-height: 44px; }
+.coffee-link-message { color: var(--color-text-secondary); font-size: var(--text-md); }
+.coffee-details-fields summary { display: flex; align-items: center; justify-content: space-between; cursor: pointer; font-weight: 600; }
+.coffee-details-fields summary::after { content: '+'; font-size: var(--text-lg); }
+.coffee-details-fields[open] summary::after { content: '\2212'; }
+.coffee-details-grid { display: grid; gap: var(--space-3); grid-template-columns: repeat(2, minmax(0, 1fr)); padding-top: var(--space-2); }
+.coffee-details-grid .field:last-child { grid-column: 1 / -1; }
+@media (max-width: 767px) {
+  .coffee-link-row { flex-direction: column; }
+  .coffee-details-grid { grid-template-columns: minmax(0, 1fr); }
+}

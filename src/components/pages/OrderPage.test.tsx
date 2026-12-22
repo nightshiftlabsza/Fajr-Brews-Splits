@@ -25,6 +25,8 @@ const mockStoreState = {
   addPerson: vi.fn(),
 };
 
+vi.mock('../../lib/supabase', () => ({ supabase: {} }));
+
 vi.mock('../../store/appStore', () => ({
   useAppStore: () => mockStoreState,
 }));

@@ -1,11 +1,14 @@
 import { StatusBanner } from '../ui/StatusBanner';
 import { FormField } from '../ui/FormField';
-import type { ChangeEvent } from 'react';
+import { useState, type ChangeEvent } from 'react';
 import type { Bag } from '../../types';
+import type { CoffeeDetailsForm } from '../../lib/coffeeFill';
+import type { CoffeeInfo } from '../../lib/coffeeInfoParser';
+import { CoffeeLinkFill } from './CoffeeLinkFill';
 import { createEmptyBags } from '../../lib/allocationInference';
 import { getListCurrencySymbol } from '../../lib/listPriceFormat';
 
-export interface LotFormState {
+export interface LotFormState extends CoffeeDetailsForm {
   name: string;
   foreignPricePerBag: string;
   gramsPerBag: string;
@@ -20,6 +23,7 @@ export interface LotEditorFormProps {
   isNew: boolean;
   currencyCode?: string | null;
   onChange: (form: LotFormState) => void;
+  onFoundCoffee?: (info: CoffeeInfo) => Promise<boolean>;
   onSaveAndAssign?: () => void;
   onSaveLater: () => void;
   onCancel: () => void;
@@ -31,6 +35,7 @@ export function LotEditorForm({
   isNew,
   currencyCode,
   onChange,
+  onFoundCoffee,
   onSaveAndAssign,
   onSaveLater,
   onCancel,
@@ -56,6 +61,17 @@ export function LotEditorForm({
   }
 
   const currencySymbol = getListCurrencySymbol(currencyCode);
+  const [detailsOpen, setDetailsOpen] = useState(false);
+
+  function detailField(key: Exclude<keyof CoffeeDetailsForm, 'productUrl'>, label: string, placeholder: string) {
+    const id = `coffee-${key}-input`;
+    return (
+      <div className="field">
+        <label className="field-label" htmlFor={id}>{label}</label>
+        <input id={id} className="input" value={form[key]} onChange={setField(key)} placeholder={placeholder} />
+      </div>
+    );
+  }
 
   return (
     <form
@@ -65,6 +81,13 @@ export function LotEditorForm({
         (onSaveAndAssign || onSaveLater)();
       }}
     >
+      <CoffeeLinkFill
+        form={form}
+        onChange={onChange}
+        onFoundCoffee={onFoundCoffee}
+        onFilledDetails={() => setDetailsOpen(true)}
+      />
+
       <div className="field">
         <FormField label="Coffee name *" errorId={error?.startsWith('Coffee name') ? 'LotEditorForm-error' : undefined}>
           <input
@@ -130,6 +153,21 @@ export function LotEditorForm({
           </FormField>
         </div>
       </div>
+
+      <details
+        className="coffee-details-fields"
+        open={detailsOpen}
+        onToggle={(event) => setDetailsOpen(event.currentTarget.open)}
+      >
+        <summary>Coffee details</summary>
+        <div className="coffee-details-grid">
+          {detailField('country', 'Country', 'e.g. Ethiopia')}
+          {detailField('region', 'Region', 'e.g. Sidama')}
+          {detailField('variety', 'Variety', 'e.g. Heirloom')}
+          {detailField('process', 'Process', 'e.g. Washed')}
+          {detailField('tastingNotes', 'Tasting notes', 'e.g. peach, jasmine, honey')}
+        </div>
+      </details>
 
       {error && <StatusBanner urgent className="alert alert-error" id="LotEditorForm-error">{error}</StatusBanner>}
 

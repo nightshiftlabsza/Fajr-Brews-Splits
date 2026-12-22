@@ -15,6 +15,7 @@ import { RoasterCurrencyField } from './RoasterCurrencyField';
 import { calculate } from '../../lib/calculations';
 import { BagAssignPanel } from './BagAssignPanel';
 import { LotEditorForm, type LotFormState } from './LotEditorForm';
+import { emptyCoffeeDetails } from '../../lib/coffeeFill';
 import { OrderPage } from '../pages/OrderPage';
 import { HistoryPage } from '../pages/HistoryPage';
 import { PeoplePage } from '../pages/PeoplePage';
@@ -64,6 +65,8 @@ const mockStoreState = {
   error: null,
   isSyncing: false,
 };
+
+vi.mock('../../lib/supabase', () => ({ supabase: {} }));
 
 vi.mock('../../store/appStore', () => ({
   useAppStore: Object.assign(
@@ -319,6 +322,7 @@ describe('Banned words in rendered order components', () => {
       initialBagCount: '1',
       selectedBuyerIds: [],
       bags: [],
+      ...emptyCoffeeDetails,
     };
     act(() => {
       root.render(

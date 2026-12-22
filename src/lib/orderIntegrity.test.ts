@@ -4,7 +4,8 @@ import {
   validatePersistableOrder,
   assertCanPersistOrder,
 } from './orderIntegrity';
-import type { Order, Person } from '../types';
+import type { CoffeeLot, Order, Person } from '../types';
+import { createDuplicatedOrderPayload } from './orderWizard';
 
 describe('orderIntegrity', () => {
   const people: Person[] = [
@@ -142,5 +143,35 @@ describe('orderIntegrity', () => {
       const badOrder = { ...validOrder, id: '' };
       expect(() => assertCanPersistOrder(badOrder, { strict: false })).toThrow('Order is missing an ID.');
     });
+  });
+});
+
+describe('coffee details through save and copy', () => {
+  const lot: CoffeeLot = {
+    id: 'lot-1', name: 'Daye Bensa', foreignPricePerBag: 18.5, gramsPerBag: 250, quantity: 1,
+    shares: [{ id: 's1', personId: 'person-1', shareGrams: 250, bagIndex: 0 }],
+    country: 'Ethiopia', region: 'Sidama', variety: 'Heirloom', process: 'Washed',
+    tastingNotes: ['peach', 'jasmine'], productUrl: 'https://shop.example.com/p/daye', roastDate: '2026-12-01',
+  };
+  const order = {
+    id: 'order-1', workspaceId: 'ws-1', name: 'Drop', orderDate: '2026-12-01', roasterId: null, roasterSnapshot: null,
+    payerId: 'person-1', payerBank: { bankName: '', accountNumber: '', beneficiary: '' },
+    referenceTemplate: 'FAJR-{ORDER}-{NAME}', goodsTotalZar: 0, lots: [lot], fees: [], payments: {},
+    isArchived: false, createdAt: '2026-12-01T00:00:00Z', updatedAt: '2026-12-01T00:00:00Z',
+  } as Order;
+  const details = {
+    country: 'Ethiopia', region: 'Sidama', variety: 'Heirloom', process: 'Washed',
+    tastingNotes: ['peach', 'jasmine'], productUrl: 'https://shop.example.com/p/daye', roastDate: '2026-12-01',
+  };
+
+  it('survive the save step and a stored-and-reloaded copy', () => {
+    const saved = normalizeOrderForPersistence(order);
+    expect(saved.lots[0]).toMatchObject(details);
+    const reloaded = JSON.parse(JSON.stringify(saved)) as Order;
+    expect(normalizeOrderForPersistence(reloaded).lots[0]).toMatchObject(details);
+  });
+
+  it('are kept when an order is copied', () => {
+    expect(createDuplicatedOrderPayload(order).lots[0]).toMatchObject(details);
   });
 });

@@ -22,6 +22,10 @@ import {
 } from '../../lib/allocationInference';
 import { bagProblem, coffeeSummary, personalCoffeeEstimate } from '../../lib/coffeeSummary';
 import { disambiguatePersonNames } from '../../lib/bagAllocationEditor';
+import { detailsFromLot, detailsToLot, emptyCoffeeDetails, findRoasterForLink } from '../../lib/coffeeFill';
+import type { CoffeeInfo } from '../../lib/coffeeInfoParser';
+import { getLibraryLogoUrl } from '../../lib/roasterLibrary';
+import { createRoasterSnapshot } from '../../lib/roasters';
 import { PersonEditor, type PersonFormValues } from '../people/PersonEditor';
 import { ConfirmModal } from '../ui/ConfirmModal';
 import { Sheet } from '../ui/Sheet';
@@ -67,12 +71,17 @@ const emptyLotForm: LotFormState = {
   initialBagCount: '1',
   selectedBuyerIds: [],
   bags: createEmptyBags(1),
+  ...emptyCoffeeDetails,
 };
 
 export function CoffeeLotsSection({ order, onOrderChange, onContinue, registerCommit }: Props) {
-  const { people, linkedPersonId, addPerson, updateOrder } = useAppStore(
+  const { people, roasters, accessStatus, roasterFeatureStatus, linkedPersonId, addPerson, createRoaster, updateOrder } = useAppStore(
     useShallow((s) => ({
       people: s.people,
+      roasters: s.roasters,
+      accessStatus: s.accessStatus,
+      roasterFeatureStatus: s.roasterFeatureStatus,
+      createRoaster: s.createRoaster,
       linkedPersonId: s.linkedPersonId,
       addPerson: s.addPerson,
       updateOrder: s.updateOrder,
@@ -180,6 +189,25 @@ export function CoffeeLotsSection({ order, onOrderChange, onContinue, registerCo
     return { totalBags, unassignedBags };
   }, [order.lots]);
 
+  // The roaster is a bonus: if it can't be found or saved, the person just picks it on the first step.
+  async function chooseRoasterFromLink(info: CoffeeInfo): Promise<boolean> {
+    const canChoose = !order.roasterId && !order.roasterSnapshot?.name && !isLocked &&
+      accessStatus === 'member' && (roasterFeatureStatus === 'ready' || roasterFeatureStatus === 'empty');
+    if (!canChoose) return false;
+    try {
+      const match = await findRoasterForLink(info, roasters);
+      if (!match) return false;
+      const roaster = 'roaster' in match
+        ? match.roaster
+        : await createRoaster({ name: match.library.name, logoUrl: getLibraryLogoUrl(match.library) });
+      const patch = { roasterId: roaster.id, roasterSnapshot: createRoasterSnapshot(roaster) };
+      await (onOrderChange ? onOrderChange(patch) : updateOrder(order.id, patch));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   function openNew() {
     if (isLocked) return;
     setLotForm({
@@ -189,6 +217,7 @@ export function CoffeeLotsSection({ order, onOrderChange, onContinue, registerCo
       initialBagCount: '1',
       selectedBuyerIds: [],
       bags: createEmptyBags(1),
+      ...emptyCoffeeDetails,
     });
     setFormError('');
     setActiveBagTarget(null);
@@ -206,6 +235,7 @@ export function CoffeeLotsSection({ order, onOrderChange, onContinue, registerCo
       initialBagCount: String(bags.length),
       selectedBuyerIds: existingBuyers,
       bags,
+      ...detailsFromLot(lot),
     });
     setFormError('');
     setActiveBagTarget(null);
@@ -250,6 +280,7 @@ export function CoffeeLotsSection({ order, onOrderChange, onContinue, registerCo
             name: lotForm.name.trim(),
             foreignPricePerBag,
             gramsPerBag,
+            ...detailsToLot(lotForm),
             ...serialized,
           },
         ],
@@ -303,6 +334,7 @@ export function CoffeeLotsSection({ order, onOrderChange, onContinue, registerCo
               name: lotForm.name.trim(),
               foreignPricePerBag,
               gramsPerBag,
+              ...detailsToLot(lotForm),
               ...serialized,
             }
           : lot
@@ -324,6 +356,7 @@ export function CoffeeLotsSection({ order, onOrderChange, onContinue, registerCo
               name: lotForm.name.trim() || l.name,
               foreignPricePerBag: parseMoneyInput(lotForm.foreignPricePerBag) || l.foreignPricePerBag,
               gramsPerBag: newGrams,
+              ...detailsToLot(lotForm),
               ...serialized,
             }
           : l
@@ -516,6 +549,7 @@ export function CoffeeLotsSection({ order, onOrderChange, onContinue, registerCo
               isNew={true}
               currencyCode={order.listCurrency}
               onChange={setLotForm}
+              onFoundCoffee={chooseRoasterFromLink}
               onSaveAndAssign={() => void saveLot(true)}
               onSaveLater={() => void saveLot(false)}
               onCancel={() => setEditingLotId(null)}
@@ -542,6 +576,7 @@ export function CoffeeLotsSection({ order, onOrderChange, onContinue, registerCo
                     isNew={false}
                     currencyCode={order.listCurrency}
                     onChange={setLotForm}
+              onFoundCoffee={chooseRoasterFromLink}
                     onSaveLater={() => void saveLot(false)}
                     onCancel={() => setEditingLotId(null)}
                   />

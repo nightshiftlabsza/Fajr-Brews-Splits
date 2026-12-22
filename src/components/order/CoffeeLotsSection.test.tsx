@@ -13,6 +13,8 @@ const mockStoreState = {
   updateOrder: vi.fn(),
 };
 
+vi.mock('../../lib/supabase', () => ({ supabase: {} }));
+
 vi.mock('../../store/appStore', () => ({
   useAppStore: Object.assign(
     () => mockStoreState,

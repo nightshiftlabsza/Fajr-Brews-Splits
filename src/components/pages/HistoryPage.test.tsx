@@ -38,6 +38,8 @@ const mockStoreState = {
   },
 };
 
+vi.mock('../../lib/supabase', () => ({ supabase: {} }));
+
 vi.mock('../../store/appStore', () => ({
   useAppStore: (selector?: (state: any) => any) =>
     typeof selector === 'function' ? selector(mockStoreState) : mockStoreState,

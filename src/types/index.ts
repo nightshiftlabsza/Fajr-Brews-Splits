@@ -101,6 +101,13 @@ export interface CoffeeLot {
   shares: ShareLine[];
   bagAllocations?: LotBagAllocation[];
   bags?: Bag[];               // new bag-first model — preferred when present
+  country?: string;
+  region?: string;
+  variety?: string;
+  process?: string;
+  tastingNotes?: string[];
+  productUrl?: string;
+  roastDate?: string;         // YYYY-MM-DD
 }
 
 // ─── Fees ─────────────────────────────────────────────────────
