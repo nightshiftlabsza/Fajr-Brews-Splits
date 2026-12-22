@@ -1525,7 +1525,10 @@ export const useAppStore = create<AppStore>((set, get) => ({
   saveCoffeeStickerDetails: async (orderId, lotId, details) => {
     const order = get().orders.find((candidate) => candidate.id === orderId);
     if (!order?.lots.some((lot) => lot.id === lotId)) throw new Error('This coffee is no longer in the order.');
-    await get().updateOrder(orderId, { lots: order.lots.map((lot) => (lot.id === lotId ? { ...lot, ...details } : lot)) });
+    const lots = order.lots.map((lot) => (lot.id === lotId ? { ...lot, ...details } : lot));
+    // While friends can still pick bags, save only if nobody changed the coffees since this copy was loaded.
+    const open = normalizeOrderStatus(order.status, order.isArchived) === 'planning';
+    await get().updateOrder(orderId, { lots }, open ? order.lots : undefined);
   },
 
   updateOrderStatus: async (id, status) => {

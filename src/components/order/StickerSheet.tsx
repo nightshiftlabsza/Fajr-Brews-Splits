@@ -57,9 +57,11 @@ export function StickerSheet({ order, lot, onClose }: Props) {
   const [variety, setVariety] = useState(lot.variety ?? '');
   const [process, setProcess] = useState(lot.process ?? '');
   const [notes, setNotes] = useState(notesToText(lot.tastingNotes));
-  const [picture, setPicture] = useState<{ file: File; url: string } | null>(null);
+  const [dateChosen, setDateChosen] = useState(false);
+  const [picture, setPicture] = useState<{ file: File; url: string; details: StickerDetails; size: StickerSize } | null>(null);
   const [drawError, setDrawError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [closeAnyway, setCloseAnyway] = useState(false);
   const [message, setMessage] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
 
   const doseGrams = Number(dose);
@@ -84,11 +86,11 @@ export function StickerSheet({ order, lot, onClose }: Props) {
         (blob) => {
           if (!current) return;
           url = URL.createObjectURL(blob);
-          setPicture({ file: new File([blob], stickerFileName(lot.name), { type: 'image/png' }), url });
+          setPicture({ file: new File([blob], stickerFileName(lot.name), { type: 'image/png' }), url, details, size });
           setDrawError(null);
         },
         () => {
-          if (current) setDrawError('Could not draw the sticker. Try again.');
+          if (current) setDrawError('Could not draw the sticker. Close this and open it again.');
         },
       );
     }, 150);
@@ -99,13 +101,15 @@ export function StickerSheet({ order, lot, onClose }: Props) {
     };
   }, [details, size, lot.name]);
 
-  const changed =
-    roastDate !== (lot.roastDate ?? '') ||
+  const detailsChanged =
     blankToUndefined(country) !== lot.country ||
     blankToUndefined(variety) !== lot.variety ||
     blankToUndefined(process) !== lot.process ||
     notes !== notesToText(lot.tastingNotes);
+  const dateChanged = roastDate !== (lot.roastDate ?? '');
 
+  // After an edit the old picture stays on screen until the new one is drawn, but it must not be sent.
+  const ready = picture?.details === details && picture.size === size;
   const sharing = picture ? canSharePicture(picture.file) : false;
 
   function chooseSize(next: StickerSize) {
@@ -113,20 +117,47 @@ export function StickerSheet({ order, lot, onClose }: Props) {
     writeStickerSize(next);
   }
 
+  function chooseDate(next: string) {
+    setRoastDate(next);
+    setDateChosen(true);
+  }
+
+  function saveDetails(date: string | undefined): Promise<void> {
+    return saveCoffeeStickerDetails(order.id, lot.id, {
+      roastDate: date || undefined,
+      country: blankToUndefined(country),
+      variety: blankToUndefined(variety),
+      process: blankToUndefined(process),
+      tastingNotes: textToNotes(notes),
+    });
+  }
+
+  // Closing keeps what was typed. A date the person never touched is only today's suggestion, so it is not saved.
+  async function close() {
+    if (busy || closeAnyway || !savable || !(detailsChanged || (dateChosen && dateChanged))) {
+      onClose();
+      return;
+    }
+    setBusy(true);
+    setMessage({ tone: 'success', text: 'Saving…' });
+    try {
+      await saveDetails(dateChosen ? roastDate : lot.roastDate);
+      onClose();
+    } catch {
+      setCloseAnyway(true);
+      setBusy(false);
+      setMessage({ tone: 'error', text: 'We could not save these details to the coffee. Close again to leave without saving.' });
+    }
+  }
+
   // The save starts first and is not awaited before sharing, because phones only allow
   // the share sheet right after a tap.
   async function send(action: 'share' | 'save') {
-    if (!picture || busy) return;
+    if (!picture || !ready || busy) return;
     setBusy(true);
     setMessage(null);
-    const saving = savable && changed
-      ? saveCoffeeStickerDetails(order.id, lot.id, {
-          roastDate: roastDate || undefined,
-          country: blankToUndefined(country),
-          variety: blankToUndefined(variety),
-          process: blankToUndefined(process),
-          tastingNotes: textToNotes(notes),
-        }).then(() => null, () => 'We could not save these details to the coffee. The picture is still ready to use.')
+    const saving = savable && (detailsChanged || dateChanged)
+      ? saveDetails(roastDate).then(() => null, () => 'We could not save these details to the coffee. The picture is still ready to use.')
       : Promise.resolve(null);
 
     let text: string | null = null;
@@ -146,23 +177,24 @@ export function StickerSheet({ order, lot, onClose }: Props) {
   return (
     <Sheet
       isOpen={true}
-      onClose={onClose}
+      onClose={() => void close()}
       title="Sticker"
       description={lot.name}
       fullHeight
       className="sticker-sheet"
       footer={
         <>
-          <button type="button" className="btn btn-secondary" disabled={!picture || busy} onClick={() => void send('save')}>
+          {message && <StatusBanner urgent={message.tone === 'error'} className={`alert ${message.tone === 'success' ? 'alert-success' : 'alert-error'}`}>{message.text}</StatusBanner>}
+          <button type="button" className="btn btn-secondary" disabled={!ready || busy} onClick={() => void send('save')}>
             Save picture
           </button>
-          <button type="button" className="btn btn-primary" disabled={!picture || busy} onClick={() => void send('share')}>
+          <button type="button" className="btn btn-primary" disabled={!ready || busy} onClick={() => void send('share')}>
             Share to Niimbot app
           </button>
         </>
       }
     >
-      <div className="sticker-preview" aria-live="polite">
+      <div className="sticker-preview">
         {picture ? (
           <img src={picture.url} alt={`Preview of the sticker for ${lot.name}`} className="sticker-preview-image" />
         ) : (
@@ -170,7 +202,6 @@ export function StickerSheet({ order, lot, onClose }: Props) {
         )}
       </div>
       {drawError && <StatusBanner urgent className="alert alert-error">{drawError}</StatusBanner>}
-      {message && <StatusBanner urgent={message.tone === 'error'} className={`alert ${message.tone === 'success' ? 'alert-success' : 'alert-error'}`}>{message.text}</StatusBanner>}
       {!savable && <p className="field-hint">Changes here aren't saved.</p>}
       {!sharing && picture && <p className="field-hint">This device cannot share straight to an app, so the picture will be saved instead.</p>}
 
@@ -178,11 +209,11 @@ export function StickerSheet({ order, lot, onClose }: Props) {
         <div className="sticker-field">
           <label htmlFor="sticker-roast-date" className="field-label">Roast date</label>
           <div className="sticker-date-row">
-            <input id="sticker-roast-date" type="date" className="input" value={roastDate} onChange={(event) => setRoastDate(event.target.value)} />
-            <button type="button" className="btn btn-secondary" onClick={() => setRoastDate(localIsoDate())}>Today</button>
+            <input id="sticker-roast-date" type="date" className="input" value={roastDate} onChange={(event) => chooseDate(event.target.value)} />
+            <button type="button" className="btn btn-secondary" onClick={() => chooseDate(localIsoDate())}>Today</button>
           </div>
           {lastDate && lastDate !== roastDate && (
-            <button type="button" className="btn btn-ghost btn-sm sticker-link" onClick={() => setRoastDate(lastDate)}>Same as the last coffee</button>
+            <button type="button" className="btn btn-ghost btn-sm sticker-link" onClick={() => chooseDate(lastDate)}>Same as the last coffee</button>
           )}
         </div>
 
@@ -226,7 +257,7 @@ export function StickerSheet({ order, lot, onClose }: Props) {
       </div>
 
       <ol className="sticker-steps">
-        <li>Tap Share and choose the Niimbot app, or save the picture.</li>
+        <li>Tap Share and choose the Niimbot app. If it isn't in the list, save the picture to your photos.</li>
         <li>In the Niimbot app, add the picture to your label.</li>
         <li>Set the number of copies and print.</li>
       </ol>

@@ -36,8 +36,10 @@ function order(overrides: Partial<Order> = {}, lots: CoffeeLot[] = [lot()]): Ord
 let container: HTMLDivElement;
 let root: Root;
 
+const onClose = vi.fn();
+
 async function mount(o: Order, which: CoffeeLot = o.lots[0]) {
-  await act(async () => { root.render(<StickerSheet order={o} lot={which} onClose={() => undefined} />); });
+  await act(async () => { root.render(<StickerSheet order={o} lot={which} onClose={onClose} />); });
   await act(async () => { await new Promise((resolve) => setTimeout(resolve, 250)); });
 }
 
@@ -66,6 +68,7 @@ beforeEach(() => {
   container = document.createElement('div');
   document.body.appendChild(container);
   root = createRoot(container);
+  onClose.mockReset();
   saveCoffeeStickerDetails.mockReset().mockResolvedValue(undefined);
   renderStickerPng.mockReset().mockResolvedValue(new Blob(['png'], { type: 'image/png' }));
   localStorage.clear();
@@ -167,5 +170,42 @@ describe('StickerSheet', () => {
     await act(async () => { await new Promise((resolve) => setTimeout(resolve, 250)); });
     expect(localStorage.getItem('fb_sticker_size')).toBe('50x30');
     expect(renderStickerPng).toHaveBeenLastCalledWith(expect.objectContaining({ coffeeName: 'Cream Donut', roasterName: 'Dak Coffee Roasters', doseGrams: 18 }), '50x30');
+  });
+
+  it('does not hand over the old picture while an edit is still being drawn', async () => {
+    const share = vi.fn().mockResolvedValue(undefined);
+    setNavigator({ share, canShare: () => true });
+    await mount(order({}, [lot({ roastDate: '2020-01-01' })]));
+    await act(async () => { button('Today').click(); });
+    expect(button('Share to Niimbot app').disabled).toBe(true);
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 250)); });
+    expect(button('Share to Niimbot app').disabled).toBe(false);
+  });
+
+  it('keeps an edit when the sheet is closed without sharing', async () => {
+    await mount(order({}, [lot({ roastDate: '2020-01-01' })]));
+    await act(async () => { button('Today').click(); });
+    await act(async () => { document.body.querySelector<HTMLButtonElement>('[aria-label="Close sheet"]')?.click(); });
+    expect(saveCoffeeStickerDetails).toHaveBeenCalledWith('order-1', 'lot-1', expect.objectContaining({ roastDate: dateInput().value }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not save the suggested date when the sheet is only opened and closed', async () => {
+    await mount(order());
+    await act(async () => { document.body.querySelector<HTMLButtonElement>('[aria-label="Close sheet"]')?.click(); });
+    expect(saveCoffeeStickerDetails).not.toHaveBeenCalled();
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('stays open once when an edit cannot be saved, then lets the person leave', async () => {
+    saveCoffeeStickerDetails.mockRejectedValue(new Error('offline'));
+    await mount(order({}, [lot({ roastDate: '2020-01-01' })]));
+    await act(async () => { button('Today').click(); });
+    const x = document.body.querySelector<HTMLButtonElement>('[aria-label="Close sheet"]');
+    await act(async () => { x?.click(); });
+    expect(onClose).not.toHaveBeenCalled();
+    expect(document.body.textContent).toContain('Close again to leave without saving.');
+    await act(async () => { x?.click(); });
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 });

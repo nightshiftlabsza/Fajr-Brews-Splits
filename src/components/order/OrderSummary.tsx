@@ -146,8 +146,8 @@ export function OrderSummary({ order, onInvoices, onFinalize }: Props) {
           )}
           <div className="review-audit">
             <CoffeeCostSummary result={result} title="Cost breakdown" />
-            <CoffeeStickers order={order} />
             {isOwner && <RoasterExport order={order} />}
+            <CoffeeStickers order={order} />
             {isOwner && <div className="review-desktop-actions">{finish}</div>}
           </div>
         </aside>

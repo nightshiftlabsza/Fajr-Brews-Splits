@@ -576,7 +576,7 @@ export function CoffeeLotsSection({ order, onOrderChange, onContinue, registerCo
                     isNew={false}
                     currencyCode={order.listCurrency}
                     onChange={setLotForm}
-              onFoundCoffee={chooseRoasterFromLink}
+                    onFoundCoffee={chooseRoasterFromLink}
                     onSaveLater={() => void saveLot(false)}
                     onCancel={() => setEditingLotId(null)}
                   />

@@ -8,7 +8,7 @@ export function CoffeeStickers({ order }: { order: Order }) {
   if (order.lots.length === 0) return null;
 
   return (
-    <section className="wizard-panel coffee-stickers">
+    <section className="coffee-stickers">
       <div className="wizard-card-title">Stickers</div>
       <ul className="coffee-stickers-list">
         {order.lots.map((lot) => (

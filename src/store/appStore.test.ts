@@ -644,6 +644,19 @@ describe('appStore.updateOrder integrity', () => {
       .rejects.toThrow('no longer in the order');
   });
 
+  it('saves sticker details on an open order only against the coffees it was shown', async () => {
+    const { useAppStore, supabase } = await loadStore();
+    const plan = makeStoreOrder({ isArchived: false });
+    useAppStore.setState({ people: storePeople, orders: [plan] });
+    supabase.rpc.mockResolvedValueOnce({ data: '2026-12-19T11:00:00Z', error: null });
+    await useAppStore.getState().saveCoffeeStickerDetails(plan.id, plan.lots[0].id, { roastDate: '2026-12-20' });
+    expect(supabase.rpc).toHaveBeenCalledWith('save_planning_coffees', {
+      p_order_id: plan.id, p_expected: plan.lots,
+      p_lots: plan.lots.map((lot, index) => (index === 0 ? { ...lot, roastDate: '2026-12-20' } : lot)),
+    });
+    expect(supabase.__mocks.orderUpdate).not.toHaveBeenCalled();
+  });
+
   it('updates the targeted archived order without using or changing the current draft', async () => {
     const { useAppStore, supabase } = await loadStore();
     const archivedOrder = makeStoreOrder({ id: 'archived-order', isArchived: true });
