@@ -132,7 +132,7 @@ export async function readCoffeeLink(link: URL, fetchFn: FetchFn): Promise<Coffe
   }
 
   const fields = mergeCoffeeFields(fromPage, fromShopify);
-  return hasCoffeeDetails(fields) ? { ...fields, sourceUrl: page.url.href } : null;
+  return hasCoffeeDetails(fields, page.url.pathname) ? { ...fields, sourceUrl: page.url.href } : null;
 }
 
 export const onRequestGet = (context: { request: Request; env: Env }): Promise<Response> =>

@@ -26,7 +26,7 @@ describe('fetchCoffeeInfo', () => {
   it('sends the link with the signed-in token and returns what the page says', async () => {
     fetchMock.mockResolvedValue(reply(200, {
       name: 'Daye Bensa', country: 'Ethiopia', tastingNotes: ['peach', ' ', 'jasmine'],
-      imageUrl: 'http://shop.example.com/bag.jpg', sourceUrl: 'https://shop.example.com/p/daye',
+      sourceUrl: 'https://shop.example.com/p/daye',
     }));
 
     const info = await fetchCoffeeInfo('https://shop.example.com/p/daye');
@@ -39,7 +39,6 @@ describe('fetchCoffeeInfo', () => {
       name: 'Daye Bensa',
       country: 'Ethiopia',
       tastingNotes: ['peach', 'jasmine'],
-      imageUrl: 'https://shop.example.com/bag.jpg',
       sourceUrl: 'https://shop.example.com/p/daye',
     });
   });
@@ -70,13 +69,18 @@ describe('fetchCoffeeInfo', () => {
     await expect(fetchCoffeeInfo('https://shop.example.com/a')).rejects.toThrow('Sign in again and retry.');
   });
 
-  it('says the page could not be read for server errors, network errors and bad replies', async () => {
+  it('says the page could not be read for unreadable pages and bad replies', async () => {
     const message = "Couldn't read that page. You can type the details in yourself.";
     fetchMock.mockResolvedValueOnce(reply(422, { error: "Couldn't read that page." }));
     await expect(fetchCoffeeInfo('https://shop.example.com/a')).rejects.toThrow(message);
-    fetchMock.mockRejectedValueOnce(new TypeError('offline'));
-    await expect(fetchCoffeeInfo('https://shop.example.com/a')).rejects.toThrow(message);
     fetchMock.mockResolvedValueOnce(new Response('<html>', { status: 200 }));
     await expect(fetchCoffeeInfo('https://shop.example.com/a')).rejects.toThrow(message);
+  });
+
+  it('tells a lost connection and a missing setup apart from an unreadable page', async () => {
+    fetchMock.mockRejectedValueOnce(new TypeError('offline'));
+    await expect(fetchCoffeeInfo('https://shop.example.com/a')).rejects.toThrow("Couldn't connect. Check your internet and try again.");
+    fetchMock.mockResolvedValueOnce(reply(500, { error: "Link reading isn't set up yet." }));
+    await expect(fetchCoffeeInfo('https://shop.example.com/a')).rejects.toThrow("Reading links isn't switched on yet.");
   });
 });

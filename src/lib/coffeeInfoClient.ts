@@ -3,6 +3,8 @@ import { supabase } from './supabase';
 
 const BAD_LINK = "That doesn't look like a web link.";
 const UNREADABLE = "Couldn't read that page. You can type the details in yourself.";
+const OFFLINE = "Couldn't connect. Check your internet and try again.";
+const NOT_SET_UP = "Reading links isn't switched on yet. You can type the details in yourself.";
 const SIGN_IN = 'Sign in again and retry.';
 
 function toWebLink(raw: string): string | null {
@@ -29,8 +31,6 @@ function readInfo(body: unknown): CoffeeInfo {
   const notes = Array.isArray(raw.tastingNotes)
     ? raw.tastingNotes.map(text).filter((note): note is string => note !== undefined)
     : [];
-  // Some pages give their picture as an http address, which browsers block on a secure page.
-  const imageUrl = text(raw.imageUrl)?.replace(/^http:\/\//i, 'https://');
   return {
     name: text(raw.name),
     roasterName: text(raw.roasterName),
@@ -41,7 +41,6 @@ function readInfo(body: unknown): CoffeeInfo {
     variety: text(raw.variety),
     process: text(raw.process),
     tastingNotes: notes.length > 0 ? notes : undefined,
-    imageUrl,
     sourceUrl: text(raw.sourceUrl) ?? '',
   };
 }
@@ -60,9 +59,10 @@ export async function fetchCoffeeInfo(rawLink: string): Promise<CoffeeInfo> {
       headers: { Authorization: `Bearer ${token}` },
     });
   } catch {
-    throw new Error(UNREADABLE);
+    throw new Error(OFFLINE);
   }
   if (response.status === 401) throw new Error(SIGN_IN);
+  if (response.status === 500) throw new Error(NOT_SET_UP);
   if (!response.ok) throw new Error(UNREADABLE);
 
   let body: unknown;

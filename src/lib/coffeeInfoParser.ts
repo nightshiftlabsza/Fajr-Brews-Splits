@@ -1,5 +1,5 @@
 import type { LabelledField } from './coffeeLabels';
-import { findCountry, matchLabel } from './coffeeLabels';
+import { breakBeforeLabels, findCountry, matchLabel } from './coffeeLabels';
 
 export interface CoffeeInfo {
   name?: string;
@@ -11,7 +11,6 @@ export interface CoffeeInfo {
   variety?: string;
   process?: string;
   tastingNotes?: string[];
-  imageUrl?: string;
   sourceUrl: string;
 }
 
@@ -19,6 +18,7 @@ export type CoffeeInfoFields = Omit<CoffeeInfo, 'sourceUrl'>;
 
 const MAX_VALUE_LENGTH = 200;
 const MAX_NOTES = 6;
+const SHOP_PATH = /\/(products?|product-page|shop|store|coffees?|p)\/./i;
 
 const NAMED_ENTITIES: Record<string, string> = {
   amp: '&',
@@ -56,14 +56,17 @@ function htmlToLines(html: string): string[] {
     .replace(/<(script|style|head)\b[\s\S]*?<\/\1\s*>/gi, '')
     .replace(/<\/?(?:p|div|li|ul|ol|tr|td|th|table|span|br|hr|dt|dd|dl|h[1-6]|section|article|header|footer|blockquote)\b[^>]*>/gi, '\n')
     .replace(/<[^>]*>/g, '');
-  return decodeEntities(text)
+  return breakBeforeLabels(decodeEntities(text))
     .split('\n')
     .map((line) => line.replace(/\s+/g, ' ').trim())
     .filter(Boolean);
 }
 
+// A shop's delivery-country menu reads like a label: "Country" then "Afghanistan (SEK kr)".
+const MENU_COUNTRY = /\([A-Z]{3}\s[^)]*\)$/;
+
 function usable(value: string): boolean {
-  return value.length > 0 && value.length <= MAX_VALUE_LENGTH;
+  return value.length > 0 && value.length <= MAX_VALUE_LENGTH && !MENU_COUNTRY.test(value);
 }
 
 function readLabelledPairs(html: string): Partial<Record<LabelledField, string>> {
@@ -82,6 +85,7 @@ function readLabelledPairs(html: string): Partial<Record<LabelledField, string>>
       const inRun = matches[index - 1] !== undefined || matches[index + 1] !== undefined;
       if (!inRun || /^\p{Ll}/u.test(value)) return;
     }
+    value = value.replace(/\s+[-\u2013\u2014|\u00B7]$/, '');
     if (usable(value)) found[match.field] = value;
   });
   return found;
@@ -148,7 +152,6 @@ function fromTitles(html: string, host: string | undefined): CoffeeInfoFields {
   return {
     name: split?.name,
     roasterName: siteName ?? split?.site,
-    imageUrl: metaContent(html, 'og:image'),
   };
 }
 
@@ -212,6 +215,9 @@ export function mergeCoffeeFields(...sources: CoffeeInfoFields[]): CoffeeInfoFie
 
 export function parseCoffeePage(html: string, host?: string): CoffeeInfoFields {
   const fields = mergeCoffeeFields(fromJsonLd(html), fromLabelledPairs(html), fromTitles(html, host));
+  for (const key of ['name', 'roasterName'] as const) {
+    if (fields[key] && !usable(fields[key])) delete fields[key];
+  }
   const country = fields.country ?? (fields.name ? findCountry(fields.name) : undefined);
   return country ? { ...fields, country } : fields;
 }
@@ -231,8 +237,10 @@ export function parseShopifyProduct(json: string): CoffeeInfoFields {
   };
 }
 
-export function hasCoffeeDetails(info: CoffeeInfoFields): boolean {
-  return Object.values(info).some((value) => value !== undefined);
+// Every web page has a title, so a name on its own only counts on a page that sells something.
+export function hasCoffeeDetails(info: CoffeeInfoFields, path: string): boolean {
+  const { name, roasterName: _roasterName, ...details } = info;
+  return Object.values(details).some((value) => value !== undefined) || (name !== undefined && SHOP_PATH.test(path));
 }
 
 export function lacksDetails(info: CoffeeInfoFields): boolean {

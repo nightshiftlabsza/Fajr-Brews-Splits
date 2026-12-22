@@ -26,8 +26,11 @@ export function CoffeeLinkFill<T extends CoffeeDetailsForm & { name: string }>({
   // The person may keep typing while the page loads, so fill into whatever the form holds by then.
   const latest = useRef(form);
   latest.current = form;
-  const mounted = useRef(true);
-  useEffect(() => () => { mounted.current = false; }, []);
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
 
   async function fill() {
     if (busy) return;

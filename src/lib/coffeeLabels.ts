@@ -25,6 +25,19 @@ const LABEL_AT_START = new RegExp(
   'i',
 );
 
+const LABEL_AFTER_SPACE = new RegExp(
+  `\\s(${[...FIELD_BY_WORD.keys()].sort((a, b) => b.length - a.length).map(escapeForPattern).join('|')})(?=\\s*[:\\uFF1A])`,
+  'gi',
+);
+
+// Shops often drop the line breaks: "ColombiaFarm: Los ChorrosRegion: Huila" or "Origin: Kenya Process: Washed".
+export function breakBeforeLabels(text: string): string {
+  return text
+    .replace(/(?<=[\p{Ll}\d.)])(?=\p{Lu}[\p{L} ,/&-]{2,30}:)/gu, '\n')
+    .replace(/\s(?=\p{Lu}{4,}:)/gu, '\n')
+    .replace(LABEL_AFTER_SPACE, (match, label: string) => (/^\p{Lu}/u.test(label) ? `\n${label}` : match));
+}
+
 export interface LabelMatch {
   field: LabelledField;
   label: string;

@@ -32,7 +32,6 @@ describe('parseCoffeePage', () => {
       variety: 'Caturra Chiroso',
       process: 'Yeast Inoculated Natural',
       tastingNotes: ['Cherry Filled Doughnut', 'Chocolate Milk', 'Vanilla'],
-      imageUrl: 'https://dak.example.com/cream-donut.jpg',
     });
   });
 
@@ -80,7 +79,7 @@ describe('parseCoffeePage', () => {
 
   it('returns nothing for a page with no coffee details', () => {
     const info = parseCoffeePage('<html><body><p>Hello</p></body></html>');
-    expect(hasCoffeeDetails(info)).toBe(false);
+    expect(hasCoffeeDetails(info, '/')).toBe(false);
   });
 });
 
@@ -99,7 +98,7 @@ describe('parseCoffeePage on other page layouts', () => {
 
   it('does not read a lone menu line as a detail', () => {
     const html = '<nav><a>Origin Coffee Roasters</a><a>Our process is simple</a></nav><p>Hello</p>';
-    expect(hasCoffeeDetails(parseCoffeePage(html))).toBe(false);
+    expect(hasCoffeeDetails(parseCoffeePage(html), '/')).toBe(false);
   });
 
   it('reads "Label |" lines', () => {
@@ -160,8 +159,8 @@ describe('parseShopifyProduct', () => {
   });
 
   it('copes with bad JSON and missing product', () => {
-    expect(hasCoffeeDetails(parseShopifyProduct('not json'))).toBe(false);
-    expect(hasCoffeeDetails(parseShopifyProduct('{}'))).toBe(false);
+    expect(hasCoffeeDetails(parseShopifyProduct('not json'), '/')).toBe(false);
+    expect(hasCoffeeDetails(parseShopifyProduct('{}'), '/')).toBe(false);
   });
 });
 
@@ -174,5 +173,29 @@ describe('mergeCoffeeFields and lacksDetails', () => {
   it('flags a missing detail', () => {
     expect(lacksDetails(parseCoffeePage(DAK_PAGE))).toBe(false);
     expect(lacksDetails({ name: 'A' })).toBe(true);
+  });
+});
+
+describe('messy shop pages', () => {
+  it('separates details that run together without line breaks', () => {
+    const glued = 'ColombiaFarm: Los ChorrosRegion: HuilaFarm size: 1 HectareProcess: Washed';
+    expect(parseCoffeePage(`<p>Origin: ${glued}</p>`)).toMatchObject({
+      country: 'Colombia', producer: 'Los Chorros', region: 'Huila', process: 'Washed',
+    });
+    expect(parseCoffeePage('<p>Origin: Kenya - Process: Washed Tasting Notes: Plum, Lime BODY: silky</p>')).toMatchObject({
+      country: 'Kenya', process: 'Washed', tastingNotes: ['Plum', 'Lime'],
+    });
+  });
+
+  it('does not take the first delivery country in a shop menu as the origin', () => {
+    const html = '<div>Country</div><ul><li>Afghanistan (SEK kr)</li><li>Albania (ALL L)</li></ul><p>Process: Washed</p>';
+    expect(parseCoffeePage(html).country).toBeUndefined();
+  });
+
+  it('counts a bare page title only on a shop page, and drops a title of absurd length', () => {
+    const info = parseCoffeePage('<title>Example Domain</title>');
+    expect(hasCoffeeDetails(info, '/')).toBe(false);
+    expect(hasCoffeeDetails(info, '/products/kenya-aa')).toBe(true);
+    expect(parseCoffeePage(`<title>${'a'.repeat(5000)}</title>`).name).toBeUndefined();
   });
 });
