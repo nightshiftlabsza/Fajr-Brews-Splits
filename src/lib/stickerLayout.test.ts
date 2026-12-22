@@ -121,11 +121,29 @@ describe('layoutSticker', () => {
     expect(lines({ country: '' }).some((text) => text.includes('·'))).toBe(false);
   });
 
-  it('shrinks the country line down to 20 px and then cuts it', () => {
+  it('puts country, variety and process on two rows, breaking between parts, when one row is too short', () => {
+    const result = layout({ ...base, country: 'Colombia', variety: 'Caturra Chiroso', process: 'Yeast Inoculated Natural', tastingNotes: [] });
+    const text = result.texts.map((item) => item.text);
+    expect(text).toContain('Colombia · Caturra Chiroso');
+    expect(text).toContain('Yeast Inoculated Natural');
+    expect(text.some((line) => line.includes('…'))).toBe(false);
+  });
+
+  it('keeps the details on one row, as large as possible, when they fit', () => {
+    const rows = (details: Partial<StickerDetails>) =>
+      layout({ ...base, tastingNotes: [], ...details }).texts.filter((item) => !item.bold && item.text.includes('·'));
+    expect(rows({ country: 'Kenya', variety: 'SL28', process: 'Washed' })).toMatchObject([{ px: 24 }]);
+    expect(rows({})).toMatchObject([{ px: 22 }]);
+  });
+
+  it('cuts only the end of the details, with an ellipsis, when even two rows are not enough', () => {
     const long = layout({ ...base, process: 'Anaerobic natural extended fermentation with cold hold', tastingNotes: [] });
-    const meta = long.texts.find((item) => !item.bold && item.text.startsWith('Ethiopia'));
-    expect(meta?.px).toBe(20);
-    expect(meta?.text.endsWith('…')).toBe(true);
+    const rows = long.texts.filter((item) => !item.bold && /Ethiopia|Anaerobic|Heirloom/.test(item.text));
+    expect(rows).toHaveLength(2);
+    expect(rows[0].text).toBe('Ethiopia · Heirloom');
+    expect(rows[1].text.startsWith('Anaerobic')).toBe(true);
+    expect(rows[1].text.endsWith('…')).toBe(true);
+    expect(rows[0].px).toBe(20);
   });
 
   it('joins tasting notes with a dot', () => {

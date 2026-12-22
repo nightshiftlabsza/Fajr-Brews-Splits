@@ -142,6 +142,47 @@ function widest(lines: string[], px: number, bold: boolean, measure: MeasureText
   return lines.reduce((max, line) => Math.max(max, measure(line, px, bold)), 0);
 }
 
+// Whole parts per line, so a line never breaks in the middle of "Yeast Inoculated Natural".
+function packParts(parts: string[], maxLines: number, width: number, px: number, measure: MeasureText): string[] | null {
+  const lines: string[] = [];
+  let current = '';
+  for (const part of parts) {
+    if (measure(part, px, false) > width) return null;
+    const joined = current ? `${current}${SEPARATOR}${part}` : part;
+    if (measure(joined, px, false) <= width) {
+      current = joined;
+    } else {
+      lines.push(current);
+      current = part;
+    }
+  }
+  if (current) lines.push(current);
+  return lines.length <= maxLines ? lines : null;
+}
+
+// Country, variety and process on one line if they fit, else on two. Only when even two lines
+// cannot hold them is the end (the process) cut with an ellipsis.
+function layoutMeta(parts: string[], width: number, measure: MeasureText): { lines: string[]; px: number } {
+  if (parts.length === 0) return { lines: [], px: META_SIZES[0] };
+  for (const maxLines of [1, 2]) {
+    for (const px of META_SIZES) {
+      const lines = packParts(parts, maxLines, width, px, measure);
+      if (lines) return { lines, px };
+    }
+  }
+  const px = META_SIZES[META_SIZES.length - 1];
+  const rest = [...parts];
+  let first = '';
+  while (rest.length) {
+    const joined = first ? `${first}${SEPARATOR}${rest[0]}` : rest[0];
+    if (measure(joined, px, false) > width) break;
+    first = joined;
+    rest.shift();
+  }
+  if (!first) return { lines: wrap(parts.join(SEPARATOR), () => width, 2, px, false, measure).lines, px };
+  return { lines: [first, ellipsize(rest.join(SEPARATOR), width, px, false, measure)], px };
+}
+
 export function layoutSticker(
   details: StickerDetails,
   size: StickerSize,
@@ -206,18 +247,12 @@ export function layoutSticker(
   const doseWidth = dose ? measure(dose, DOSE_PX, true) : 0;
 
   // Row 3 text does not depend on the name size, so work it out first.
-  const metaText = [details.country, details.variety, details.process]
+  const metaParts = [details.country, details.variety, details.process]
     .map((part) => part?.trim())
-    .filter((part): part is string => Boolean(part))
-    .join(SEPARATOR);
-  let metaPx = META_SIZES[META_SIZES.length - 1];
-  for (const px of META_SIZES) {
-    if (measure(metaText, px, false) <= inner) {
-      metaPx = px;
-      break;
-    }
-  }
-  const metaLine = metaText ? ellipsize(metaText, inner, metaPx, false, measure) : '';
+    .filter((part): part is string => Boolean(part));
+  const meta = layoutMeta(metaParts, inner, measure);
+  const metaPx = meta.px;
+  const metaLines = meta.lines;
 
   const notesText = details.tastingNotes
     .map((note) => note.trim())
@@ -244,7 +279,7 @@ export function layoutSticker(
     const name = wrap(nameText, () => inner, 2, namePx, true, measure);
     const nameBottom = rowTwoTop + name.lines.length * lineHeight(namePx);
     const metaTop = nameBottom + SMALL_GAP;
-    const notesTop = (metaLine ? metaTop + lineHeight(metaPx) : nameBottom) + GAP - SMALL_GAP;
+    const notesTop = (metaLines.length ? metaTop + metaLines.length * lineHeight(metaPx) : nameBottom) + GAP - SMALL_GAP;
 
     let notesPx = NOTE_SIZES[NOTE_SIZES.length - 1];
     let notesLines: string[] = [];
@@ -279,7 +314,9 @@ export function layoutSticker(
     chosen.nameLines.forEach((line, i) =>
       texts.push({ text: line, x: left, y: rowTwoTop + i * lineHeight(chosen.namePx), px: chosen.namePx, bold: true, align: 'left' }),
     );
-    if (metaLine) texts.push({ text: metaLine, x: left, y: chosen.metaTop, px: metaPx, bold: false, align: 'left' });
+    metaLines.forEach((line, i) =>
+      texts.push({ text: line, x: left, y: chosen.metaTop + i * lineHeight(metaPx), px: metaPx, bold: false, align: 'left' }),
+    );
     chosen.notesLines.forEach((line, i) =>
       texts.push({ text: line, x: left, y: chosen.notesTop + i * lineHeight(chosen.notesPx), px: chosen.notesPx, bold: false, align: 'left' }),
     );
